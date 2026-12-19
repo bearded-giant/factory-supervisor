@@ -44,6 +44,8 @@ OUTCOME_COLOR = {
     "not-allowed": P["peach"],
     "in-progress": P["dim"],
     "landed": P["green"],
+    "plan-done": P["green"],
+    "parked": P["dim"],
     "closed": P["peach"],
     "deadline": P["peach"],
     "overtime": P["red"],

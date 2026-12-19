@@ -551,3 +551,41 @@ def test_a_fix_task_takes_its_tries_from_its_lanes_job():
     tasks = json.loads(piece_tasks(("fix", "ready", {"labels": {"lane": "proof"}}), ("fix", "ready", {}), ("build", "ready", {"labels": {"lane": "build"}})))
     got = [t["tries"] for t in load_tasks([json.dumps(tasks)], lanes)]
     assert got == [1, 3, 4]
+
+
+def park_blocked(text):
+    data = json.loads(text)
+    for t in data["tasks"]:
+        if t["message"]["id"] == "msg_syn-gorgias-plan_1":
+            t["message"]["task"]["blocked"] = {"kind": "needs_input", "reason": "park:oauth the reporting API takes OAuth only"}
+    return json.dumps(data)
+
+
+def test_a_park_block_is_the_ticks_to_settle_so_nothing_flags_it(cfg):
+    work = park_blocked(WORK)
+    held = parse("tasks", [work, PROOF], cfg, state="blocked,failed")
+    assert "msg_syn-gorgias-plan_1" not in {r.key[1] for r in held}
+    gorgias = pieces(cfg, [work, PROOF, PRS])["gorgias"]
+    assert gorgias.flag is None and gorgias.cells["stage"] != "blocked"
+
+
+def test_a_piece_canceled_by_a_park_reads_parked(cfg):
+    data = json.loads(WORK)
+    for t in data["tasks"]:
+        if t["message"]["labels"].get("piece") == "klaviyo":
+            t["message"]["task"].update(state="canceled", reason="parked: oauth", claim=None)
+    row = pieces(cfg, [json.dumps(data), PROOF, PRS])["klaviyo"]
+    assert row.cells["stage"] == "parked" and row.flag is None
+
+
+def test_park_records_and_plan_done_notices_read_short():
+    assert short_name("attentive is parked (OAuth only, waits on the OAuth kit): the API wants OAuth\nIts tasks are canceled") == "attentive parked"
+    assert short_name("plan adapters-v2 is done: its 5 pieces landed (a, b, c, d, e). The factory runs nothing more of it") == "plan adapters-v2 done"
+
+
+def test_feed_leaves_a_park_block_unflagged(cfg):
+    tail = [json.loads(line) for line in TAIL.splitlines()]
+    blocked = next(e for e in tail if e.get("cursor") == "c1.syn-blocked")
+    blocked["payload"]["reason"] = "park:no_reporting nothing a key can read"
+    rows = parse("feed", ["\n".join(json.dumps(e) for e in tail)], cfg)
+    assert next(r for r in rows if r.cells["event"] == "task.blocked" and r.cells["id"] == "msg_syn-gorgias-plan_1").flag is None

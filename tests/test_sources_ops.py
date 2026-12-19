@@ -513,3 +513,22 @@ async def test_limits_through_the_feed_makes_no_call(cfg, fake):
     await feed.refresh(Context())
     assert feed.error is None and fake.argvs() == [] and len(feed.rows) == 18
     assert [r.cells["name"] for r in feed.rows if r.flag] == ["proof"]
+
+
+def test_ticks_parked_and_plan_done_outcomes_raise_nothing(cfg, utc):
+    lines = [
+        tick_log(
+            "syn-park",
+            "2026-12-18T19:30:00.000Z",
+            {"turn": "tick", "repo": "storefront", "lane": "adapter", "task": TASK, "outcome": "parked", "reason": "attentive: oauth"},
+        ),
+        tick_log(
+            "syn-park",
+            "2026-12-18T19:30:01.000Z",
+            {"turn": "tick", "repo": "storefront", "lane": "adapter", "task": "", "outcome": "plan-done", "reason": "adapters-v2"},
+        ),
+        tick_log("syn-park", "2026-12-18T19:30:02.000Z", close(outcomes={"parked": 1, "plan-done": 1})),
+    ]
+    rows, text = ticks(lines, cfg)
+    assert {r.flag for r in rows} == {None}
+    assert "parked 1, plan-done 1" in text and "attentive: oauth" in text and "adapters-v2" in text

@@ -23,7 +23,7 @@ COLUMN = {
 }
 STAGES = ("queued", "running", "review", "fix", "merge", "landed", "blocked")
 COLUMN_OF = {"failed": "blocked"}
-PIECE_ORDER = ("fix", "running", "review", "merge", "blocked", "failed", "landed", "queued", "canceled")
+PIECE_ORDER = ("fix", "running", "review", "merge", "blocked", "failed", "landed", "queued", "parked", "canceled")
 STAGE_COLOR = {
     "queued": "sub",
     "running": "yellow",
@@ -33,6 +33,7 @@ STAGE_COLOR = {
     "landed": "green",
     "blocked": "red",
     "failed": "red",
+    "parked": "dim",
     "canceled": "dim",
 }
 HELD_VIEW = {"blocked", "failed"}
@@ -52,6 +53,7 @@ EVENT_COLOR = {
 FEED_KEEP = 500
 NAME_MAX = 40
 ASIDE = re.compile(r"\s*\(https?://[^)]*\)")
+TICK_NOTE = re.compile(r"^(?:(\S+) is parked \(|plan (\S+) is done:)")
 
 
 def wanted(opts: dict) -> list:
@@ -116,6 +118,9 @@ def short_name(text) -> str:
     if key:
         return key.rsplit("/", 1)[-1]
     first = " ".join(ASIDE.sub("", next((s for s in lines if s), "")).split())
+    note = TICK_NOTE.match(first)
+    if note:
+        return f"{note[1]} parked" if note[1] else f"plan {note[2]} done"
     return first if len(first) <= NAME_MAX else first[: NAME_MAX - 1].rstrip() + "…"
 
 
@@ -184,6 +189,10 @@ def created(t: dict) -> str:
     return str((t.get("raw") or {}).get("createdAt") or "")
 
 
+def parking(t: dict) -> bool:
+    return t["state"] == "blocked" and str((t.get("blocked") or {}).get("reason") or "").startswith("park:")
+
+
 def held(tasks: list) -> set:
     branch_piece = {t["branch"]: t["piece"] for t in tasks if t["piece"] and t["branch"]}
 
@@ -196,7 +205,11 @@ def held(tasks: list) -> set:
         key = (group(t), t["step"])
         if key not in newest or created(t) >= created(newest[key]):
             newest[key] = t
-    return {t["id"] for t in tasks if t["state"] == "blocked" or (t["state"] == "failed" and newest[(group(t), t["step"])] is t and group(t) not in landed)}
+    return {
+        t["id"]
+        for t in tasks
+        if (t["state"] == "blocked" and not parking(t)) or (t["state"] == "failed" and newest[(group(t), t["step"])] is t and group(t) not in landed)
+    }
 
 
 def budget_rest(label, now: float) -> str | None:
@@ -211,6 +224,8 @@ def budget_rest(label, now: float) -> str | None:
 def task_flag(t: dict, held_ids: set) -> str | None:
     if t["id"] in held_ids:
         return "bad"
+    if parking(t):
+        return None
     if t["state"] not in DONE and t["runs"] >= t["tries"]:
         return "warn"
     return None
@@ -232,13 +247,13 @@ def piece_row(name: str, ts: list, by_number: dict, by_branch: dict, held_ids: s
     score, sha = greptile(pr.get("comments"))
     old = old_head(pr, score, sha)
     steps = {COLUMN[t["step"]]: t["state"] for t in ts if t["step"] in COLUMN}
-    blocked = next((t for t in ts if t["state"] == "blocked"), None)
+    blocked = next((t for t in ts if t["state"] == "blocked" and not parking(t)), None)
     failed = next((t for t in sorted(ts, key=created, reverse=True) if t["state"] == "failed" and t["id"] in held_ids), None)
     rest = budget_rest(failed["budget"], now) if failed else None
     active = next((t for t in ts if t["state"] == "claimed"), None)
     built = any(COLUMN.get(t["step"]) == "build" and t["state"] == "completed" for t in ts)
     if all(t["state"] == "canceled" for t in ts):
-        stage = "canceled"
+        stage = "parked" if any(t["reason"].startswith("parked:") for t in ts) else "canceled"
     elif blocked:
         stage = "blocked"
     elif failed:
@@ -584,7 +599,7 @@ def parse_feed(outputs: list, ctx, opts: dict, config) -> list:
         name = short_name(root.get("text")) or tid
         piece = labels.get("piece") or branch_piece.get(labels.get("branch") or "")
         current = newest.get(p.get("id")) is e
-        if kind in ("task.blocked", "task.failed") and current:
+        if kind in ("task.blocked", "task.failed") and current and not str(p.get("reason") or "").startswith("park:"):
             flag = "bad"
         elif (kind == "task.released" and current) or (kind == "task.created" and labels.get("notice") == "owner"):
             flag = "warn"

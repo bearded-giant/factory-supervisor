@@ -15,6 +15,8 @@ def log(prog: str, argv: list) -> None:
     entry = {"prog": prog, "argv": argv, "vercel_token": os.environ.get("VERCEL_TOKEN"), "board_profile": os.environ.get("BOARD_PROFILE")}
     if "--input" in argv:
         entry["input"] = Path(argv[argv.index("--input") + 1]).read_text(encoding="utf-8")
+    if argv[:2] == ["board", "reply"] and argv[3:4] == ["-"]:
+        entry["stdin"] = sys.stdin.read()
     with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps(entry) + "\n")
 

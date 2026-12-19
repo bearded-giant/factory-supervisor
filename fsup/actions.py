@@ -21,7 +21,8 @@ PATCH = ["vercel", "api", "/v1/edge-config/{edge_config}/items", "-X", "PATCH", 
 # a page of 200 tasks is one JSON line far past asyncio's 64 KiB default
 LINE_LIMIT = 2**24
 BLOCKED = ["vercel", "board", "tasks", "--state", "blocked", "--json", "-n", "200", *BOARD]
-REPLY = ["vercel", "board", "reply", "{task}", "{text}", *BOARD]
+# the text goes in on stdin: any first character, any number of lines
+REPLY = ["vercel", "board", "reply", "{task}", "-", *BOARD]
 RESET = ["vercel", "board", "label", "{task}", "runs=0", *BOARD]
 UNBLOCK = ["vercel", "board", "tasks", "unblock", "{task}", *BOARD]
 FAILED = ["vercel", "board", "tasks", "--state", "failed", "--json", "-n", "200", *BOARD]
@@ -58,13 +59,13 @@ def argv(template: list, factory: dict, **values) -> list:
     return [fill(tok, {**template_values(Context(), factory), **values}) for tok in template]
 
 
-async def call(cmd: list, on_line: Callable | None = None, timeout: float = 120.0, apart: bool = False) -> tuple:
+async def call(cmd: list, on_line: Callable | None = None, timeout: float = 120.0, apart: bool = False, stdin: str | None = None) -> tuple:
     try:
         proc = await asyncio.create_subprocess_exec(
             *cmd,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE if apart else asyncio.subprocess.STDOUT,
-            **child_io(),
+            **{**child_io(), **({"stdin": asyncio.subprocess.PIPE} if stdin is not None else {})},
             limit=LINE_LIMIT,
         )
     except OSError as e:
@@ -78,8 +79,17 @@ async def call(cmd: list, on_line: Callable | None = None, timeout: float = 120.
             if on_line and into is lines:
                 on_line(line)
 
+    async def feed():
+        try:
+            proc.stdin.write(stdin.encode())
+            await proc.stdin.drain()
+            proc.stdin.close()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    jobs = [pump(proc.stdout, lines), *([pump(proc.stderr, errs)] if apart else []), *([feed()] if stdin is not None else [])]
     try:
-        await asyncio.wait_for(asyncio.gather(pump(proc.stdout, lines), *([pump(proc.stderr, errs)] if apart else [])), timeout)
+        await asyncio.wait_for(asyncio.gather(*jobs), timeout)
         code = await proc.wait()
     except asyncio.TimeoutError:
         proc.kill()
@@ -110,6 +120,8 @@ def log(config, preview: Preview, outcome: Outcome, cmds: list) -> None:
         "argv": cmds,
         "exit": outcome.code,
     }
+    if preview.data.get("text"):
+        entry["text"] = preview.data["text"]
     if not outcome.ok:
         entry["error"] = next((line for line in reversed(outcome.lines) if line.strip()), "failed")
     with open(path, "a", encoding="utf-8") as f:
@@ -226,11 +238,7 @@ async def plan_unblock(config, task: dict | None) -> Preview:
         *([last_said(task)] if last_said(task) else []),
         AFTER + (" Tries go back to 0." if reset else ""),
     ]
-    shown = (
-        [argv(REPLY, config.factory, task=tid, text="<reply>")]
-        + ([argv(RESET, config.factory, task=tid)] if reset else [])
-        + [argv(UNBLOCK, config.factory, task=tid)]
-    )
+    shown = [argv(REPLY, config.factory, task=tid)] + ([argv(RESET, config.factory, task=tid)] if reset else []) + [argv(UNBLOCK, config.factory, task=tid)]
     preview = Preview(
         "unblock",
         f"unblock {name}",
@@ -263,11 +271,7 @@ async def plan_reopen(config, task: dict | None) -> Preview:
     ]
     if budget_rest(task.get("budget"), time.time()):
         rows.append(LIFTS_REST)
-    shown = (
-        [argv(REPLY, config.factory, task=tid, text="<reply>")]
-        + ([argv(RESET, config.factory, task=tid)] if reset else [])
-        + [argv(REOPEN, config.factory, task=tid)]
-    )
+    shown = [argv(REPLY, config.factory, task=tid)] + ([argv(RESET, config.factory, task=tid)] if reset else []) + [argv(REOPEN, config.factory, task=tid)]
     preview = Preview(
         "reopen",
         f"reopen {name}",
@@ -292,14 +296,14 @@ async def run_task(config, preview: Preview, listing: Callable, verb: list, stat
     if tid not in ids:
         return Outcome(False, [f"{preview.target} is no longer {state}; nothing written"]), cmds
     steps = (
-        ([argv(REPLY, config.factory, task=tid, text=preview.data["text"])] if preview.data.get("text") else [])
-        + ([argv(RESET, config.factory, task=tid)] if preview.data["reset"] else [])
-        + [argv(verb, config.factory, task=tid)]
+        ([(argv(REPLY, config.factory, task=tid), preview.data["text"])] if preview.data.get("text") else [])
+        + ([(argv(RESET, config.factory, task=tid), None)] if preview.data["reset"] else [])
+        + [(argv(verb, config.factory, task=tid), None)]
     )
     lines = []
-    for cmd in steps:
+    for cmd, text in steps:
         cmds.append(cmd)
-        code, out, _ = await call(cmd)
+        code, out, _ = await call(cmd, stdin=text)
         lines += [f"$ {shlex.join(cmd)}"] + out
         if code:
             return Outcome(False, lines, code), cmds

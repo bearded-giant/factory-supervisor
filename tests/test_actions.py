@@ -94,11 +94,13 @@ async def test_unblock_order_reply_reset_unblock(cfg_on, fake, tmp_path):
     board = ["--name", "factory", "--scope", "acme"]
     assert fake.argvs() == [
         ["vercel", "board", "tasks", "--state", "blocked", "--json", "-n", "200", *board],
-        ["vercel", "board", "reply", "msg_syn-gorgias-plan_1", "use the public REST reference", *board],
+        ["vercel", "board", "reply", "msg_syn-gorgias-plan_1", "-", *board],
         ["vercel", "board", "label", "msg_syn-gorgias-plan_1", "runs=0", *board],
         ["vercel", "board", "tasks", "unblock", "msg_syn-gorgias-plan_1", *board],
     ]
+    assert [e.get("stdin") for e in fake.entries()] == [None, "use the public REST reference", None, None]
     assert logged(tmp_path)[-1]["argv"][-1][:4] == ["vercel", "board", "tasks", "unblock"]
+    assert logged(tmp_path)[-1]["text"] == "use the public REST reference"
 
 
 async def test_switch_reads_stdout_alone_under_a_stderr_hint(cfg_on, fake, monkeypatch):
@@ -231,14 +233,14 @@ async def test_unblock_dialog_takes_a_reply(cfg_on, fake):
         assert await settle(pilot, app, lambda: app.screen.state == "done")
         writes = [a[:5] for a in fake.argvs() if a[2] in ("reply", "label") or a[3:4] == ["unblock"]]
         assert writes == [
-            ["vercel", "board", "reply", "msg_syn-gorgias-plan_1", "read the docs"],
+            ["vercel", "board", "reply", "msg_syn-gorgias-plan_1", "-"],
             ["vercel", "board", "label", "msg_syn-gorgias-plan_1", "runs=0"],
             ["vercel", "board", "tasks", "unblock", "msg_syn-gorgias-plan_1"],
         ]
     await app.runner.close()
 
 
-async def test_unblock_dialog_refuses_a_reply_that_starts_with_a_dash(cfg_on, fake):
+async def test_unblock_dialog_sends_many_lines_and_a_leading_dash_on_stdin(cfg_on, fake):
     app = FsupApp(cfg_on, window="floor")
     async with app.run_test(size=(184, 50)) as pilot:
         needs = app.panes[("floor", "needs-you")]
@@ -246,21 +248,10 @@ async def test_unblock_dialog_refuses_a_reply_that_starts_with_a_dash(cfg_on, fa
         app.focus_pane("needs-you")
         await pilot.press("u")
         assert await settle(pilot, app, lambda: isinstance(app.screen, Confirm))
-        await pilot.press(*"  -rf", "enter")
-        assert app.screen.focused is app.screen.reply and "cannot start with -" in str(app.screen.note.content)
-        await pilot.press("tab", *"unblock", "enter")
-        await pilot.pause(0.3)
-        assert app.screen.state == "ask" and "cannot start with -" in str(app.screen.note.content)
-        assert not [a for a in fake.argvs() if a[2] in ("reply", "label") or a[3:4] == ["unblock"]]
-        app.screen.reply.value = "-"
-        await pilot.press("enter")
-        await pilot.pause(0.3)
-        assert app.screen.state == "ask"
-        app.screen.reply.value = "fine - go on"
-        await pilot.press("enter")
+        await pilot.press(*"-rf is fine", "enter", *"second line", "tab", *"unblock", "enter")
         assert await settle(pilot, app, lambda: app.screen.state == "done")
-        replies = [a for a in fake.argvs() if a[2] == "reply"]
-        assert [a[3:5] for a in replies] == [["msg_syn-gorgias-plan_1", "fine - go on"]]
+        replies = [e for e in fake.entries() if e["argv"][:2] == ["board", "reply"]]
+        assert [(e["argv"][2:4], e["stdin"]) for e in replies] == [(["msg_syn-gorgias-plan_1", "-"], "-rf is fine\nsecond line")]
     await app.runner.close()
 
 
@@ -324,7 +315,7 @@ async def test_reopen_order_reply_reset_reopen(cfg_on, fake, tmp_path):
     assert out.ok, out.lines
     assert fake.argvs() == [
         ["vercel", "board", "tasks", "--state", "failed", "--json", "-n", "200", *BOARD_FLAGS],
-        ["vercel", "board", "reply", OKENDO["id"], "the limit is raised", *BOARD_FLAGS],
+        ["vercel", "board", "reply", OKENDO["id"], "-", *BOARD_FLAGS],
         ["vercel", "board", "label", OKENDO["id"], "runs=0", *BOARD_FLAGS],
         ["vercel", "board", "tasks", "reopen", OKENDO["id"], *BOARD_FLAGS],
     ]

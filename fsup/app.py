@@ -223,6 +223,7 @@ class FsupApp(App):
     .picker {{ height: auto; max-height: 80%; }}
     .pickinput {{ border: none; height: 1; padding: 0 1; background: {P['s0']}; margin-bottom: 1; }}
     .picklist {{ height: auto; }}
+    .replybox {{ border: none; height: 5; padding: 0 1; background: {P['s0']}; margin-bottom: 1; }}
     """
     ENABLE_COMMAND_PALETTE = False
     BINDINGS = [

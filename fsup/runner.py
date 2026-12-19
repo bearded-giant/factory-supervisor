@@ -37,8 +37,18 @@ def child_io() -> dict:
     return {"stdin": asyncio.subprocess.DEVNULL, "start_new_session": True, "env": child_env()}
 
 
+def said(line: str) -> str:
+    # a --json command that fails prints its error as one JSON object, far too long for a title: keep what it says
+    if line.startswith("{"):
+        try:
+            return str(json.loads(line).get("message") or line)
+        except (ValueError, AttributeError):
+            pass
+    return line
+
+
 def first_line(text: str) -> str:
-    return next((line.strip() for line in text.splitlines() if line.strip() and not HINT_TAG.match(line.strip())), "")
+    return said(next((line.strip() for line in text.splitlines() if line.strip() and not HINT_TAG.match(line.strip())), ""))
 
 
 def age(seconds: float) -> str:

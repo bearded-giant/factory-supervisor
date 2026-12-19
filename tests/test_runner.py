@@ -4,7 +4,7 @@ import time
 
 from fsup.actions import call
 from fsup.model import Context, Row
-from fsup.runner import Feed, Runner, Stream, age, first_line
+from fsup.runner import Feed, Runner, Stream, age, first_line, said
 from fsup.sources.base import BOARD, Source, argvs, checks_summary, greptile
 
 TAIL = ["vercel", "board", "tail", "storefront/work", "--last", "5", "--json", "--name", "factory", "--scope", "acme"]
@@ -202,3 +202,21 @@ async def test_read_and_stream_children_get_no_terminal():
 async def test_action_children_get_no_terminal():
     code, lines, _ = await call(NO_TTY)
     assert code == 0 and lines[0].split() == ["True", "True"]
+
+
+BOARD_ERROR = json.dumps(
+    {
+        "status": "error",
+        "reason": "message_not_found",
+        "message": "Couldn't find message #msg_1.",
+        "data": {"error": {"code": "message_not_found", "status": 404}},
+        "feedback": {"message": "Please send one brief feedback report about this error."},
+    }
+)
+
+
+def test_first_line_reads_the_message_out_of_a_json_error():
+    assert first_line(BOARD_ERROR + "\n") == "Couldn't find message #msg_1."
+    assert first_line(f'<claude-code-hint v="1" />\n{BOARD_ERROR}\n') == "Couldn't find message #msg_1."
+    assert first_line('{"status":"error"}') == '{"status":"error"}' and first_line("{not json") == "{not json"
+    assert said("ok") == "ok" and said("") == ""

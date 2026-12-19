@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from fsup.model import Context
-from fsup.runner import PAGES, child_io, first_line
+from fsup.runner import PAGES, child_io, first_line, said
 from fsup.sources.actions_log import log_path
 from fsup.sources.base import BOARD, fill, template_values
 from fsup.sources.board import budget_rest, last_said, next_after
@@ -309,7 +309,7 @@ async def run_task(config, preview: Preview, state: str, todo: Callable) -> tupl
     for cmd, text in todo():
         cmds.append(cmd)
         code, out, _ = await call(cmd, stdin=text)
-        lines += [f"$ {shlex.join(cmd)}"] + out
+        lines += [f"$ {shlex.join(cmd)}"] + [said(x) for x in out]
         if code:
             return Outcome(False, lines, code), cmds
     return Outcome(True, lines, 0, after=preview.after), cmds
@@ -343,7 +343,7 @@ async def plan_reply(config, task: dict | None) -> Preview:
 async def run_reply(config, preview: Preview) -> tuple:
     cmd = argv(REPLY, config.factory, task=preview.data["task"])
     code, out, _ = await call(cmd, stdin=preview.data["text"])
-    return Outcome(code == 0, [f"$ {shlex.join(cmd)}"] + out, code), [cmd]
+    return Outcome(code == 0, [f"$ {shlex.join(cmd)}"] + [said(x) for x in out], code), [cmd]
 
 
 def reason_error(text: str) -> str | None:

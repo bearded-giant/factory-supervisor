@@ -7,7 +7,7 @@ from fsup.config import Config
 from fsup.model import Context
 from fsup.runner import Feed, Runner
 from fsup.sources.base import argvs
-from fsup.sources.board import SOURCES, last_said, load_tasks, short_name, short_result, stamp
+from fsup.sources.board import SOURCES, held, last_said, load_tasks, short_name, short_result, stamp, standing
 
 WORK = recorded("board_tasks_work.json")
 PROOF = recorded("board_tasks_proof.json")
@@ -170,7 +170,7 @@ def test_tasks_blocked_view_puts_the_reason_on_its_own_row(cfg):
     lines = render("tasks", rows, state="blocked")
     assert "needs_input" in lines[1] and "2 of 2" in lines[1]
     assert lines[2].strip().startswith("the reference sits behind a partner login")
-    assert parse("tasks", [recorded("board_tasks_blocked.json")], cfg, state="blocked") == []
+    assert [r.cells for r in parse("tasks", [recorded("board_tasks_blocked.json")], cfg, state="blocked")] == [{"reason": "nothing waits on you"}]
 
 
 def test_tasks_from_several_channels_merge(cfg):
@@ -222,6 +222,12 @@ def test_feed_owner_notice_warns(cfg):
     rows = parse("feed", ["\n".join(json.dumps(e) for e in events)], cfg)
     assert rows[0].flag == "warn" and rows[0].flag_key == "attentive"
     assert rows[1].flag is None
+    text = "\n".join(json.dumps(e) for e in events)
+    assert parse("feed", [text], cfg, _open={stuck["labels"]["pr"]})[0].flag == "warn"
+    assert parse("feed", [text], cfg, _open=set())[0].flag is None
+    done = {**stuck, "id": "msg_plan_done_1", "labels": {"notice": "owner"}, "text": "plan adapters-v2 is done: its 9 pieces landed"}
+    created = {"type": "task.created", "createdAt": "2026-12-18T21:00:00.000Z", "payload": {"id": done["id"]}, "message": done}
+    assert parse("feed", [json.dumps(created)], cfg)[0].flag is None
 
 
 def test_feed_merges_channels_and_keeps_500(cfg):
@@ -347,18 +353,96 @@ def proof_failed():
     return [t for t in json.loads(PROOF)["tasks"] if t["message"]["task"]["state"] == "failed"]
 
 
-def test_live_failed_tasks_need_you_and_are_flagged(cfg):
+def mk(tid, state, step, piece=None, branch=None, needs=(), reason="", at="2026-12-19T00:00:00Z"):
+    blocked = {"kind": "needs_input", "reason": reason or "why"} if state == "blocked" else {}
+    return {
+        "id": tid,
+        "name": tid,
+        "state": state,
+        "step": step,
+        "piece": piece,
+        "branch": branch,
+        "needs": list(needs),
+        "blocked": blocked,
+        "raw": {"createdAt": at},
+    }
+
+
+def test_needs_you_is_only_what_still_holds_something_up():
+    tasks = [
+        mk("p-build", "completed", "adapter-build", "p", "b/p"),
+        mk("p-land", "completed", "land", "p", "b/p"),
+        mk("p-fix", "blocked", "fix", None, "b/p"),
+        mk("p-proof", "blocked", "adapter-proof", "p", "b/p"),
+        mk("q-build-1", "failed", "adapter-build", "q", "b/q", at="2026-12-18T00:00:00Z"),
+        mk("q-build-2", "failed", "adapter-build", "q", "b/q"),
+        mk("q-land", "waiting", "land", "q", "b/q", needs=["q-build-2"]),
+        mk("r-plan", "blocked", "adapter-plan", "r", "b/r", reason="park: no api"),
+        mk("check-1", "failed", "proof"),
+        mk("check-2", "failed", "proof"),
+        mk("after-check-2", "ready", "proof", needs=["check-2"]),
+        mk("ci-health", "blocked", "ci-health"),
+    ]
+    why = standing(tasks)
+    assert {k for k, v in why.items() if not v} == held(tasks) == {"p-proof", "q-build-2", "check-2", "ci-health"}
+    assert why["p-fix"] == "its piece landed" and why["q-build-1"] == "a newer try replaced it"
+    assert why["check-1"] == "nothing waits on it" and why["r-plan"].startswith("the tick")
+    assert "p-build" not in why and "q-land" not in why
+
+
+def test_needs_you_leaves_out_checks_nothing_waits_on_and_history_keeps_them(cfg):
     rows = parse("tasks", [PROOF], cfg)
-    failed = {r.key[1] for r in rows if r.cells["state"] == "failed"}
-    assert len(failed) == 3 and {r.key[1] for r in rows if r.flag == "bad"} == failed
-    held = parse("tasks", [WORK, PROOF], cfg, state="blocked,failed")
-    named = [r for r in held if "name" in r.cells]
-    assert {r.cells["state"] for r in named} == {"blocked", "failed"} and all(r.flag == "bad" for r in named)
-    assert [r.cells["state"] for r in named][0] == "blocked"
-    reasons = [r.cells["reason"] for r in held if "name" not in r.cells and "reason" in r.cells]
-    assert any(x.startswith("error_max_budget_usd") for x in reasons) and any(x.startswith("closed unmerged") for x in reasons)
-    lines = render("tasks", held, state="blocked,failed")
-    assert lines[0].split()[:4] == ["TASK", "REASON", "TRY", "SINCE"] and any("failed" in x for x in lines[1:])
+    failed = {r.cells["name"] for r in rows if r.cells["state"] == "failed"}
+    assert failed == {"l1-budget", "l1-turns", "l1-draft-land"} and not [r for r in rows if r.flag]
+    now = parse("tasks", [WORK, PROOF], cfg, state="blocked,failed")
+    named = [r for r in now if "name" in r.cells]
+    assert [r.cells["name"] for r in named] == ["gorgias-plan", "okendo-plan"] and all(r.flag == "bad" for r in named)
+    lines = render("tasks", now, state="blocked,failed")
+    assert lines[0].split()[:4] == ["TASK", "REASON", "TRY", "SINCE"] and len(lines) == 1 + len(now)
+    past = parse("tasks", [WORK, PROOF], cfg, state="blocked,failed", past=True)
+    names = [r.cells["name"] for r in past if "name" in r.cells]
+    assert set(names) == {"l1-budget", "l1-turns", "l1-draft-land"} and not [r for r in past if r.flag]
+    assert {r.cells["why"] for r in past if "name" in r.cells} == {"nothing waits on it"}
+    assert any(r.cells.get("reason", "").startswith("error_max_budget_usd") for r in past)
+    shown = render("tasks", past, state="blocked,failed", past=True)
+    assert shown[0].split()[:4] == ["TASK", "WAS", "PAST", "BECAUSE"] and len(shown) == 1 + len(past) and "nothing waits on it" in shown[1]
+    assert [r.cells["name"] for r in parse("tasks", [WORK, PROOF], cfg, state="blocked,failed", past="true") if "name" in r.cells] == names
+
+
+def test_an_empty_needs_you_says_so_and_counts_the_past(cfg):
+    rows = parse("tasks", [PROOF], cfg, state="blocked,failed")
+    assert len(rows) == 1 and rows[0].key is None and rows[0].flag is None
+    assert rows[0].cells == {"reason": "nothing waits on you; 3 past issues are in the history window"}
+    assert render("tasks", rows, state="blocked,failed")[1].strip() == rows[0].cells["reason"]
+    none = parse("tasks", ['{"tasks": []}'], cfg, state="blocked,failed")
+    assert none[0].cells == {"reason": "nothing waits on you"}
+    assert parse("tasks", ['{"tasks": []}'], cfg, state="blocked,failed", past=True)[0].cells == {"reason": "no past issues"}
+
+
+def test_a_landed_piece_with_a_fix_task_left_blocked_reads_landed(cfg):
+    work = json.loads(WORK)
+    base = next(t for t in work["tasks"] if t["message"]["id"] == "msg_syn-storefront-pr-346-fix-1_1")
+    left = json.loads(json.dumps(base))
+    left["message"]["id"] = "msg_left_1"
+    left["message"]["labels"].update(branch="factory/build/adapters-v1/omnisend-omnisend-source")
+    left["message"]["labels"]["board.task"] = "blocked"
+    left["message"]["task"].update(state="blocked", blocked={"kind": "needs_input", "reason": "ok to queue it?"})
+    branch = next(t["message"]["labels"]["branch"] for t in work["tasks"] if t["message"]["labels"].get("piece") == "omnisend")
+    left["message"]["labels"]["branch"] = branch
+    work["tasks"].append(left)
+    row = pieces(cfg, [json.dumps(work), PROOF, PRS])["omnisend"]
+    assert (row.cells["stage"], row.flag, row.cells["note"], row.cells["fix"]) == ("landed", None, "", "past")
+    grid = parse("stages", [json.dumps(work), PROOF, PRS], cfg)
+    assert "omnisend" in [r.cells["landed"]["piece"] for r in grid if "landed" in r.cells]
+    assert "omnisend" not in [r.cells["blocked"]["piece"] for r in grid if "blocked" in r.cells]
+
+
+def test_feed_flags_only_what_still_needs_you_once_the_app_says_which(cfg):
+    blocked = [r for r in parse("feed", [TAIL], cfg) if r.cells["event"] == "task.blocked" and r.flag == "bad"]
+    assert blocked
+    tid = blocked[0].key[1]
+    assert not [r for r in parse("feed", [TAIL], cfg, _held=set()) if r.flag == "bad"]
+    assert [r.key[1] for r in parse("feed", [TAIL], cfg, _held={tid}) if r.flag == "bad"] == [tid]
 
 
 def test_needs_you_reads_all_states_once_and_shares_the_pieces_read():
@@ -643,10 +727,10 @@ def test_task_rows_count_replies_and_needs_you_shows_the_latest(cfg):
     assert shown[0].split()[:4] == ["TASK", "STEP", "STATE", "RESULT"] and sum(" ↳" in x for x in shown) == 8
     at = shown[0].index("STEP")
     assert all(x[at:].startswith(r.cells["step"] or "-") for x, r in zip(shown[1:], rows))
-    held = parse("tasks", [PROOF], cfg, state="blocked,failed")
-    said = [r for r in held if "reply" in r.cells]
+    past = parse("tasks", [PROOF], cfg, state="blocked,failed", past=True)
+    said = [r for r in past if "reply" in r.cells]
     assert len(said) == 2 and all(r.cells["reply"].startswith("↳ builder-1 ") for r in said)
-    assert said[0].raw["id"] != said[0].key[1] and len(render("tasks", held, state="blocked,failed")) == 1 + len(held)
+    assert said[0].raw["id"] != said[0].key[1] and len(render("tasks", past, state="blocked,failed", past=True)) == 1 + len(past)
 
 
 def test_a_last_reply_that_repeats_the_block_reason_is_left_out():

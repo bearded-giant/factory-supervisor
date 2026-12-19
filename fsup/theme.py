@@ -27,6 +27,7 @@ GLYPH = {
     "blocked": ("!", P["red"]),
     "failed": ("✗", P["red"]),
     "canceled": ("✗", P["dim"]),
+    "past": ("!", P["dim"]),
     "none": ("-", P["s2"]),
 }
 

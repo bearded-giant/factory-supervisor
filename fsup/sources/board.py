@@ -198,23 +198,50 @@ def parking(t: dict) -> bool:
     return t["state"] == "blocked" and str((t.get("blocked") or {}).get("reason") or "").startswith("park:")
 
 
-def held(tasks: list) -> set:
+PARKS = "the tick settles a park"
+
+
+# every blocked or failed task: "" while it still holds something up, else why it is past
+def standing(tasks: list) -> dict:
     branch_piece = {t["branch"]: t["piece"] for t in tasks if t["piece"] and t["branch"]}
 
     def group(t: dict) -> str:
         return t["piece"] or branch_piece.get(t["branch"]) or t["branch"] or t["id"]
 
     landed = {group(t) for t in tasks if t["step"] == "land" and t["state"] == "completed"}
+    waited = {n for t in tasks if t["state"] not in DONE for n in t["needs"]}
     newest: dict = {}
     for t in tasks:
         key = (group(t), t["step"])
         if key not in newest or created(t) >= created(newest[key]):
             newest[key] = t
-    return {
-        t["id"]
-        for t in tasks
-        if (t["state"] == "blocked" and not parking(t)) or (t["state"] == "failed" and newest[(group(t), t["step"])] is t and group(t) not in landed)
-    }
+    out = {}
+    for t in tasks:
+        g, why = group(t), ""
+        if t["state"] == "blocked":
+            if parking(t):
+                why = PARKS
+            elif COLUMN.get(t["step"]) in ("plan", "build", "fix") and g in landed:
+                why = "its piece landed"
+        elif t["state"] == "failed":
+            if newest[(g, t["step"])] is not t:
+                why = "a newer try replaced it"
+            elif g in landed:
+                why = "its piece landed"
+            elif g == t["id"] and t["id"] not in waited:
+                why = "nothing waits on it"
+        else:
+            continue
+        out[t["id"]] = why
+    return out
+
+
+def held(tasks: list) -> set:
+    return {tid for tid, why in standing(tasks).items() if not why}
+
+
+def truthy(value) -> bool:
+    return value is True or str(value).lower() in ("1", "true", "yes", "on")
 
 
 def budget_rest(label, now: float) -> str | None:
@@ -229,7 +256,7 @@ def budget_rest(label, now: float) -> str | None:
 def task_flag(t: dict, held_ids: set) -> str | None:
     if t["id"] in held_ids:
         return "bad"
-    if parking(t):
+    if t["state"] == "blocked":
         return None
     if t["state"] not in DONE and t["runs"] >= t["tries"]:
         return "warn"
@@ -251,8 +278,11 @@ def piece_row(name: str, ts: list, by_number: dict, by_branch: dict, held_ids: s
     checks = checks_summary(pr.get("statusCheckRollup")) if pr else None
     score, sha = greptile(pr.get("comments"))
     old = old_head(pr, score, sha)
-    steps = {COLUMN[t["step"]]: t["state"] for t in ts if t["step"] in COLUMN}
-    blocked = next((t for t in ts if t["state"] == "blocked" and not parking(t)), None)
+    # a block that holds nothing up any more is past, and reads dim
+    steps = {
+        COLUMN[t["step"]]: "past" if t["state"] == "blocked" and t["id"] not in held_ids and not parking(t) else t["state"] for t in ts if t["step"] in COLUMN
+    }
+    blocked = next((t for t in ts if t["state"] == "blocked" and t["id"] in held_ids), None)
     failed = next((t for t in sorted(ts, key=created, reverse=True) if t["state"] == "failed" and t["id"] in held_ids), None)
     rest = budget_rest(failed["budget"], now) if failed else None
     active = next((t for t in ts if t["state"] == "claimed"), None)
@@ -263,7 +293,7 @@ def piece_row(name: str, ts: list, by_number: dict, by_branch: dict, held_ids: s
         stage = "blocked"
     elif failed:
         stage = "failed"
-    elif any(t["step"] == "fix" and t["state"] not in DONE for t in ts):
+    elif any(t["step"] == "fix" and t["state"] not in DONE and (t["state"] != "blocked" or t["id"] in held_ids) for t in ts):
         stage = "fix"
     elif any(t["step"] == "land" and t["state"] == "completed" for t in ts):
         stage = "landed"
@@ -479,18 +509,25 @@ def parse_tasks(outputs: list, ctx, opts: dict, config) -> list:
     names = {t["id"]: t["name"] for t in tasks}
     branch_piece = {t["branch"]: t["piece"] for t in tasks if t["piece"] and t["branch"]}
     states, view = wanted(opts), held_view(opts)
+    why = {tid: text for tid, text in standing(tasks).items() if text and text != PARKS}
+    past = view and truthy(opts.get("past"))
     shown = tasks
     if len(states) > 1:
-        shown = [t for t in tasks if t["state"] in states and (not view or t["id"] in held_ids)]
-    if view:
+        shown = [t for t in tasks if t["state"] in states and (not view or (t["id"] in why if past else t["id"] in held_ids))]
+    if past:
+        shown = sorted(shown, key=created, reverse=True)
+    elif view:
         shown = sorted(shown, key=lambda t: t["state"] != "blocked")
+    if view and not shown:
+        more = f"; {len(why)} past issue{'s are' if len(why) != 1 else ' is'} in the history window" if why else ""
+        return [Row(cells={"reason": "no past issues" if past else f"nothing waits on you{more}"})]
     rows = []
     for t in shown:
         piece = t["piece"] or branch_piece.get(t["branch"])
         cells = {k: t[k] for k in ("id", "name", "step", "state", "runs", "tries", "reason", "kind", "replies")}
         if t["state"] == "failed":
             cells["kind"] = "budget rest" if budget_rest(t["budget"], now) else "failed"
-        cells.update(piece=piece, detail=detail(t, names), since=since.get((f"task.{t['state']}", t["id"])))
+        cells.update(piece=piece, detail=detail(t, names), since=since.get((f"task.{t['state']}", t["id"])), why=why.get(t["id"], ""))
         row = Row(
             cells=cells,
             key=("task", t["id"]),
@@ -527,11 +564,15 @@ def render_tasks(rows: list, opts: dict, ctx, width: int) -> Text:
                 )
             )
         return Text("\n").join(lines)
-    lines = [head(("", 2), ("TASK", tw), ("REASON", 13), ("TRY", 8), ("SINCE", 0))]
+    past = truthy(opts.get("past"))
+    lines = [head(("", 2), ("TASK", tw), ("WAS", 13), ("PAST BECAUSE", 0))] if past else [head(("", 2), ("TASK", tw), ("REASON", 13), ("TRY", 8), ("SINCE", 0))]
     for r in rows:
         c = r.cells
         if "name" not in c:
             lines.append(line(("  " + (c.get("reason") or c.get("reply") or ""), 0, P["dim" if "reason" in c else "sub"])))
+            continue
+        if past:
+            lines.append(line((GLYPH[c["state"]][0] + " ", 2, P["dim"]), *name_cells(c, tw), (c["kind"] or c["state"], 13, P["sub"]), (c["why"], 0, P["sub"])))
             continue
         since = stamp(c["since"]) if c["since"] else None
         lines.append(
@@ -601,6 +642,12 @@ def event_note(kind: str, p: dict, m: dict, actor: dict | None = None) -> str:
     return ""
 
 
+# the factory closes every notice as it posts it, so what a notice is about decides whether it is still open:
+# one about a pull request while that pull request is open, and a plan-is-done notice never
+def stuck(labels: dict, open_prs) -> bool:
+    return labels.get("notice") == "owner" and bool(labels.get("pr")) and (open_prs is None or str(labels["pr"]) in open_prs)
+
+
 def parse_feed(outputs: list, ctx, opts: dict, config) -> list:
     events = []
     for text in outputs:
@@ -638,9 +685,10 @@ def parse_feed(outputs: list, ctx, opts: dict, config) -> list:
         name = short_name(root.get("text")) or tid
         piece = labels.get("piece") or branch_piece.get(labels.get("branch") or "")
         current = newest.get(p.get("id")) is e
-        if kind in ("task.blocked", "task.failed") and current and not str(p.get("reason") or "").startswith("park:"):
+        waits = opts.get("_held") is None or p.get("id") in opts["_held"]
+        if kind in ("task.blocked", "task.failed") and current and waits and not str(p.get("reason") or "").startswith("park:"):
             flag = "bad"
-        elif (kind == "task.released" and current) or (kind == "task.created" and labels.get("notice") == "owner"):
+        elif (kind == "task.released" and current) or (kind == "task.created" and stuck(labels, opts.get("_open"))):
             flag = "warn"
         else:
             flag = None

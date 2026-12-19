@@ -57,7 +57,7 @@ async def test_windows_by_number_and_brackets():
         assert app.win == "floor"
         await pilot.press("9")
         assert app.win == "floor"
-        assert [b.display for b in app.query(".window")] == [True] + [False] * 6
+        assert [b.display for b in app.query(".window")] == [True] + [False] * 7
 
 
 async def test_tab_cycles_and_hjkl_by_geometry():
@@ -300,7 +300,7 @@ async def test_last_pane_and_last_window_stay():
         assert app.win == "health" and ("health", "app") in app.feeds and ("health", "app") in app.panes
         await pilot.press("&")
         await settle(pilot)
-        assert app.win == "plan" and all(w["name"] != "health" for w in app.windows) and not any(k[0] == "health" for k in app.feeds)
+        assert app.win == "history" and all(w["name"] != "health" for w in app.windows) and not any(k[0] == "health" for k in app.feeds)
 
 
 async def test_save_then_reload_and_a_bad_file_keeps_state(tmp_path, monkeypatch):
@@ -313,13 +313,13 @@ async def test_save_then_reload_and_a_bad_file_keeps_state(tmp_path, monkeypatch
         await pilot.press("tab", "|", *"prs", "enter")
         await settle(pilot)
         await pilot.press("ctrl+s")
-        assert app.said.startswith("saved 7 windows")
+        assert app.said.startswith("saved 8 windows")
         saved = (config_dir() / "windows.toml").read_text()
         assert 'layout = "stages:22 / ((pieces | prs):58 | (needs-you:28 / replies:44 / feed))"' in saved
         (config_dir() / "windows.toml").write_text(saved.replace("(pieces | prs):58", "(pieces | prs | budgets):58"))
         await pilot.press("ctrl+r")
         await settle(pilot)
-        assert app.said.startswith("reloaded config.toml and 7 windows")
+        assert app.said.startswith("reloaded config.toml and 8 windows")
         assert ("floor", "budgets") in app.feeds and app.panes[("floor", "budgets")].rows
         assert app.win == "floor" and app.focus_of["floor"] == "prs"
         (config_dir() / "windows.toml").write_text(saved.replace('layout = "budgets:26', 'layout = "budgets:26 |'))
@@ -405,3 +405,20 @@ async def test_i_copies_the_id_of_the_row(monkeypatch):
         await settle(pilot)
         await pilot.press("tab", "j", "i")
         assert got == ["judge_me"] and app.said == "copied piece judge_me (test)"
+
+
+async def test_a_window_with_only_yellow_flags_counts_in_yellow():
+    app = make()
+    async with app.run_test(size=(184, 50)) as pilot:
+        await settle(pilot)
+        assert (app.flag_count("floor"), app.flag_level("floor")) == (1, "bad")
+        for feed in app.feeds.values():
+            for row in feed.rows:
+                row.flag = "warn" if row.flag else None
+        for key in app.feeds:
+            app.paint(key)
+        app.paint_frame()
+        assert (app.flag_count("floor"), app.flag_level("floor")) == (1, "warn")
+        assert app.panes[("floor", "pieces")].worst == "warn"
+        spans = [s for s in app.query_one("#tabs").render().spans if "!1" == app.query_one("#tabs").render().plain[s.start : s.end].strip()]
+        assert spans and "rgb(249,226,175)" in str(spans[0].style)

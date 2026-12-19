@@ -182,5 +182,7 @@ async def shoot_in(out: Path, written: list, piece: str) -> list:
         await dialog(
             "16-confirm-cancel", "floor", "needs-you", "X", [*"superseded by a new plan", "tab", *"cancel"], lambda r: r.cells.get("name") == "okendo-plan"
         )
+        await window("history", "issues")
+        await snap("17-history")
     await app.runner.close()
     return written

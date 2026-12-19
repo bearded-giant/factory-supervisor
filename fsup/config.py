@@ -32,7 +32,7 @@ SOURCE_NAMES = (
     "status",
 )
 FACTORY_KEYS = ("scope", "board", "channels", "project", "tag", "repo", "branch_prefix", "edge_config", "healthz")
-PANE_OPTIONS = {"source", "title", "every", "state", "label", "run", "wrap", "follow"}
+PANE_OPTIONS = {"source", "title", "every", "state", "label", "run", "wrap", "follow", "past"}
 
 WINDOWS_TOML = """\
 [[window]]
@@ -81,6 +81,16 @@ layout = "budgets:26 / (requests:62 | rollup)"
 [[window]]
 name = "plan"
 layout = "status"
+
+[[window]]
+name = "history"
+layout = "issues:60 / actions"
+
+[window.pane.issues]
+source = "tasks"
+state = "blocked,failed"
+past = true
+title = "past issues"
 """
 
 CONFIG_TOML = """\

@@ -50,7 +50,7 @@ async def test_status_strip_and_limits_counts_from_the_fake_factory(fake, tmp_pa
             " done",
             "app ok 0.1.4",
             "spend $8.63 of $300.00 today",
-            "needs you 5",
+            "needs you 2",
             "actions off",
         )
         for _ in range(120):

@@ -21,9 +21,9 @@ from fsup.pane import Pane
 from fsup.runner import Feed, Runner
 from fsup.selection import created, gather, piece_of, resolve, waiting
 from fsup.sources.base import fill_opts, template_values
-from fsup.sources.board import held
+from fsup.sources.board import PARKS, held, standing
 from fsup.status import counts, strip
-from fsup.theme import CSS, P
+from fsup.theme import CSS, FLAG_COLOR, P
 
 ACT = ("switch_toggle", "factory_pause", "task_unblock", "task_reopen", "task_reply", "task_cancel", "hard_stop")
 FILLS = ("pieces", "stages", "tasks", "sandboxes", "prs")
@@ -132,7 +132,7 @@ class Prompt(ModalScreen):
             self.dismiss(None)
 
 
-PANE_KEYS = {"state": str, "label": str, "run": str, "title": str, "every": float, "wrap": bool, "follow": bool}
+PANE_KEYS = {"state": str, "label": str, "run": str, "title": str, "every": float, "wrap": bool, "follow": bool, "past": bool}
 
 
 def parse_options(text: str) -> dict:
@@ -388,6 +388,16 @@ class FsupApp(App):
 
     async def data_landed(self) -> None:
         self.gathered = gather(self.runner.cache, self.config)
+        waits = held(self.gathered[0])
+        read = any(argv[:3] == ("gh", "pr", "list") and not result.code for argv, result in self.runner.cache.items())
+        still = {str(p.get("number")) for p in self.gathered[2] if p.get("state") == "OPEN"} if read else None
+        for key, feed in self.feeds.items():
+            # the feed flags an event only while what it is about is still open, and only the task and pull request lists know that
+            if feed.source.name == "feed" and (feed.opts.get("_held"), feed.opts.get("_open")) != (waits, still):
+                feed.opts["_held"], feed.opts["_open"], feed.seen = waits, still, -1
+                if key not in self.busy:
+                    self.busy.add(key)
+                    self.run_worker(self.poll(key), group="poll")
         lane_counts = counts(self.gathered[1], self.gathered[2], self.config.limits)
         if lane_counts != self.lane_counts:
             self.lane_counts = lane_counts
@@ -417,6 +427,7 @@ class FsupApp(App):
             text, feed.error = Text(""), f"render: {e}"
         rows = feed.rows if text.plain else []
         pane.flags = len({r.flag_key or f"{key}:{i}" for i, r in enumerate(feed.rows) if r.flag})
+        pane.worst = "bad" if any(r.flag == "bad" for r in feed.rows) else "warn"
         pane.subtitle = every_label(feed)
         values = template_values(self.ctx, self.config.factory)
         pane.pane_title = safe_title(pane_opts(self.window(key[0]), key[1]).get("title", key[1]), values) + (
@@ -433,6 +444,9 @@ class FsupApp(App):
                 if row.flag:
                     seen.add(row.flag_key or f"{pid}:{i}")
         return len(seen)
+
+    def flag_level(self, name: str) -> str:
+        return "bad" if any(r.flag == "bad" for pid in self.pane_order(name) for r in self.feeds[(name, pid)].rows) else "warn"
 
     def paint_frame(self) -> None:
         if not self.tabs_bar.is_mounted:
@@ -451,7 +465,7 @@ class FsupApp(App):
             t.append(f" {i} {win['name']} ", style=f"bold {P['crust']} on {P['blue']}" if on else P["sub"])
             flags = self.flag_count(win["name"])
             if flags:
-                t.append(f"!{flags} ", style=f"bold {P['red']}")
+                t.append(f"!{flags} ", style=f"bold {FLAG_COLOR[self.flag_level(win['name'])]}")
             self.tab_spans.append((start, t.cell_len, win["name"]))
         c = self.ctx
         right = Text.assemble(
@@ -627,13 +641,16 @@ class FsupApp(App):
     def what_now(self) -> str:
         c, (tasks, _, prs) = self.ctx, self.gathered
         t = next((t for t in tasks if t["id"] == c.task), None) if c.task else None
-        if not t or t["id"] not in held(tasks):
+        why = standing(tasks).get(t["id"]) if t else None
+        if why is None or why == PARKS:
             return ""
 
         def k(action):
             return (self.config.keys.get(action) or ["-"])[0]
 
         lead = f"{c.piece or t['name']}: {t['name']}"
+        if why:
+            return f"{lead} is {t['state']} but past, {why}: {k('task_cancel')} cancels it"
         if t["state"] != "blocked":
             return f"{lead} failed: {k('task_reopen')} reopen, {k('task_reply')} reply, {k('task_cancel')} cancel"
         if t["step"] == "fix" and any(str(p.get("number")) == str(c.pr) and p.get("state") == "MERGED" for p in prs):

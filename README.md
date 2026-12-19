@@ -51,7 +51,7 @@ state = "blocked,failed"
 title = "needs you"
 ```
 
-Pane options are `source`, `title`, `every`, `state` (one task state, or several joined by commas), `label`, `run` (for the `cmd` source), `wrap` and `follow`. Option values and titles can hold the selection: `{piece}`, `{task}`, `{sandbox}`, `{pr}` and `{branch}`. You can also build views without touching the file: `|` and `-` split the focused pane and ask what the new one shows, `tab` in that picker sets its options, `<` and `>` resize, `s` changes the source, `x` closes, `c`, `,` and `&` make, rename and close windows, and `ctrl+s` saves them. `ctrl+r` reloads both files and keeps the running state if either one is broken.
+Pane options are `source`, `title`, `every`, `state` (one task state, or several joined by commas), `label`, `run` (for the `cmd` source), `past`, `wrap` and `follow`. Option values and titles can hold the selection: `{piece}`, `{task}`, `{sandbox}`, `{pr}` and `{branch}`. You can also build views without touching the file: `|` and `-` split the focused pane and ask what the new one shows, `tab` in that picker sets its options, `<` and `>` resize, `s` changes the source, `x` closes, `c`, `,` and `&` make, rename and close windows, and `ctrl+s` saves them. `ctrl+r` reloads both files and keeps the running state if either one is broken.
 
 The `replies` pane shows the selected task's thread, newest first: what holds the task, each reply, and the brief last. Enter on a task row selects it. A reply that only repeats the block reason folds to one line. Task rows carry their reply count (`↳2`), and `needs you` puts the latest reply under the reason. A new event on the board's tail makes the board panes read again at once, so they don't wait for their timer.
 
@@ -67,6 +67,14 @@ every = 60
 Keep `vercel sandbox read`, `exec`, `connect`, `copy` and `write` out of a `cmd` pane when the sandbox may be stopped. Each of those starts a new billed session on a stopped sandbox, and a pane runs it again on every refresh. The `runlog` source checks the sandbox list first and reads a sandbox only while it is running; a `cmd` pane has no such check.
 
 The `plan` window holds the `status` source. Every 5 minutes it runs `pnpm factory:status --json` in the checkout named by `[source.status] checkout`, a checkout of the repo the factory builds, with your `[factory]` board, scope and repo. The first row is the factory's verdict, and `held` and `stuck` flag. Then comes one row a piece with its state, plan, pull request and detail: `blocked` and `failed` flag, and `parked` doesn't, since the tick set that piece aside on purpose. The last row is the next step for the whole factory. Enter on a piece selects it everywhere, and `C` copies that piece's next command.
+
+## What needs you, and what is history
+
+`needs you`, the `NEEDS YOU` column, the count on the second line and every red flag mean the same thing: a task that still holds something up. That is a blocked task, or a failed one whose piece hasn't landed or that another task waits on.
+
+The rest is history, and it reads dim with no flag: a block on a piece that landed anyway, a failed try that a newer one replaced, a failed check nothing waits on. The `history` window lists those with why each is past, beside the log of what you did from fsup. `X` on one cancels it for good. A `tasks` pane shows them when it has `state = "blocked,failed"` and `past = true`.
+
+A count beside a window's name is red when something in it needs you and yellow when it's only worth a look. A notice about a pull request stays yellow while that pull request is open; a notice that a plan is done never flags.
 
 ## A task that needs you, start to finish
 

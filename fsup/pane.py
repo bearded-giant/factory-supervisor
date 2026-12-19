@@ -46,6 +46,7 @@ class Pane(VerticalScroll, can_focus=False):
         self.follow = follow
         self.note = ""
         self.flags = 0
+        self.worst = "bad"
         self.zoomed = False
         self.body = Static(Text(""), classes="body")
         self.findbar = Static(Text(""), classes="findbar")
@@ -134,7 +135,7 @@ class Pane(VerticalScroll, can_focus=False):
     def paint_title(self) -> None:
         bits = [f" [b]{self.pane_title}[/b]"]
         if self.flags:
-            bits.append(f"[{FLAG_COLOR['bad']}]{self.flags} flagged[/]")
+            bits.append(f"[{FLAG_COLOR[self.worst]}]{self.flags} flagged[/]")
         if self.zoomed:
             bits.append(f"[{P['yellow']}]zoomed[/]")
         if self.holding():

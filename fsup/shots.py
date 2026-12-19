@@ -99,7 +99,7 @@ async def shoot_in(out: Path, written: list, piece: str) -> list:
         if at is not None:
             app.pane().cursor = at
             await app.select(app.pane().current_key())
-            await settle(app, pilot)
+            await window("floor", "pieces")
         await snap("01-floor")
         for name, win, focus in (
             ("02-piece", "piece", "runlog"),

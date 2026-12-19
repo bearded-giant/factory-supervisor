@@ -182,6 +182,17 @@ class Pane(VerticalScroll, can_focus=False):
                 return (span.start, span.end) if x is None else (name, span.end)
         return (0, 0) if x is None else (None, 0)
 
+    def seek(self, keys: set) -> bool:
+        for n, i in enumerate(self.shown):
+            row = self.rows[i]
+            cell = next((p for p in row.picks or [] if p[2] in keys), None)
+            if cell or row.key in keys:
+                self.cursor, self.col = n, cell[0] if cell else self.col
+                self.paint()
+                self.show_line(self.header + n)
+                return True
+        return False
+
     def side(self, step: int) -> bool:
         row, cell = self.current_row(), self.pick()
         if not cell:

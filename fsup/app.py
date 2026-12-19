@@ -273,6 +273,7 @@ class FsupApp(App):
         self.polled: dict = {}
         self.busy: set = set()
         self.tab_spans: list = []
+        self.aimed: set = set()
         self.tail_seen = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
         self.tabs_bar, self.status_bar, self.keys_bar = Static(id="tabs"), Static(id="status"), Static(id="keys")
         for win in self.windows:
@@ -422,6 +423,8 @@ class FsupApp(App):
             f" · {feed.source.cap_note}" if feed.capped else ""
         )
         pane.set_content(text, rows, feed.argvs, note=feed.waiting or feed.stale() or "")
+        if key not in self.aimed and not pane.holding() and pane.seek({("task", self.ctx.task), ("piece", self.ctx.piece)} - {("task", None), ("piece", None)}):
+            self.aimed.add(key)
 
     def flag_count(self, name: str) -> int:
         seen = set()
@@ -614,7 +617,11 @@ class FsupApp(App):
         self.gathered = gather(self.runner.cache, self.config)
         self.ctx = resolve(kind, value, *self.gathered)
         self.picked = (kind, value)
+        self.aimed = set()
         self.say(self.what_now() or f"selected {kind} {value}")
+        # Enter on a piece goes into it: the window named piece holds its tasks, thread, run log and pull request
+        if kind == "piece" and self.win != "piece" and any(w["name"] == "piece" for w in self.windows):
+            self.go_window("piece")
         await self.context_changed()
 
     def what_now(self) -> str:

@@ -467,7 +467,7 @@ async def test_shift_x_cancels_the_cursor_task_with_a_reason(cfg_on, fake):
     await app.runner.close()
 
 
-async def test_enter_on_a_stages_row_takes_the_flagged_cell_and_says_what_to_press(cfg_on, fake):
+async def test_enter_on_a_stages_cell_opens_its_piece_and_says_what_to_press(cfg_on, fake):
     app = FsupApp(cfg_on, window="floor")
     async with app.run_test(size=(184, 50)) as pilot:
         stages = app.panes[("floor", "stages")]
@@ -475,17 +475,30 @@ async def test_enter_on_a_stages_row_takes_the_flagged_cell_and_says_what_to_pre
         assert app.focus_of["floor"] == "stages"
         await pilot.press("enter")
         assert await settle(pilot, app, lambda: app.ctx.piece == "gorgias")
-        assert app.ctx.task == "msg_syn-gorgias-plan_1"
+        assert app.ctx.task == "msg_syn-gorgias-plan_1" and app.win == "piece"
+        assert await settle(pilot, app, lambda: app.feeds[("piece", "replies")].rows)
         bar = app.query_one("#keys").render().plain
         assert "gorgias: gorgias-plan is blocked: u unblock, a reply, X cancel" in bar and "? keys" in bar and "q quit" in bar
-        await pilot.press("h", "enter")
+        tasks = app.panes[("piece", "tasks")]
+        assert await settle(pilot, app, lambda: tasks.rows and tasks.current_key() == ("task", "msg_syn-gorgias-plan_1"))
+        assert app.focus_of["piece"] == "tasks" and len(tasks.rows) > 0
+        await pilot.press("X")
+        assert await settle(pilot, app, lambda: isinstance(app.screen, Confirm))
+        assert app.screen.preview.target == "gorgias-plan"
+        await pilot.press("escape")
+        assert app.panes[("floor", "pieces")].current_key() == ("piece", "gorgias")
+        await pilot.press("1", "h", "enter")
         assert await settle(pilot, app, lambda: app.ctx.piece == "omnisend")
-        assert "is blocked" not in app.said
-        await pilot.press("l", "X")
+        assert app.win == "piece" and "is blocked" not in app.said
+        await pilot.press("1", "l", "X")
         assert await settle(pilot, app, lambda: isinstance(app.screen, Confirm))
         assert (app.screen.preview.action, app.screen.preview.target) == ("cancel", "gorgias-plan")
         await pilot.press("escape")
         await pilot.press("h", "X")
         await pilot.pause(0.2)
         assert not isinstance(app.screen, Confirm) and "no task in omnisend waits on you" in app.said
+        app.focus_pane("needs-you")
+        await pilot.press("enter")
+        assert await settle(pilot, app, lambda: app.ctx.task == "msg_syn-gorgias-plan_1")
+        assert app.win == "floor"
     await app.runner.close()

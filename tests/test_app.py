@@ -395,3 +395,13 @@ async def test_a_new_board_event_rereads_the_board_panes_at_once(fake, tmp_path,
                 break
         assert before and reads() > before
     await app.runner.close()
+
+
+async def test_i_copies_the_id_of_the_row(monkeypatch):
+    got = []
+    monkeypatch.setattr("fsup.clipboard.copy", lambda text, app=None: got.append(text) or "test")
+    app = make()
+    async with app.run_test(size=(184, 50)) as pilot:
+        await settle(pilot)
+        await pilot.press("tab", "j", "i")
+        assert got == ["judge_me"] and app.said == "copied piece judge_me (test)"

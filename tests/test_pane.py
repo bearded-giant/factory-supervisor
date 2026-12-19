@@ -173,3 +173,14 @@ async def test_copy_command_takes_the_rows_own_command_first(copied):
         app.pane.cursor = 1
         app.pane.copy_command()
         assert copied[1] == "pnpm factory:status"
+
+
+async def test_copy_id_takes_the_rows_key(copied):
+    app = Host()
+    async with app.run_test(size=(80, 20)):
+        text, rows = content()
+        rows[1].key = None
+        app.pane.set_content(text, rows)
+        assert app.pane.copy_id() == "copied task t0 (test)" and copied == ["t0"]
+        app.pane.cursor = 1
+        assert app.pane.copy_id() == "no id on this row" and copied == ["t0"]

@@ -696,6 +696,8 @@ class FsupApp(App):
             said = pane.copy_all()
         elif action == "copy_command":
             said = pane.copy_command()
+        elif action == "copy_id":
+            said = pane.copy_id()
         elif action == "raw":
             body = pane.raw_json()
             if body:

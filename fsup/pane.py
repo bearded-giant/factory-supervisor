@@ -299,6 +299,12 @@ class Pane(VerticalScroll, can_focus=False):
             return "no command behind this pane"
         return f"copied the command ({clipboard.copy(text, self.app)})"
 
+    def copy_id(self) -> str:
+        row = self.current_row()
+        if not row or not row.key:
+            return "no id on this row"
+        return f"copied {row.key[0]} {row.key[1]} ({clipboard.copy(str(row.key[1]), self.app)})"
+
     def raw_json(self) -> str:
         row = self.current_row()
         if row is None:

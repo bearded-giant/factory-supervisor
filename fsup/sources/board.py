@@ -253,7 +253,7 @@ def piece_row(name: str, ts: list, by_number: dict, by_branch: dict, held_ids: s
     active = next((t for t in ts if t["state"] == "claimed"), None)
     built = any(COLUMN.get(t["step"]) == "build" and t["state"] == "completed" for t in ts)
     if all(t["state"] == "canceled" for t in ts):
-        stage = "parked" if any(t["reason"].startswith("parked:") for t in ts) else "canceled"
+        stage = "parked" if any(re.match(r"parked\b", t["reason"]) for t in ts) else "canceled"
     elif blocked:
         stage = "blocked"
     elif failed:

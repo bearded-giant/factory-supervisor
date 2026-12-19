@@ -569,13 +569,14 @@ def test_a_park_block_is_the_ticks_to_settle_so_nothing_flags_it(cfg):
     assert gorgias.flag is None and gorgias.cells["stage"] != "blocked"
 
 
-def test_a_piece_canceled_by_a_park_reads_parked(cfg):
+@pytest.mark.parametrize("reason, stage", [("parked: oauth", "parked"), ("parked on the OAuth kit: reporting needs OAuth", "parked"), ("superseded by v2", "canceled")])
+def test_a_piece_canceled_by_a_park_reads_parked(cfg, reason, stage):
     data = json.loads(WORK)
     for t in data["tasks"]:
         if t["message"]["labels"].get("piece") == "klaviyo":
-            t["message"]["task"].update(state="canceled", reason="parked: oauth", claim=None)
+            t["message"]["task"].update(state="canceled", reason=reason, claim=None)
     row = pieces(cfg, [json.dumps(data), PROOF, PRS])["klaviyo"]
-    assert row.cells["stage"] == "parked" and row.flag is None
+    assert row.cells["stage"] == stage and row.flag is None
 
 
 def test_park_records_and_plan_done_notices_read_short():

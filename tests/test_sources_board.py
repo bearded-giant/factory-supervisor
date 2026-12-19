@@ -569,7 +569,9 @@ def test_a_park_block_is_the_ticks_to_settle_so_nothing_flags_it(cfg):
     assert gorgias.flag is None and gorgias.cells["stage"] != "blocked"
 
 
-@pytest.mark.parametrize("reason, stage", [("parked: oauth", "parked"), ("parked on the OAuth kit: reporting needs OAuth", "parked"), ("superseded by v2", "canceled")])
+@pytest.mark.parametrize(
+    "reason, stage", [("parked: oauth", "parked"), ("parked on the OAuth kit: reporting needs OAuth", "parked"), ("superseded by v2", "canceled")]
+)
 def test_a_piece_canceled_by_a_park_reads_parked(cfg, reason, stage):
     data = json.loads(WORK)
     for t in data["tasks"]:

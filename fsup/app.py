@@ -1,6 +1,7 @@
 import shlex
 import time
 from dataclasses import asdict, astuple
+from datetime import datetime, timezone
 
 from rich.text import Text
 from textual import events
@@ -25,6 +26,7 @@ from fsup.theme import CSS, P
 
 ACT = ("switch_toggle", "factory_pause", "task_unblock", "task_reopen", "hard_stop")
 FILLS = ("pieces", "stages", "tasks", "sandboxes", "prs")
+BOARD_FED = ("tasks", "pieces", "stages", "replies")
 UI_OPTS = ("source", "title", "wrap", "follow")
 FOLLOW_BY_DEFAULT = ("runlog",)
 
@@ -270,6 +272,7 @@ class FsupApp(App):
         self.polled: dict = {}
         self.busy: set = set()
         self.tab_spans: list = []
+        self.tail_seen = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
         self.tabs_bar, self.status_bar, self.keys_bar = Static(id="tabs"), Static(id="status"), Static(id="keys")
         for win in self.windows:
             for pid in pane_ids(parse_layout(win["layout"])):
@@ -363,6 +366,23 @@ class FsupApp(App):
             self.paint_frame()
         if changed and self.feeds[key].source.name in FILLS:
             await self.data_landed()
+        if changed and self.feeds[key].source.name == "feed" and self.tail_moved(self.feeds[key]):
+            self.board_moved()
+
+    def tail_moved(self, feed: Feed) -> bool:
+        newest = max((str(r.cells.get("time") or "") for r in feed.rows), default="")
+        moved = newest > self.tail_seen
+        self.tail_seen = max(self.tail_seen, newest)
+        return moved
+
+    def board_moved(self) -> None:
+        # an event just landed, so the cached board reads are behind: age them out and the next tick reads them again
+        for argv, result in self.runner.cache.items():
+            if argv[:2] == ("vercel", "board") and argv[2] in ("tasks", "read"):
+                result.at = 0.0
+        for key, feed in self.feeds.items():
+            if feed.source.name in BOARD_FED:
+                self.polled.pop(key, None)
 
     async def data_landed(self) -> None:
         self.gathered = gather(self.runner.cache, self.config)

@@ -1,7 +1,9 @@
+import json
+import time
 import tomllib
 
 import pytest
-from conftest import FACTORY
+from conftest import FACTORY, recorded
 from rich.text import Text
 from textual.widgets import Input
 
@@ -9,6 +11,8 @@ from fsup.app import FsupApp, Overlay, Picker, help_overlay
 from fsup.config import CONFIG_TOML, SOURCE_NAMES, WINDOWS_TOML, Config, check_windows, config_dir, init, load
 from fsup.keys import resolve_keys
 from fsup.model import Row
+from fsup.runner import Result, Runner
+from fsup.shots import sample_config
 from fsup.sources.base import Source
 
 PIECES = ["attentive", "judge_me", "omnisend"]
@@ -347,3 +351,47 @@ async def test_tabs_and_status_have_room_and_a_gap_between_sections():
         tabs, status, stage = (app.query_one(q).region for q in ("#tabs", "#status", "#stage"))
         assert (tabs.height, status.height) == (3, 3)
         assert status.y == tabs.bottom + 1 and stage.y == status.bottom + 1
+
+
+def test_a_tail_event_marks_the_board_reads_old_and_due():
+    app = make()
+    app.tail_seen = "2026-12-19T00:00:00.000Z"
+    feed = app.feeds[("floor", "feed")]
+    feed.rows = [Row(cells={"time": "2026-12-18T23:59:59.000Z"})]
+    assert not app.tail_moved(feed)
+    feed.rows.insert(0, Row(cells={"time": "2026-12-19T00:00:01.250Z"}))
+    assert app.tail_moved(feed) and not app.tail_moved(feed)
+    now = time.time()
+    board, read, pulls = ("vercel", "board", "tasks", "storefront/work"), ("vercel", "board", "read", "msg_1"), ("gh", "pr", "list")
+    app.runner.cache = {k: Result("", "", 0, now) for k in (board, read, pulls)}
+    app.polled = {key: now for key in app.feeds}
+    app.board_moved()
+    assert (app.runner.cache[board].at, app.runner.cache[read].at, app.runner.cache[pulls].at) == (0.0, 0.0, now)
+    due = {key for key in app.feeds if key not in app.polled}
+    assert due == {(w, p) for (w, p), f in app.feeds.items() if f.source.name in ("tasks", "pieces", "stages", "replies")} and ("floor", "needs-you") in due
+
+
+async def test_a_new_board_event_rereads_the_board_panes_at_once(fake, tmp_path, monkeypatch):
+    app = FsupApp(sample_config(), runner=Runner(backoff=0.2), window="floor")
+
+    def reads():
+        return sum(a[:3] == ["vercel", "board", "tasks"] for a in fake.argvs())
+
+    async with app.run_test(size=(184, 50)) as pilot:
+        for _ in range(200):
+            await pilot.pause(0.05)
+            if app.feeds[("floor", "feed")].rows and ("floor", "pieces") in app.polled and not app.busy:
+                break
+        before = reads()
+        lines = recorded("board_tail.jsonl").splitlines()
+        event = {**json.loads(lines[-1]), "cursor": "c9.new", "createdAt": "2999-01-01T00:00:00.000Z"}
+        over = tmp_path / "over"
+        over.mkdir()
+        (over / "board_tail.jsonl").write_text("\n".join([*lines, json.dumps(event)]) + "\n")
+        monkeypatch.setenv("FSUP_FAKE_OVERRIDE", str(over))
+        for _ in range(120):
+            await pilot.pause(0.05)
+            if reads() > before:
+                break
+        assert before and reads() > before
+    await app.runner.close()

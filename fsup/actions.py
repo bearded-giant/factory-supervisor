@@ -14,7 +14,7 @@ from fsup.model import Context
 from fsup.runner import PAGES, child_io, first_line
 from fsup.sources.actions_log import log_path
 from fsup.sources.base import BOARD, fill, template_values
-from fsup.sources.board import budget_rest, next_after
+from fsup.sources.board import budget_rest, last_said, next_after
 
 ITEM = ["vercel", "api", "/v1/edge-config/{edge_config}/item/factory", "--raw", "--scope", "{scope}"]
 PATCH = ["vercel", "api", "/v1/edge-config/{edge_config}/items", "-X", "PATCH", "--input", "{input}", "--scope", "{scope}"]
@@ -223,6 +223,7 @@ async def plan_unblock(config, task: dict | None) -> Preview:
     rows = [
         f"{name}   blocked   try {task.get('runs', 0)} of {task.get('tries', 2)}",
         task.get("reason") or "",
+        *([last_said(task)] if last_said(task) else []),
         AFTER + (" Tries go back to 0." if reset else ""),
     ]
     shown = (
@@ -257,6 +258,7 @@ async def plan_reopen(config, task: dict | None) -> Preview:
     rows = [
         f"{name}   failed   try {task.get('runs', 0)} of {task.get('tries', 2)}",
         task.get("reason") or "",
+        *([last_said(task)] if last_said(task) else []),
         AFTER + (" Tries go back to 0." if reset else ""),
     ]
     if budget_rest(task.get("budget"), time.time()):

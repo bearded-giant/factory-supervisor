@@ -54,6 +54,8 @@ FEED_KEEP = 500
 NAME_MAX = 40
 ASIDE = re.compile(r"\s*\(https?://[^)]*\)")
 TICK_NOTE = re.compile(r"^(?:(\S+) is parked \(|plan (\S+) is done:)")
+MENTION = re.compile(r"@\[vercel:(\w+):[^\]]*\]")
+INLINE = re.compile(r"\*\*(.+?)\*\*|`([^`]+)`")
 
 
 def wanted(opts: dict) -> list:
@@ -153,7 +155,7 @@ def job_of(lane, step: str) -> str:
     return step
 
 
-def task(m: dict, config) -> dict:
+def task(m: dict, config, item: dict | None = None) -> dict:
     labels = m.get("labels") or {}
     t = m.get("task") or {}
     step = labels.get("step") or ""
@@ -177,12 +179,14 @@ def task(m: dict, config) -> dict:
         "claim": t.get("claim") or {},
         "blocked": blocked,
         "needs": t.get("needs") or [],
+        "replies": count((item or {}).get("replies")),
+        "last": (item or {}).get("last") or {},
         "raw": m,
     }
 
 
 def load_tasks(outputs: list, config) -> list:
-    return [task(item.get("message") or {}, config) for text in outputs for doc in documents(text) for item in doc.get("tasks") or []]
+    return [task(item.get("message") or {}, config, item) for text in outputs for doc in documents(text) for item in doc.get("tasks") or []]
 
 
 def created(t: dict) -> str:
@@ -473,7 +477,7 @@ def parse_tasks(outputs: list, ctx, opts: dict, config) -> list:
     rows = []
     for t in shown:
         piece = t["piece"] or branch_piece.get(t["branch"])
-        cells = {k: t[k] for k in ("id", "name", "step", "state", "runs", "tries", "reason", "kind")}
+        cells = {k: t[k] for k in ("id", "name", "step", "state", "runs", "tries", "reason", "kind", "replies")}
         if t["state"] == "failed":
             cells["kind"] = "budget rest" if budget_rest(t["budget"], now) else "failed"
         cells.update(piece=piece, detail=detail(t, names), since=since.get((f"task.{t['state']}", t["id"])))
@@ -488,13 +492,15 @@ def parse_tasks(outputs: list, ctx, opts: dict, config) -> list:
         rows.append(row)
         if view and t["reason"]:
             rows.append(Row(cells={"reason": t["reason"]}, key=row.key, flag_key=row.flag_key, raw=t["raw"], url=row.url))
+        if view and last_said(t):
+            rows.append(Row(cells={"reply": last_said(t)}, key=row.key, flag_key=row.flag_key, raw=t["last"], url=row.url))
     return rows
 
 
 def render_tasks(rows: list, opts: dict, ctx, width: int) -> Text:
     tw = max([4] + [len(r.cells.get("name", "")) for r in rows]) + 2
     if not held_view(opts):
-        lines = [head(("", 2), ("TASK", tw), ("STEP", 14), ("STATE", 11), ("RESULT", 0))]
+        lines = [head(("", 2), ("TASK", tw), ("STEP", 14), ("STATE", 11), ("RE", 4), ("RESULT", 0))]
         for r in rows:
             c = r.cells
             lines.append(
@@ -503,6 +509,7 @@ def render_tasks(rows: list, opts: dict, ctx, width: int) -> Text:
                     (c["name"], tw, f"bold {P['text']}"),
                     (c["step"] or "-", 14, P["sub"]),
                     (c["state"], 11, GLYPH.get(c["state"], GLYPH["none"])[1]),
+                    (c["replies"] or "", 4, P["sub"]),
                     (c["detail"], 0, P["dim"]),
                 )
             )
@@ -511,7 +518,7 @@ def render_tasks(rows: list, opts: dict, ctx, width: int) -> Text:
     for r in rows:
         c = r.cells
         if "name" not in c:
-            lines.append(line(("  " + c["reason"], 0, P["dim"])))
+            lines.append(line(("  " + (c.get("reason") or c.get("reply") or ""), 0, P["dim" if "reason" in c else "sub"])))
             continue
         since = stamp(c["since"]) if c["since"] else None
         lines.append(
@@ -543,6 +550,25 @@ def actor_name(by: dict, actor: dict) -> str:
     if raw.startswith("vercel:project:"):
         return "factory"
     return str((actor or {}).get("handle") or raw)
+
+
+def who(m: dict) -> str:
+    return actor_name(m.get("by") or {}, m.get("author") or {})
+
+
+def plain(text) -> str:
+    return MENTION.sub(r"@\1", str(text or ""))
+
+
+def last_said(t: dict) -> str:
+    last = t.get("last") or {}
+    text = plain(last.get("text"))
+    first = next((s.strip() for s in text.splitlines() if s.strip()), "")
+    # the factory's own ping repeats the block reason word for word
+    if not first or (t.get("reason") and t["reason"] in one_line(text)):
+        return ""
+    at = stamp(last.get("createdAt") or "")
+    return f"↳ {who(last)}{at.astimezone().strftime(' %H:%M') if at else ''}: {first}"
 
 
 def event_note(kind: str, p: dict, m: dict, actor: dict | None = None) -> str:
@@ -631,6 +657,73 @@ def render_feed(rows: list, opts: dict, ctx, width: int) -> Text:
     return Text("\n").join(lines)
 
 
+def said(m: dict, root: str, **first) -> list:
+    rows = [Row(cells={"kind": "by", "line": who(m), "time": m.get("createdAt"), **first}, key=("task", root), raw=m)]
+    return rows + [Row(cells={"kind": "text", "line": text.expandtabs(2)}, key=("task", root), raw=m) for text in plain(m.get("text")).splitlines()]
+
+
+def parse_replies(outputs: list, ctx, opts: dict, config) -> list:
+    data = json.loads(outputs[0]) if outputs and outputs[0].strip() else {}
+    m = data.get("message") or {}
+    if not m:
+        return []
+    t, root = m.get("task") or {}, m.get("id")
+    replies = data.get("replies") or []
+    state = t.get("state") or (m.get("labels") or {}).get("board.task") or "thread"
+    rows = said(m, root, name=short_name(m.get("text")), state=state, replies=len(replies))
+    held = t.get("blocked") or {}
+    notes = [
+        ("blocked", f"blocked ({held.get('kind') or 'held'}): {one_line(held.get('reason'))}" if held.get("reason") else ""),
+        ("result", f"result: {one_line(t.get('result'))}" if t.get("result") else ""),
+        ("reason", f"reason: {one_line(t.get('reason'))}" if t.get("reason") else ""),
+    ]
+    for kind, text in notes:
+        if text:
+            rows += [Row(cells={"kind": "gap", "line": ""}, key=("task", root), raw=m), Row(cells={"kind": kind, "line": text}, key=("task", root), raw=m)]
+    for reply in replies:
+        rows += [Row(cells={"kind": "gap", "line": ""}, key=("task", root), raw=reply), *said(reply, root)]
+    return rows
+
+
+def marked(text: str) -> Text:
+    if text.startswith(("- ", "* ")):
+        text = "• " + text[2:]
+    out, at = Text(style=P["text"]), 0
+    for m in INLINE.finditer(text):
+        out.append(text[at : m.start()])
+        out.append((m[1] or m[2]).replace("`", ""), style=f"bold {P['text']}" if m[1] else P["peach"])
+        at = m.end()
+    out.append(text[at:])
+    return out
+
+
+NOTE_COLOR = {"blocked": "red", "result": "green", "reason": "red"}
+
+
+def render_replies(rows: list, opts: dict, ctx, width: int) -> Text:
+    if not rows:
+        return line(("no thread read for this task", 0, P["dim"]))
+    c = rows[0].cells
+    n = c["replies"]
+    lines = [
+        line(
+            (c["name"], len(c["name"]) + 3, f"bold {P['sub']}"),
+            (c["state"], len(c["state"]) + 3, GLYPH.get(c["state"], GLYPH["none"])[1]),
+            (f"{n} {'reply' if n == 1 else 'replies'}", 0, P["dim"]),
+        )
+    ]
+    for r in rows:
+        c = r.cells
+        if c["kind"] == "by":
+            at = stamp(c["time"] or "")
+            lines.append(line((c["line"], len(c["line"]) + 2, f"bold {P['blue']}"), (at.astimezone().strftime("%b %d %H:%M") if at else "", 0, P["dim"])))
+        elif c["kind"] == "text":
+            lines.append(marked(c["line"]))
+        else:
+            lines.append(line((c["line"], 0, P[NOTE_COLOR.get(c["kind"], "dim")])))
+    return Text("\n").join(lines)
+
+
 TASKS_ALL = task_list()
 CAP_NOTE = f"first {PAGE * 10} tasks"
 
@@ -657,4 +750,13 @@ SOURCES = {
         cap_note=CAP_NOTE,
     ),
     "feed": Source("feed", "every board event as it happens", tail, None, parse_feed, render_feed, stream=True),
+    "replies": Source(
+        "replies",
+        "the selected task's thread: its brief and every reply",
+        [["vercel", "board", "read", "{task}", "--json", *BOARD]],
+        30.0,
+        parse_replies,
+        render_replies,
+        follows=("task",),
+    ),
 }

@@ -383,3 +383,11 @@ async def test_reopen_key_is_off_with_the_other_actions(cfg_on, fake):
         assert app.said.startswith("actions are off") and not isinstance(app.screen, Confirm)
     assert not any(a[3:4] == ["reopen"] for a in fake.argvs())
     await app.runner.close()
+
+
+async def test_unblock_and_reopen_dialogs_show_the_latest_reply(cfg_on):
+    said = {"last": {"text": "raise the limit and I can go on", "by": {"profile": "builder-1"}}}
+    reopen = await actions.plan_reopen(cfg_on, {**OKENDO, **said})
+    unblock = await actions.plan_unblock(cfg_on, {**OKENDO, "state": "blocked", **said})
+    assert "↳ builder-1: raise the limit and I can go on" in reopen.rows and "↳ builder-1: raise the limit and I can go on" in unblock.rows
+    assert not any(r.startswith("↳") for r in (await actions.plan_reopen(cfg_on, OKENDO)).rows)

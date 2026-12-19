@@ -107,6 +107,37 @@ def board_tasks(data: dict) -> dict:
     return data
 
 
+READ_REASON = (
+    "PR #375: the red check is fixed (e5cb6a4); a new review thread is unanswered because the branch moved on GitHub "
+    "and this sandbox could not catch up, so the next fix run should start from the new head - OK to queue it?"
+)
+READ_REPLIES = [
+    """\
+I fixed the red check from the task, but I had to settle this run as blocked: a second review thread opened that I couldn't push a fix for.
+
+**Pushed in e5cb6a4 (quick and full checks passed in the sandbox first):**
+- **factory-pr:** the pull request changed more lines than the lane allows. I rewrote the two recordings with one record per line, and the diff fits now.
+- **Review thread on `page_size`:** both streams now read one day per slice. I replied to the thread and resolved it.
+
+**Still open:**
+- Someone else pushed to the branch, and the new head holds my fix.
+- The review of that head opened a new thread: `next_page()` skips the shared wait between calls.
+- The fix is one line. I couldn't push it: every way to catch up locally was refused here.
+
+(success, 21 turns, cost $3.79)""",
+    f"@[vercel:user:USER] this run is blocked and needs you: {READ_REASON}",
+]
+
+
+def board_read(data: dict) -> dict:
+    msg = scrub_message(data.get("message") or {})
+    if (msg.get("task") or {}).get("blocked"):
+        msg["task"]["blocked"]["reason"] = READ_REASON
+    for i, reply in enumerate(data.get("replies") or []):
+        reply["text"] = READ_REPLIES[i] if i < len(READ_REPLIES) else cut_brief(reply.get("text"))
+    return data
+
+
 def tail_line(obj: dict) -> dict:
     if isinstance(obj.get("message"), str):
         try:
@@ -450,6 +481,8 @@ def main(argv: list | None = None) -> int:
         text = p.read_text(errors="replace")
         if p.name.startswith("board_tasks") and p.suffix == ".json":
             out[p.name] = board_tasks(json.loads(text))
+        elif p.name.startswith("board_read") and p.suffix == ".json":
+            out[p.name] = board_read(json.loads(text))
         elif p.suffix == ".jsonl":
             out[p.name] = [tail_line(json.loads(line)) for line in text.splitlines() if line.strip()]
         elif p.suffix == ".json":

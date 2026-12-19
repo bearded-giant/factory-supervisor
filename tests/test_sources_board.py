@@ -7,12 +7,13 @@ from fsup.config import Config
 from fsup.model import Context
 from fsup.runner import Feed, Runner
 from fsup.sources.base import argvs
-from fsup.sources.board import SOURCES, load_tasks, short_name, short_result, stamp
+from fsup.sources.board import SOURCES, last_said, load_tasks, short_name, short_result, stamp
 
 WORK = recorded("board_tasks_work.json")
 PROOF = recorded("board_tasks_proof.json")
 PRS = recorded("prs.json")
 TAIL = recorded("board_tail.jsonl")
+READ = recorded("board_read.json")
 BOARD_TAIL = ["--name", "factory", "--scope", "acme"]
 
 
@@ -244,6 +245,7 @@ def test_render_has_one_line_a_row_under_one_header(cfg):
         ("tasks", [WORK, PROOF], {}),
         ("tasks", [only(WORK, "blocked")], {"state": "blocked"}),
         ("feed", [TAIL], {}),
+        ("replies", [READ], {}),
         ("stages", ['{"tasks": []}', "[]"], {}),
         ("feed", [""], {}),
     ]
@@ -350,7 +352,7 @@ def test_live_failed_tasks_need_you_and_are_flagged(cfg):
     named = [r for r in held if "name" in r.cells]
     assert {r.cells["state"] for r in named} == {"blocked", "failed"} and all(r.flag == "bad" for r in named)
     assert [r.cells["state"] for r in named][0] == "blocked"
-    reasons = [r.cells["reason"] for r in held if "name" not in r.cells]
+    reasons = [r.cells["reason"] for r in held if "name" not in r.cells and "reason" in r.cells]
     assert any(x.startswith("error_max_budget_usd") for x in reasons) and any(x.startswith("closed unmerged") for x in reasons)
     lines = render("tasks", held, state="blocked,failed")
     assert lines[0].split()[:4] == ["TASK", "REASON", "TRY", "SINCE"] and any("failed" in x for x in lines[1:])
@@ -592,3 +594,49 @@ def test_feed_leaves_a_park_block_unflagged(cfg):
     blocked["payload"]["reason"] = "park:no_reporting nothing a key can read"
     rows = parse("feed", ["\n".join(json.dumps(e) for e in tail)], cfg)
     assert next(r for r in rows if r.cells["event"] == "task.blocked" and r.cells["id"] == "msg_syn-gorgias-plan_1").flag is None
+
+
+def test_replies_show_the_brief_every_reply_and_the_block(cfg):
+    rows = parse("replies", [READ], cfg, Context(task="msg_x"))
+    by = [r for r in rows if r.cells["kind"] == "by"]
+    assert [r.cells["line"] for r in by] == ["factory", "adapter-1", "adapter-1"]
+    first = rows[0].cells
+    assert (first["name"], first["state"], first["replies"]) == ("pr-375-fix-1", "blocked", 2)
+    assert all(r.key == ("task", json.loads(READ)["message"]["id"]) for r in rows)
+    assert [r.cells["line"] for r in rows if r.cells["kind"] == "blocked"][0].startswith("blocked (needs_input): PR #375")
+    assert by[1].raw["id"].endswith("_2") and rows[-1].cells["line"].startswith("@user this run is blocked")
+    lines = render("replies", rows)
+    assert len(lines) == 1 + len(rows) and lines[0].split() == ["pr-375-fix-1", "blocked", "2", "replies"]
+    text = "\n".join(lines)
+    assert "**" not in text and "`" not in text and "• factory-pr: the pull request" in text
+
+
+def test_replies_with_nothing_read(cfg):
+    assert parse("replies", [""], cfg) == [] and render("replies", []) == ["no thread read for this task"]
+    assert argvs(SOURCES["replies"], {}, Context(), FACTORY) == "pick a task"
+    assert argvs(SOURCES["replies"], {}, Context(task="msg_1"), FACTORY) == [["vercel", "board", "read", "msg_1", "--json", *BOARD_TAIL]]
+
+
+async def test_replies_read_the_selected_task_through_the_fake(fake, cfg):
+    feed = Feed(SOURCES["replies"], {}, Runner(), cfg)
+    await feed.refresh(Context())
+    assert feed.waiting == "pick a task" and not fake.argvs()
+    await feed.refresh(Context(task="msg_9"))
+    assert fake.argvs() == [["vercel", "board", "read", "msg_9", "--json", *BOARD_TAIL]] and feed.rows[0].cells["replies"] == 2
+
+
+def test_task_rows_count_replies_and_needs_you_shows_the_latest(cfg):
+    rows = parse("tasks", [PROOF], cfg)
+    assert sum(1 for r in rows if r.cells["replies"]) == 8 and max(r.cells["replies"] for r in rows) == 2
+    assert render("tasks", rows)[0].split()[:5] == ["TASK", "STEP", "STATE", "RE", "RESULT"]
+    held = parse("tasks", [PROOF], cfg, state="blocked,failed")
+    said = [r for r in held if "reply" in r.cells]
+    assert len(said) == 2 and all(r.cells["reply"].startswith("↳ builder-1 ") for r in said)
+    assert said[0].raw["id"] != said[0].key[1] and len(render("tasks", held, state="blocked,failed")) == 1 + len(held)
+
+
+def test_a_last_reply_that_repeats_the_block_reason_is_left_out():
+    t = {"reason": "needs a key", "last": {"text": "@[vercel:user:U1] this run is blocked and needs you: needs a key", "by": {"profile": "a-1"}}}
+    assert last_said(t) == ""
+    t["last"]["text"] = "\n@[vercel:user:U1] here is the key\nmore"
+    assert last_said(t) == "↳ a-1: @user here is the key"

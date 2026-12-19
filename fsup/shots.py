@@ -171,5 +171,16 @@ async def shoot_in(out: Path, written: list, piece: str) -> list:
         )
         await window("plan", "status")
         await snap("14-plan")
+        await dialog(
+            "15-confirm-reply",
+            "floor",
+            "needs-you",
+            "a",
+            [*"Start from the new head and make the one-line change.", "tab", *"reply"],
+            lambda r: r.cells.get("name") == "gorgias-plan",
+        )
+        await dialog(
+            "16-confirm-cancel", "floor", "needs-you", "X", [*"superseded by a new plan", "tab", *"cancel"], lambda r: r.cells.get("name") == "okendo-plan"
+        )
     await app.runner.close()
     return written

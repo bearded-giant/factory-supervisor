@@ -24,7 +24,7 @@ from fsup.sources.base import fill_opts, template_values
 from fsup.status import counts, strip
 from fsup.theme import CSS, P
 
-ACT = ("switch_toggle", "factory_pause", "task_unblock", "task_reopen", "hard_stop")
+ACT = ("switch_toggle", "factory_pause", "task_unblock", "task_reopen", "task_reply", "task_cancel", "hard_stop")
 FILLS = ("pieces", "stages", "tasks", "sandboxes", "prs")
 BOARD_FED = ("tasks", "pieces", "stages", "replies")
 UI_OPTS = ("source", "title", "wrap", "follow")
@@ -1010,6 +1010,11 @@ class FsupApp(App):
             if feed.source.name not in ("tasks", "pieces", "stages"):
                 return "U works on a failed row in tasks, pieces or stages"
             preview = await actions.plan_reopen(self.config, self.task_at(row, "failed"))
+        elif action in ("task_reply", "task_cancel"):
+            if not row or not row.key or row.key[0] != "task":
+                return f"{'a' if action == 'task_reply' else 'X'} works on a task row: tasks, needs you, feed or replies"
+            plan = actions.plan_reply if action == "task_reply" else actions.plan_cancel
+            preview = await plan(self.config, self.task_at(row, ""))
         else:
             live = [b for b in self.gathered[1] if b.get("status") in ("running", "pending")]
             switches = {r.cells.get("path"): r.cells.get("on") for f in self.feeds.values() if f.source.name == "switches" for r in f.rows}
@@ -1020,5 +1025,5 @@ class FsupApp(App):
     async def acted(self, preview, outcome) -> None:
         self.say(f"{preview.title}: {'ok' if outcome.ok else 'failed'}")
         for key, feed in self.feeds.items():
-            if feed.source.name in ("switches", "tasks", "pieces", "stages", "actions", "sandboxes"):
+            if feed.source.name in ("switches", "tasks", "pieces", "stages", "replies", "actions", "sandboxes"):
                 self.run_worker(self.poll(key, force=True), group="poll")

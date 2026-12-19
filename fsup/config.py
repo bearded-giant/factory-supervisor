@@ -218,7 +218,7 @@ keys = ["factory-storefront-build"]
 # checkout = "~/src/storefront"
 
 [actions]
-# true lets t, P, u, U and ctrl+x write to the factory, each behind a typed word
+# true lets t, P, u, U, a, X and ctrl+x write to the factory, each behind a typed word
 enabled = false
 # path to apps/factory/scripts/hard_stop.sh in a checkout of the factory
 hard_stop = ""

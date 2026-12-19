@@ -382,3 +382,86 @@ async def test_unblock_and_reopen_dialogs_show_the_latest_reply(cfg_on):
     unblock = await actions.plan_unblock(cfg_on, {**OKENDO, "state": "blocked", **said})
     assert "↳ builder-1: raise the limit and I can go on" in reopen.rows and "↳ builder-1: raise the limit and I can go on" in unblock.rows
     assert not any(r.startswith("↳") for r in (await actions.plan_reopen(cfg_on, OKENDO)).rows)
+
+
+READY = {"id": "msg_syn-storefront-pr-346-fix-1_1", "name": "storefront-pr-346-fix-1", "state": "ready", "runs": 0, "tries": 2, "reason": ""}
+
+
+async def test_reply_posts_on_the_thread_and_changes_nothing_else(cfg_on, fake, tmp_path):
+    preview = await actions.plan_reply(cfg_on, READY)
+    assert (preview.word, preview.reply, preview.error, preview.before, preview.after) == ("reply", True, None, None, None)
+    assert preview.text_error("") == "write the reply first" and preview.text_error("-x\ny") is None
+    assert preview.argvs == [["vercel", "board", "reply", READY["id"], "-", *BOARD_FLAGS]]
+    preview.data["text"] = "start from the new head\nthen ask for a review"
+    out = await actions.perform(cfg_on, preview)
+    assert out.ok, out.lines
+    assert fake.argvs() == [["vercel", "board", "reply", READY["id"], "-", *BOARD_FLAGS]]
+    assert fake.entries()[0]["stdin"] == "start from the new head\nthen ask for a review"
+    entry = logged(tmp_path)[-1]
+    assert (entry["action"], entry["target"], entry["exit"], entry["text"]) == ("reply", READY["name"], 0, preview.data["text"])
+    assert (await actions.plan_reply(cfg_on, None)).error.startswith("no task here")
+
+
+async def test_cancel_guards_on_the_state_then_cancels_with_the_reason(cfg_on, fake, tmp_path):
+    preview = await actions.plan_cancel(cfg_on, READY)
+    assert (preview.word, preview.reply, preview.error, preview.before, preview.after) == ("cancel", True, None, "ready", "canceled")
+    assert preview.text_error("") == "write the reason first" and "cannot start with -" in preview.text_error("-x") and preview.text_error("ok") is None
+    assert [a[:5] for a in preview.argvs] == [["vercel", "board", "tasks", "cancel", READY["id"]]]
+    preview.data["text"] = "superseded:\n  the pull request closed"
+    out = await actions.perform(cfg_on, preview)
+    assert out.ok, out.lines
+    assert fake.argvs() == [
+        ["vercel", "board", "tasks", "--state", "ready", "--json", "-n", "200", *BOARD_FLAGS],
+        ["vercel", "board", "tasks", "cancel", READY["id"], "superseded: the pull request closed", *BOARD_FLAGS],
+    ]
+    entry = logged(tmp_path)[-1]
+    assert (entry["action"], entry["target"], entry["before"], entry["after"], entry["exit"]) == ("cancel", READY["name"], "ready", "canceled", 0)
+
+
+async def test_cancel_refuses_a_finished_task_and_a_state_that_moved(cfg_on, fake):
+    for state in ("completed", "canceled"):
+        assert f"is {state}" in (await actions.plan_cancel(cfg_on, {**READY, "state": state})).error
+    moved = await actions.plan_cancel(cfg_on, {**READY, "state": "claimed"})
+    moved.data["text"] = "x"
+    out = await actions.perform(cfg_on, moved)
+    assert not out.ok and "no longer claimed; nothing written" in out.lines[0]
+    assert not [a for a in fake.argvs() if a[3:4] == ["cancel"]]
+
+
+async def test_a_replies_from_a_task_row_and_needs_text(cfg_on, fake):
+    app = FsupApp(cfg_on, window="floor")
+    async with app.run_test(size=(184, 50)) as pilot:
+        needs = app.panes[("floor", "needs-you")]
+        assert await settle(pilot, app, lambda: needs.rows and app.gathered[0])
+        app.focus_pane("pieces")
+        await pilot.press("a")
+        assert not isinstance(app.screen, Confirm) and app.said.startswith("a works on a task row")
+        app.focus_pane("needs-you")
+        await pilot.press("a")
+        assert await settle(pilot, app, lambda: isinstance(app.screen, Confirm))
+        assert app.screen.preview.target == "gorgias-plan"
+        await pilot.press("tab", *"reply", "enter")
+        await pilot.pause(0.3)
+        assert app.screen.state == "ask" and "write the reply first" in str(app.screen.note.content) and app.screen.focused is app.screen.reply
+        await pilot.press(*"go on", "tab", "enter")
+        assert await settle(pilot, app, lambda: app.screen.state == "done")
+        replies = [e for e in fake.entries() if e["argv"][:2] == ["board", "reply"]]
+        assert [(e["argv"][2], e["stdin"]) for e in replies] == [("msg_syn-gorgias-plan_1", "go on")]
+        assert not [a for a in fake.argvs() if a[2] == "label" or a[3:4] in (["unblock"], ["reopen"], ["cancel"])]
+    await app.runner.close()
+
+
+async def test_shift_x_cancels_the_cursor_task_with_a_reason(cfg_on, fake):
+    app = FsupApp(cfg_on, window="floor")
+    async with app.run_test(size=(184, 50)) as pilot:
+        needs = app.panes[("floor", "needs-you")]
+        assert await settle(pilot, app, lambda: any(needs.rows[i].cells.get("name") == "okendo-plan" for i in needs.shown) and app.gathered[0])
+        app.focus_pane("needs-you")
+        needs.cursor = next(n for n, i in enumerate(needs.shown) if needs.rows[i].cells.get("name") == "okendo-plan")
+        await pilot.press("X")
+        assert await settle(pilot, app, lambda: isinstance(app.screen, Confirm))
+        assert (app.screen.preview.target, app.screen.preview.before) == ("okendo-plan", "failed")
+        await pilot.press(*"superseded", "tab", *"cancel", "enter")
+        assert await settle(pilot, app, lambda: app.screen.state == "done")
+        assert [a[:6] for a in fake.argvs() if a[3:4] == ["cancel"]] == [["vercel", "board", "tasks", "cancel", "msg_syn-okendo-plan_1", "superseded"]]
+    await app.runner.close()

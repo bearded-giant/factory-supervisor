@@ -47,6 +47,8 @@ ACTIONS = {
     "factory_pause": ("P", "Act", "pause or resume the whole factory"),
     "task_unblock": ("u", "Act", "unblock the cursor's task, with a reply"),
     "task_reopen": ("U", "Act", "reopen the cursor's failed task, with a reply"),
+    "task_reply": ("a", "Act", "reply on the cursor's task, no state change"),
+    "task_cancel": ("X", "Act", "cancel the cursor's task, with a reason"),
     "hard_stop": ("ctrl+x", "Act", "stop every live run and turn the factory off"),
     "help": ("?", "App", "this key list"),
     "palette": (":", "App", "run any action by name"),

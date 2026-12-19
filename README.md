@@ -4,7 +4,7 @@
 
 ![fsup moving between windows and panes, finding, zooming, splitting, and opening a switch's confirm dialog](docs/demo.gif)
 
-`fsup` is a terminal app for watching a software factory that runs on Vercel: the board's tasks, the sandboxes, the cron tick, the pull requests and the gateway spend, side by side. It has windows like tmux windows and panes like tmux panes. Each pane is one read-only command on a timer, and picking a piece in one pane moves every other pane to it. Four actions can write to the factory, each behind a typed word, and they're off until you turn them on.
+`fsup` is a terminal app for watching a software factory that runs on Vercel: the board's tasks, the sandboxes, the cron tick, the pull requests and the gateway spend, side by side. It has windows like tmux windows and panes like tmux panes. Each pane is one read-only command on a timer, and picking a piece in one pane moves every other pane to it. Six actions can write to the factory, each behind a typed word, and they're off until you turn them on.
 
 ## Install
 
@@ -53,13 +53,15 @@ title = "needs you"
 
 Pane options are `source`, `title`, `every`, `state` (one task state, or several joined by commas), `label`, `run` (for the `cmd` source), `wrap` and `follow`. Option values and titles can hold the selection: `{piece}`, `{task}`, `{sandbox}`, `{pr}` and `{branch}`. You can also build views without touching the file: `|` and `-` split the focused pane and ask what the new one shows, `tab` in that picker sets its options, `<` and `>` resize, `s` changes the source, `x` closes, `c`, `,` and `&` make, rename and close windows, and `ctrl+s` saves them. `ctrl+r` reloads both files and keeps the running state if either one is broken.
 
+The `replies` pane shows the selected task's thread, newest first: what holds the task, each reply, and the brief last. Enter on a task row selects it. A reply that only repeats the block reason folds to one line. Task rows carry their reply count (`↳2`), and `needs you` puts the latest reply under the reason. A new event on the board's tail makes the board panes read again at once, so they don't wait for their timer.
+
 `fsup sources` lists every source with its command and interval. The `cmd` source runs anything you name, which covers whatever nobody planned for:
 
 ```toml
-[window.pane.thread]
+[window.pane.files]
 source = "cmd"
-run = "vercel board read {task} --json --name {board} --scope {scope}"
-every = 30
+run = "gh pr diff {pr} -R {repo} --name-only"
+every = 60
 ```
 
 Keep `vercel sandbox read`, `exec`, `connect`, `copy` and `write` out of a `cmd` pane when the sandbox may be stopped. Each of those starts a new billed session on a stopped sandbox, and a pane runs it again on every refresh. The `runlog` source checks the sandbox list first and reads a sandbox only while it is running; a `cmd` pane has no such check.
@@ -83,16 +85,18 @@ A string binds one key and a list binds several, replacing the default rather th
 
 ## Actions
 
-fsup writes to the factory in exactly four ways, and only with `[actions] enabled = true` in `config.toml`. `fsup --read-only` turns them off for one session whatever the config says. With actions off, the keys below say so on the bottom line and do nothing.
+fsup writes to the factory in exactly six ways, and only with `[actions] enabled = true` in `config.toml`. `fsup --read-only` turns them off for one session whatever the config says. With actions off, the keys below say so on the bottom line and do nothing.
 
 | Key | Does | How |
 | --- | --- | --- |
 | `t` on a row in `switches`, or `P` for the whole factory | pause or resume a lane, a job, or the factory | reads the Edge Config item `factory`, flips that one value, and sends the whole item back with `vercel api ... -X PATCH` |
-| `u` on a blocked task in `tasks`, `pieces` or `stages` | unblock it, with an optional reply | `vercel board reply` when you type one, `vercel board label <task> runs=0` when the task sits at its job's tries, then `vercel board tasks unblock` |
+| `u` on a blocked task in `tasks`, `pieces` or `stages` | unblock it, with an optional reply | `vercel board reply <task> -` when you type one (the text goes in on stdin), `vercel board label <task> runs=0` when the task sits at its job's tries, then `vercel board tasks unblock` |
 | `U` on a failed task in `tasks`, `pieces` or `stages` | reopen it, with an optional reply | `vercel board reply` when you type one, `vercel board label <task> runs=0` when the task sits at its job's tries, then `vercel board tasks reopen`. A failed task stays failed, and everything waiting on it keeps waiting, until someone reopens it. Reopening a task that carries the current period's `budget=` label also lifts that lane's budget rest |
+| `a` on a task row in `tasks`, `needs you`, `feed` or `replies` | reply on the task's thread, and change nothing else | `vercel board reply <task> -`, with your text on stdin, so it can run to many lines |
+| `X` on a task row in `tasks`, `needs you`, `feed` or `replies` | cancel a task that hasn't finished, with a one-line reason | `vercel board tasks cancel <task> <reason>`. Any claim on the task ends. fsup stops no run, so a sandbox already working on it goes on to its end or its time limit |
 | `ctrl+x` | hard stop | runs the factory's own `apps/factory/scripts/hard_stop.sh`, from the path in `[actions] hard_stop`, and streams its lines into the dialog |
 
-Each one opens a dialog that shows the value before and after and every command in full, and Enter does nothing until you type the word: `pause`, `resume`, `unblock`, `reopen` or `hard stop`. Right before writing, fsup reads the target again and stops without writing if it changed since the dialog opened. A write runs once and is never retried; a failure shows the command's own error. Every action lands in the `actions` pane and in `~/.local/state/factory-supervisor/actions.log` (or under `$XDG_STATE_HOME`).
+Each one opens a dialog that shows the value before and after and every command in full, and Enter does nothing until you type the word: `pause`, `resume`, `unblock`, `reopen`, `reply`, `cancel` or `hard stop`. The reply box takes many lines: Enter starts a new one and Tab moves to the word. Right before writing, fsup reads the target again and stops without writing if it changed since the dialog opened. A plain reply is the one exception, since it changes no state and has nothing to read again. A write runs once and is never retried; a failure shows the command's own error. Every action lands in the `actions` pane and in `~/.local/state/factory-supervisor/actions.log` (or under `$XDG_STATE_HOME`).
 
 To turn them on, set this in `config.toml` and run `fsup doctor` to check the stop script and `node` are found:
 

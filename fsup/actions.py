@@ -20,13 +20,14 @@ ITEM = ["vercel", "api", "/v1/edge-config/{edge_config}/item/factory", "--raw", 
 PATCH = ["vercel", "api", "/v1/edge-config/{edge_config}/items", "-X", "PATCH", "--input", "{input}", "--scope", "{scope}"]
 # a page of 200 tasks is one JSON line far past asyncio's 64 KiB default
 LINE_LIMIT = 2**24
-BLOCKED = ["vercel", "board", "tasks", "--state", "blocked", "--json", "-n", "200", *BOARD]
+LISTING = ["vercel", "board", "tasks", "--state", "{state}", "--json", "-n", "200", *BOARD]
 # the text goes in on stdin: any first character, any number of lines
 REPLY = ["vercel", "board", "reply", "{task}", "-", *BOARD]
 RESET = ["vercel", "board", "label", "{task}", "runs=0", *BOARD]
 UNBLOCK = ["vercel", "board", "tasks", "unblock", "{task}", *BOARD]
-FAILED = ["vercel", "board", "tasks", "--state", "failed", "--json", "-n", "200", *BOARD]
 REOPEN = ["vercel", "board", "tasks", "reopen", "{task}", *BOARD]
+CANCEL = ["vercel", "board", "tasks", "cancel", "{task}", "{text}", *BOARD]
+CANCELABLE = ("ready", "waiting", "claimed", "blocked", "failed")
 AFTER = "After: the task is ready again, or waiting while a task it needs has not completed."
 LIFTS_REST = "this lifts the lane's budget rest: the next tick may start runs there"
 
@@ -52,6 +53,8 @@ class Preview:
     data: dict = field(default_factory=dict)
     error: str | None = None
     reply: bool = False
+    text_hint: str = ""
+    text_error: Callable | None = None
     perform: Callable | None = None
 
 
@@ -217,12 +220,11 @@ async def task_ids(cmd: list, noun: str) -> tuple:
     return ids, cmds, None
 
 
-async def blocked_ids(config) -> tuple:
-    return await task_ids(argv(BLOCKED, config.factory), "the blocked list")
+def listing(state: str) -> Callable:
+    async def ids(config) -> tuple:
+        return await task_ids(argv(LISTING, config.factory, state=state), f"the {state} list")
 
-
-async def failed_ids(config) -> tuple:
-    return await task_ids(argv(FAILED, config.factory), "the failed list")
+    return ids
 
 
 async def plan_unblock(config, task: dict | None) -> Preview:
@@ -251,7 +253,7 @@ async def plan_unblock(config, task: dict | None) -> Preview:
         data={"task": tid, "reset": reset},
         reply=True,
     )
-    preview.perform = lambda p, on_line: run_task(config, p, blocked_ids, UNBLOCK, "blocked")
+    preview.perform = lambda p, on_line: run_task(config, p, "blocked", lambda: steps(config, p, UNBLOCK))
     return preview
 
 
@@ -284,30 +286,106 @@ async def plan_reopen(config, task: dict | None) -> Preview:
         data={"task": tid, "reset": reset},
         reply=True,
     )
-    preview.perform = lambda p, on_line: run_task(config, p, failed_ids, REOPEN, "failed")
+    preview.perform = lambda p, on_line: run_task(config, p, "failed", lambda: steps(config, p, REOPEN))
     return preview
 
 
-async def run_task(config, preview: Preview, listing: Callable, verb: list, state: str) -> tuple:
+def steps(config, preview: Preview, verb: list) -> list:
     tid = preview.data["task"]
-    ids, cmds, err = await listing(config)
-    if err:
-        return Outcome(False, [f"re-read failed, nothing written: {err}"]), cmds
-    if tid not in ids:
-        return Outcome(False, [f"{preview.target} is no longer {state}; nothing written"]), cmds
-    steps = (
+    return (
         ([(argv(REPLY, config.factory, task=tid), preview.data["text"])] if preview.data.get("text") else [])
         + ([(argv(RESET, config.factory, task=tid), None)] if preview.data["reset"] else [])
         + [(argv(verb, config.factory, task=tid), None)]
     )
+
+
+async def run_task(config, preview: Preview, state: str, todo: Callable) -> tuple:
+    ids, cmds, err = await listing(state)(config)
+    if err:
+        return Outcome(False, [f"re-read failed, nothing written: {err}"]), cmds
+    if preview.data["task"] not in ids:
+        return Outcome(False, [f"{preview.target} is no longer {state}; nothing written"]), cmds
     lines = []
-    for cmd, text in steps:
+    for cmd, text in todo():
         cmds.append(cmd)
         code, out, _ = await call(cmd, stdin=text)
         lines += [f"$ {shlex.join(cmd)}"] + out
         if code:
             return Outcome(False, lines, code), cmds
     return Outcome(True, lines, 0, after=preview.after), cmds
+
+
+async def plan_reply(config, task: dict | None) -> Preview:
+    if not task:
+        return Preview("reply", "reply", "", "reply", error="no task here: put the cursor on a task row in tasks, needs you, feed or replies")
+    name, tid = task.get("name") or task["id"], task["id"]
+    rows = [
+        f"{name}   {task.get('state') or '-'}",
+        *([last_said(task)] if last_said(task) else []),
+        "After: the reply is on the task's thread. Nothing else changes: no task is unblocked, reopened or claimed.",
+    ]
+    preview = Preview(
+        "reply",
+        f"reply on {name}",
+        name,
+        "reply",
+        rows=rows,
+        argvs=[argv(REPLY, config.factory, task=tid)],
+        data={"task": tid},
+        reply=True,
+        text_hint="the reply; enter is a new line, tab moves on",
+        text_error=lambda text: None if text else "write the reply first",
+    )
+    preview.perform = lambda p, on_line: run_reply(config, p)
+    return preview
+
+
+async def run_reply(config, preview: Preview) -> tuple:
+    cmd = argv(REPLY, config.factory, task=preview.data["task"])
+    code, out, _ = await call(cmd, stdin=preview.data["text"])
+    return Outcome(code == 0, [f"$ {shlex.join(cmd)}"] + out, code), [cmd]
+
+
+def reason_error(text: str) -> str | None:
+    if not text:
+        return "write the reason first"
+    # the reason is an argument, and vercel board tasks cancel has no stdin form
+    return "a reason cannot start with -: vercel would read it as a flag" if text.startswith("-") else None
+
+
+async def plan_cancel(config, task: dict | None) -> Preview:
+    if not task:
+        return Preview("cancel", "cancel", "", "cancel", error="no task here: put the cursor on a task row in tasks, needs you, feed or replies")
+    name, tid, state = task.get("name") or task["id"], task["id"], task.get("state") or ""
+    if state not in CANCELABLE:
+        return Preview(
+            "cancel", f"cancel {name}", name, "cancel", error=f"{name} is {state or 'in no state'}: only a task that has not finished can be canceled"
+        )
+    rows = [
+        f"{name}   {state}   try {task.get('runs', 0)} of {task.get('tries', 2)}",
+        task.get("reason") or "",
+        *([last_said(task)] if last_said(task) else []),
+        "After: the task is canceled and any claim on it ends.",
+        "fsup stops no run: a sandbox already working on it goes on to its end or its time limit.",
+    ]
+    preview = Preview(
+        "cancel",
+        f"cancel {name}",
+        name,
+        "cancel",
+        before=state,
+        after="canceled",
+        rows=rows,
+        argvs=[argv(CANCEL, config.factory, task=tid, text="<reason>")],
+        data={"task": tid},
+        reply=True,
+        text_hint="why, in a line: the board keeps it on the task",
+        text_error=reason_error,
+    )
+    preview.perform = lambda p, on_line: run_task(
+        config, p, state, lambda: [(argv(CANCEL, config.factory, task=tid, text=" ".join(p.data["text"].split())), None)]
+    )
+    return preview
 
 
 def plan_hard_stop(config, live: list, factory_live: bool | None) -> Preview:

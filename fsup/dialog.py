@@ -31,7 +31,7 @@ def body(preview: actions.Preview) -> Text:
     if preview.argvs and preview.argvs[0][:2] == ["vercel", "api"]:
         lines.append(Text("         the whole item is sent back with this one value changed", style=P["dim"]))
     if any(cmd[:3] == ["vercel", "board", "reply"] for cmd in preview.argvs):
-        lines.append(Text("         the reply goes in on stdin, and only when you write one", style=P["dim"]))
+        lines.append(Text("         the reply goes in on stdin", style=P["dim"]))
     return Text("\n").join(lines)
 
 
@@ -42,7 +42,10 @@ class Confirm(ModalScreen):
         self.state = "error" if preview.error else "ask"
         self.outcome = None
         self.reply = (
-            TextArea(placeholder="reply, posted on the thread first (leave empty for none); enter is a new line, tab moves on", classes="replybox")
+            TextArea(
+                placeholder=preview.text_hint or "reply, posted on the thread first (leave empty for none); enter is a new line, tab moves on",
+                classes="replybox",
+            )
             if preview.reply
             else None
         )
@@ -94,7 +97,13 @@ class Confirm(ModalScreen):
                 Text.assemble(("  type ", P["sub"]), (self.preview.word, f"bold {P['yellow']}"), (" in full; enter does nothing until then", P["red"]))
             )
             return
-        self.preview.data["text"] = self.reply.text.strip() if self.reply else ""
+        text = self.reply.text.strip() if self.reply else ""
+        problem = self.preview.text_error(text) if self.reply and self.preview.text_error else None
+        if problem:
+            self.note.update(Text(f"  {problem}", style=P["red"]))
+            self.reply.focus()
+            return
+        self.preview.data["text"] = text
         self.state = "running"
         for box in [self.reply, self.word]:
             if box:

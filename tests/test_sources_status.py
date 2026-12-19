@@ -18,9 +18,9 @@ def parse(data=None):
 
 def test_argv_runs_the_script_in_the_checkout_with_the_factory_names(monkeypatch):
     monkeypatch.setenv("HOME", "/home/me")
-    assert argvs(STATUS, {"checkout": "/src/storefront"}, Context(), FACTORY) == [["pnpm", "--dir", "/src/storefront", *RUN]]
+    assert argvs(STATUS, {"checkout": "/src/storefront"}, Context(), FACTORY) == [["pnpm", "--silent", "--dir", "/src/storefront", *RUN]]
     got = argvs(STATUS, {"checkout": "~/src/storefront", "channel": "storefront/work"}, Context(), FACTORY)
-    assert got == [["pnpm", "--dir", "/home/me/src/storefront", *RUN, "--channel", "storefront/work"]]
+    assert got == [["pnpm", "--silent", "--dir", "/home/me/src/storefront", *RUN, "--channel", "storefront/work"]]
     assert argvs(STATUS, {}, Context(), FACTORY) == "no value for {checkout}"
 
 
@@ -62,4 +62,4 @@ async def test_status_through_the_fake_pnpm(fake, cfg):
     feed = Feed(STATUS, {"checkout": "/src/storefront"}, Runner(), cfg)
     await feed.refresh(Context())
     assert feed.error is None and len(feed.rows) == 2 + len(json.loads(recorded("factory_status.json"))["rows"])
-    assert fake.argvs() == [["pnpm", "--dir", "/src/storefront", *RUN]]
+    assert fake.argvs() == [["pnpm", "--silent", "--dir", "/src/storefront", *RUN]]

@@ -374,6 +374,7 @@ def windows_toml(windows: list) -> str:
 
 
 def save_windows(windows: list, path: Path) -> Path:
+    path = path.resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".toml.tmp")
     tmp.write_text(windows_toml(windows))

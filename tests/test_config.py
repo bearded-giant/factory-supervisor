@@ -140,3 +140,14 @@ def test_default_windows_end_with_the_plan_window_on_the_status_source():
     assert [w["name"] for w in windows] == ["floor", "piece", "runs", "review", "tick", "spend", "plan"]
     assert windows[-1]["layout"] == "status"
     assert tomllib.loads(CONFIG_TOML)["source"]["status"] == {}
+
+
+def test_save_windows_writes_through_a_symlinked_file(tmp_path):
+    real = tmp_path / "dotfiles" / "windows.toml"
+    real.parent.mkdir()
+    real.write_text("")
+    link = tmp_path / "cfg" / "windows.toml"
+    link.parent.mkdir()
+    link.symlink_to(real)
+    save_windows(tomllib.loads(WINDOWS_TOML)["window"], link)
+    assert link.is_symlink() and 'name = "plan"' in real.read_text()

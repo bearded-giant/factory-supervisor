@@ -28,7 +28,7 @@ STATE_COLOR = {
 
 def commands(opts: dict) -> list:
     checkout = os.path.expanduser(opts["checkout"]) if opts.get("checkout") else "{checkout}"
-    return [["pnpm", "--dir", checkout, *RUN, *(["--channel", opts["channel"]] if opts.get("channel") else [])]]
+    return [["pnpm", "--silent", "--dir", checkout, *RUN, *(["--channel", opts["channel"]] if opts.get("channel") else [])]]
 
 
 def parse_status(outputs: list, ctx, opts: dict, config) -> list:

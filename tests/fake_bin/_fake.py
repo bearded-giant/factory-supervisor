@@ -183,7 +183,8 @@ def curl(argv: list) -> str:
 
 def pnpm(argv: list) -> str:
     if "factory:status" in argv:
-        return recorded("factory_status.json")
+        banner = "" if "--silent" in argv else "\n> storefront@0.1.0 factory:status /src/storefront\n> tsx scripts/factory_status.ts --json\n\n"
+        return banner + recorded("factory_status.json")
     die(f"no recording for pnpm {' '.join(argv)}")
     return ""
 

@@ -1,0 +1,2359 @@
+{
+  "tasks": [
+    {
+      "message": {
+        "id": "msg_39add3fe-5645-4623-92a0-11d388629d23_1",
+        "channel": "factory/proof",
+        "text": "Proof piece a\nrepo: acme/storefront\nlane: build\nkey: q1-proof/a\nbranch: factory/build/q1-proof/a-proof-piece-a\nread: CLAUDE.md, then the brief below\ndo: build piece a of plan q1-proof as one pull request from factory/build/q1-proof/a-proof-piece-a\npaths: docs/\nexit: the brief's exit check passes, verify passes, and the pull request is out of draft",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_39add3fe-5645-4623-92a0-11d388629d23",
+        "labels": {
+          "branch": "factory/build/q1-proof/a-proof-piece-a",
+          "lane": "build",
+          "piece": "a",
+          "plan": "q1-proof",
+          "repo": "storefront",
+          "step": "build",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T15:07:56.983Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 4,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "https://github.com/acme/storefront/pull/0 sha 0000000",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_ada3b60a-c0ea-4e19-ad6a-a15d9fc18c77_1",
+        "channel": "factory/proof",
+        "text": "Proof piece a: land\nrepo: acme/storefront\nlane: build\nkey: q1-proof/a-land\nbranch: factory/build/q1-proof/a-proof-piece-a\ndo: complete once the pull request from factory/build/q1-proof/a-proof-piece-a merges, fail if it closes unmerged; never start a run for it",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_ada3b60a-c0ea-4e19-ad6a-a15d9fc18c77",
+        "labels": {
+          "branch": "factory/build/q1-proof/a-proof-piece-a",
+          "lane": "build",
+          "piece": "a",
+          "plan": "q1-proof",
+          "repo": "storefront",
+          "step": "land",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T15:07:56.984Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [
+            "msg_39add3fe-5645-4623-92a0-11d388629d23_1"
+          ],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "merged",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_4db2597d-28f6-4856-9aa7-6c9f130a9b15_1",
+        "channel": "factory/proof",
+        "text": "Proof piece b\nrepo: acme/storefront\nlane: build\nkey: q1-proof/b\nbranch: factory/build/q1-proof/b-proof-piece-b\nread: CLAUDE.md, then the brief below\ndo: build piece b of plan q1-proof as one pull request from factory/build/q1-proof/b-proof-piece-b\npaths: docs/\nexit: the brief's exit check passes, verify passes, and the pull request is out of draft",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_4db2597d-28f6-4856-9aa7-6c9f130a9b15",
+        "labels": {
+          "branch": "factory/build/q1-proof/b-proof-piece-b",
+          "lane": "build",
+          "piece": "b",
+          "plan": "q1-proof",
+          "repo": "storefront",
+          "step": "build",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T15:07:56.985Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 4,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [
+            "msg_ada3b60a-c0ea-4e19-ad6a-a15d9fc18c77_1"
+          ],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "q1/q2 proof done"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_cda9b649-c667-4539-8033-6bdf3f38cebb_1",
+        "channel": "factory/proof",
+        "text": "Proof piece b: land\nrepo: acme/storefront\nlane: build\nkey: q1-proof/b-land\nbranch: factory/build/q1-proof/b-proof-piece-b\ndo: complete once the pull request from factory/build/q1-proof/b-proof-piece-b merges, fail if it closes unmerged; never start a run for it",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_cda9b649-c667-4539-8033-6bdf3f38cebb",
+        "labels": {
+          "branch": "factory/build/q1-proof/b-proof-piece-b",
+          "lane": "build",
+          "piece": "b",
+          "plan": "q1-proof",
+          "repo": "storefront",
+          "step": "land",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T15:07:56.986Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 3,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [
+            "msg_4db2597d-28f6-4856-9aa7-6c9f130a9b15_1"
+          ],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "q1/q2 proof done"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_50642e44-fcf3-4ca6-9d03-354941763318_1",
+        "channel": "factory/proof",
+        "text": "S4 proof A: ready task made by producer",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_50642e44-fcf3-4ca6-9d03-354941763318",
+        "labels": {
+          "lane": "proof",
+          "runs": "0",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+proofproducer",
+          "principal": "vercel:user:USER",
+          "profile": "proofproducer"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:25:44.793Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 3,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+proofproducer",
+          "kind": "agent",
+          "handle": "owner/proofproducer",
+          "name": "proofproducer",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+proofproducer",
+          "for": null,
+          "needs": [],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_505e79e8-7b06-42eb-a114-a36ee7287b2b_1",
+        "channel": "factory/proof",
+        "text": "S4 A: made by producer",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_505e79e8-7b06-42eb-a114-a36ee7287b2b",
+        "labels": {
+          "lane": "proof",
+          "runs": "2",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+proofproducer",
+          "principal": "vercel:user:USER",
+          "profile": "proofproducer"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:25:53.671Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+proofproducer",
+          "kind": "agent",
+          "handle": "owner/proofproducer",
+          "name": "proofproducer",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+proofproducer",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_49d6880f-876c-47f3-93b7-d14d52518841_1",
+        "channel": "factory/proof",
+        "text": "S4 B: run claims first",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_49d6880f-876c-47f3-93b7-d14d52518841",
+        "labels": {
+          "lane": "proof",
+          "runs": "2",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+proofproducer",
+          "principal": "vercel:user:USER",
+          "profile": "proofproducer"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:25:56.326Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 4,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+proofproducer",
+          "kind": "agent",
+          "handle": "owner/proofproducer",
+          "name": "proofproducer",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+proofproducer",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_89bf4a90-0634-4dd8-884b-843f58f0e28e_1",
+        "channel": "factory/proof",
+        "text": "S4 C: made by tick",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_89bf4a90-0634-4dd8-884b-843f58f0e28e",
+        "labels": {
+          "lane": "proof",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+prooftick",
+          "principal": "vercel:user:USER",
+          "profile": "prooftick"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:25:57.308Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+prooftick",
+          "kind": "agent",
+          "handle": "owner/prooftick",
+          "name": "prooftick",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+prooftick",
+          "for": null,
+          "needs": [],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_f83888b6-8f75-4649-8fb5-f74ac66efffb_1",
+        "channel": "factory/proof",
+        "text": "S5 A: made by tick with claim",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_f83888b6-8f75-4649-8fb5-f74ac66efffb",
+        "labels": {
+          "lane": "proof",
+          "runs": "3",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+prooftick",
+          "principal": "vercel:user:USER",
+          "profile": "prooftick"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:26:15.509Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 7,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+prooftick",
+          "kind": "agent",
+          "handle": "owner/prooftick",
+          "name": "prooftick",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+prooftick",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_2f2fc4b9-5314-4421-86d3-a3f1517abc02_1",
+        "channel": "factory/proof",
+        "text": "S5 P: made by producer",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_2f2fc4b9-5314-4421-86d3-a3f1517abc02",
+        "labels": {
+          "lane": "proof",
+          "runs": "0",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+proofproducer",
+          "principal": "vercel:user:USER",
+          "profile": "proofproducer"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:26:17.695Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 10,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+proofproducer",
+          "kind": "agent",
+          "handle": "owner/proofproducer",
+          "name": "proofproducer",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+proofproducer",
+          "for": null,
+          "needs": [],
+          "epoch": 2,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_9aa49390-3f1f-480d-b1b5-86e3d4b270c0_1",
+        "channel": "factory/proof",
+        "text": "S5 Q",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_9aa49390-3f1f-480d-b1b5-86e3d4b270c0",
+        "labels": {
+          "runs": "2",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+proofproducer",
+          "principal": "vercel:user:USER",
+          "profile": "proofproducer"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:26:20.630Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 6,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+proofproducer",
+          "kind": "agent",
+          "handle": "owner/proofproducer",
+          "name": "proofproducer",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+proofproducer",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_d7a12761-5581-4680-9eaf-a31b161fbbd4_1",
+        "channel": "factory/proof",
+        "text": "proof tick lock",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_d7a12761-5581-4680-9eaf-a31b161fbbd4",
+        "labels": {
+          "kind": "tick-lock",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+prooftick",
+          "principal": "vercel:user:USER",
+          "profile": "prooftick"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:26:49.898Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 10,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+prooftick",
+          "kind": "agent",
+          "handle": "owner/prooftick",
+          "name": "prooftick",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+prooftick",
+          "for": null,
+          "needs": [],
+          "epoch": 3,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_dd5bb8db-29a1-466a-962c-9b3b2d79e522_1",
+        "channel": "factory/proof",
+        "text": "S11 fix task for pr 77",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_dd5bb8db-29a1-466a-962c-9b3b2d79e522",
+        "labels": {
+          "lane": "proof",
+          "pr": "77",
+          "step": "fix",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+prooftick",
+          "principal": "vercel:user:USER",
+          "profile": "prooftick"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:27:44.010Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 3,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+prooftick",
+          "kind": "agent",
+          "handle": "owner/prooftick",
+          "name": "prooftick",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+prooftick",
+          "for": null,
+          "needs": [],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_a28c60a2-44ce-4188-a2e5-a910ac043ece_1",
+        "channel": "factory/proof",
+        "text": "S11 fix task for pr 77",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_a28c60a2-44ce-4188-a2e5-a910ac043ece",
+        "labels": {
+          "lane": "proof",
+          "pr": "77",
+          "step": "fix",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+proofrunner",
+          "principal": "vercel:user:USER",
+          "profile": "proofrunner"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:27:44.859Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 3,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+proofrunner",
+          "kind": "agent",
+          "handle": "owner/proofrunner",
+          "name": "proofrunner",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+proofrunner",
+          "for": null,
+          "needs": [],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_1e6821bd-11f7-487c-a897-f5285d437b4b_1",
+        "channel": "factory/proof",
+        "text": "S11 fix 2",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_1e6821bd-11f7-487c-a897-f5285d437b4b",
+        "labels": {
+          "pr": "77",
+          "step": "fix",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+prooftick",
+          "principal": "vercel:user:USER",
+          "profile": "prooftick"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:27:46.116Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+prooftick",
+          "kind": "agent",
+          "handle": "owner/prooftick",
+          "name": "prooftick",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+prooftick",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_e166f4aa-5d30-4ee0-b8ab-aff14c3c5027_1",
+        "channel": "factory/proof",
+        "text": "S11 fix 3 other pr",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_e166f4aa-5d30-4ee0-b8ab-aff14c3c5027",
+        "labels": {
+          "pr": "78",
+          "step": "fix",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+prooftick",
+          "principal": "vercel:user:USER",
+          "profile": "prooftick"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:27:46.400Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 3,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+prooftick",
+          "kind": "agent",
+          "handle": "owner/prooftick",
+          "name": "prooftick",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+prooftick",
+          "for": null,
+          "needs": [],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_d9a5a9f6-b7b3-4ee4-b9e6-5396089d1963_1",
+        "channel": "factory/proof",
+        "text": "S4 lapse",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_d9a5a9f6-b7b3-4ee4-b9e6-5396089d1963",
+        "labels": {
+          "lane": "proof",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+proofproducer",
+          "principal": "vercel:user:USER",
+          "profile": "proofproducer"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:27:47.269Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+proofproducer",
+          "kind": "agent",
+          "handle": "owner/proofproducer",
+          "name": "proofproducer",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+proofproducer",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_313d666b-b2fe-4594-a47c-bb91449ba691_1",
+        "channel": "factory/proof",
+        "text": "S12 proof: blocked task with a mention @[vercel:user:USER] please answer",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_313d666b-b2fe-4594-a47c-bb91449ba691",
+        "labels": {
+          "lane": "proof",
+          "notice": "owner",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+proofproducer",
+          "principal": "vercel:user:USER",
+          "profile": "proofproducer"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:28:55.466Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+proofproducer",
+          "kind": "agent",
+          "handle": "owner/proofproducer",
+          "name": "proofproducer",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+proofproducer",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_96123f74-b68d-4c63-9afd-725dde1366c5_1",
+        "channel": "factory/proof",
+        "text": "S12 proof B: blocked task, mention @[vercel:user:USER] please answer",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_96123f74-b68d-4c63-9afd-725dde1366c5",
+        "labels": {
+          "lane": "proof",
+          "notice": "owner",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+proofproducer",
+          "principal": "vercel:user:USER",
+          "profile": "proofproducer"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:29:02.499Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+proofproducer",
+          "kind": "agent",
+          "handle": "owner/proofproducer",
+          "name": "proofproducer",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+proofproducer",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_56f6b43c-bb99-4458-ae48-7f3ce5d37be8_1",
+        "channel": "factory/proof",
+        "text": "S12 proof C: ready task, no block",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_56f6b43c-bb99-4458-ae48-7f3ce5d37be8",
+        "labels": {
+          "lane": "proof",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+proofproducer",
+          "principal": "vercel:user:USER",
+          "profile": "proofproducer"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:29:02.836Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 3,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+proofproducer",
+          "kind": "agent",
+          "handle": "owner/proofproducer",
+          "name": "proofproducer",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+proofproducer",
+          "for": null,
+          "needs": [],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_69d1b5ee-e4ba-4831-b6b2-d08b30116152_1",
+        "channel": "factory/proof",
+        "text": "S12 proof D: blocked, NO mention",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_69d1b5ee-e4ba-4831-b6b2-d08b30116152",
+        "labels": {
+          "lane": "proof",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER+proofproducer",
+          "principal": "vercel:user:USER",
+          "profile": "proofproducer"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-12T19:29:21.846Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER+proofproducer",
+          "kind": "agent",
+          "handle": "owner/proofproducer",
+          "name": "proofproducer",
+          "avatar": null,
+          "via": {
+            "name": "owner",
+            "environment": null
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER+proofproducer",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "proof cleanup"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_19db3271-178d-40dd-8d3f-8bdfd6484ddc_1",
+        "channel": "factory/proof",
+        "text": "F1 live check: start one sandbox for this scratch task\nrepo: acme/storefront\nlane: proof\nkey: proof/f1-check\nbranch: factory/proof/f1-check",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_19db3271-178d-40dd-8d3f-8bdfd6484ddc",
+        "labels": {
+          "lane": "proof",
+          "repo": "storefront",
+          "step": "build",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:25:07.701Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 3,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "live check scratch: v0.1.1 could not start a run (mkDir), retried on the next release"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_942c840c-9294-41e5-981c-2df64a62b10b_1",
+        "channel": "factory/proof",
+        "text": "L1 proof: a run over its spend cap fails with that reason\nrepo: acme/storefront\nlane: proof\nkey: proof/l1-budget\nbranch: factory/proof/l1-budget",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_942c840c-9294-41e5-981c-2df64a62b10b",
+        "labels": {
+          "lane": "proof",
+          "repo": "storefront",
+          "runs": "1",
+          "step": "proof",
+          "board.task": "failed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:41:49.935Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 7,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "failed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "error_max_budget_usd, cost $0.19"
+        },
+        "blocks": []
+      },
+      "replies": 1,
+      "last": {
+        "id": "msg_942c840c-9294-41e5-981c-2df64a62b10b_2",
+        "channel": "factory/proof",
+        "text": "\n\n(error_max_budget_usd, 1 turns, cost $0.19)",
+        "re": "msg_942c840c-9294-41e5-981c-2df64a62b10b_1",
+        "replyTo": null,
+        "thread": "thr_942c840c-9294-41e5-981c-2df64a62b10b",
+        "labels": {},
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production+builder-1",
+          "principal": "vercel:project:prj_X:production",
+          "profile": "builder-1"
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:42:24.419Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 1,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production+builder-1",
+          "kind": "agent",
+          "handle": "builder-1",
+          "name": "builder-1",
+          "avatar": null,
+          "via": {
+            "name": "factory",
+            "environment": "production"
+          },
+          "verified": true
+        },
+        "blocks": []
+      }
+    },
+    {
+      "message": {
+        "id": "msg_348acbd5-b718-4bcd-a981-671ed5864d98_1",
+        "channel": "factory/proof",
+        "text": "L1 proof: a run over its turn cap fails with that reason\nrepo: acme/storefront\nlane: proof\nkey: proof/l1-turns\nbranch: factory/proof/l1-turns",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_348acbd5-b718-4bcd-a981-671ed5864d98",
+        "labels": {
+          "lane": "proof",
+          "repo": "storefront",
+          "runs": "1",
+          "step": "proof",
+          "turns": "1",
+          "board.task": "failed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:41:51.176Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "failed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "error_max_turns, cost $0.27"
+        },
+        "blocks": []
+      },
+      "replies": 1,
+      "last": {
+        "id": "msg_348acbd5-b718-4bcd-a981-671ed5864d98_2",
+        "channel": "factory/proof",
+        "text": "\n\n(error_max_turns, 2 turns, cost $0.27)",
+        "re": "msg_348acbd5-b718-4bcd-a981-671ed5864d98_1",
+        "replyTo": null,
+        "thread": "thr_348acbd5-b718-4bcd-a981-671ed5864d98",
+        "labels": {},
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production+builder-1",
+          "principal": "vercel:project:prj_X:production",
+          "profile": "builder-1"
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:42:27.986Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 1,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production+builder-1",
+          "kind": "agent",
+          "handle": "builder-1",
+          "name": "builder-1",
+          "avatar": null,
+          "via": {
+            "name": "factory",
+            "environment": "production"
+          },
+          "verified": true
+        },
+        "blocks": []
+      }
+    },
+    {
+      "message": {
+        "id": "msg_923621b5-d74d-44e9-8e67-1bd3e938775b_1",
+        "channel": "factory/proof",
+        "text": "L1 proof: runner checks and a draft pull request as the App\nrepo: acme/storefront\nlane: proof\nkey: proof/l1-draft\nbranch: factory/proof/l1-draft",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_923621b5-d74d-44e9-8e67-1bd3e938775b",
+        "labels": {
+          "budget": "5",
+          "lane": "proof",
+          "repo": "storefront",
+          "runs": "1",
+          "step": "proof",
+          "turns": "80",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:41:52.317Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "https://github.com/acme/storefront/pull/354 435e6654a4e3e5d6b9a37335ded6c23f1de11f2f",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 1,
+      "last": {
+        "id": "msg_923621b5-d74d-44e9-8e67-1bd3e938775b_2",
+        "channel": "factory/proof",
+        "text": "I ran all five steps. The draft pull request is open at https://github.com/acme/storefront/pull/354, but the read wrapper fails on it every time.",
+        "re": "msg_923621b5-d74d-44e9-8e67-1bd3e938775b_1",
+        "replyTo": null,
+        "thread": "thr_923621b5-d74d-44e9-8e67-1bd3e938775b",
+        "labels": {},
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production+builder-3",
+          "principal": "vercel:project:prj_X:production",
+          "profile": "builder-3"
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:45:29.156Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 1,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production+builder-3",
+          "kind": "agent",
+          "handle": "builder-3",
+          "name": "builder-3",
+          "avatar": null,
+          "via": {
+            "name": "factory",
+            "environment": "production"
+          },
+          "verified": true
+        },
+        "blocks": []
+      }
+    },
+    {
+      "message": {
+        "id": "msg_7c98df02-f91e-4c5c-8294-4c3b46a50177_1",
+        "channel": "factory/proof",
+        "text": "L2 proof: land task for the l1 draft\nrepo: acme/storefront\nlane: proof\nkey: proof/l1-draft-land\nbranch: factory/proof/l1-draft\ndo: complete once the pull request from factory/proof/l1-draft merges, fail if it closes unmerged",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_7c98df02-f91e-4c5c-8294-4c3b46a50177",
+        "labels": {
+          "lane": "proof",
+          "repo": "storefront",
+          "step": "land",
+          "board.task": "failed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:49:56.570Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 4,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "failed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "closed unmerged https://github.com/acme/storefront/pull/354"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_f53c5f32-8113-404e-ab28-b1da1c9b9dfa_1",
+        "channel": "factory/proof",
+        "text": "L2 proof: two-try block\nrepo: acme/storefront\nlane: proof\nkey: proof/l2-two-try\nbranch: factory/proof/l2-two-try",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_f53c5f32-8113-404e-ab28-b1da1c9b9dfa",
+        "labels": {
+          "budget": "2",
+          "lane": "proof",
+          "repo": "storefront",
+          "runs": "1",
+          "step": "proof",
+          "turns": "60",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:49:57.629Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 6,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "live check: the run blocked itself (block path proven); two-try check moves to a long-running task"
+        },
+        "blocks": []
+      },
+      "replies": 2,
+      "last": {
+        "id": "msg_f53c5f32-8113-404e-ab28-b1da1c9b9dfa_3",
+        "channel": "factory/proof",
+        "text": "@[vercel:user:USER] this run is blocked and needs you: the repo holds more files than one run can read: reading and summarising each cannot fit this run's $2 / 60-turn cap, and the task names no change to ship. Should I summarise only a subset (which?), or is the expected outcome just this block?",
+        "re": "msg_f53c5f32-8113-404e-ab28-b1da1c9b9dfa_1",
+        "replyTo": null,
+        "thread": "thr_f53c5f32-8113-404e-ab28-b1da1c9b9dfa",
+        "labels": {},
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production+builder-1",
+          "principal": "vercel:project:prj_X:production",
+          "profile": "builder-1"
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:50:47.871Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 1,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production+builder-1",
+          "kind": "agent",
+          "handle": "builder-1",
+          "name": "builder-1",
+          "avatar": null,
+          "via": {
+            "name": "factory",
+            "environment": "production"
+          },
+          "verified": true
+        },
+        "blocks": []
+      }
+    },
+    {
+      "message": {
+        "id": "msg_3473e427-fafd-41c2-a4b4-f2b1ac945ef0_1",
+        "channel": "factory/proof",
+        "text": "L2 proof: two-try block, a run that keeps working\nrepo: acme/storefront\nlane: proof\nkey: proof/l2-two-try-b\nbranch: factory/proof/l2-two-try-b",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_3473e427-fafd-41c2-a4b4-f2b1ac945ef0",
+        "labels": {
+          "budget": "3",
+          "lane": "proof",
+          "repo": "storefront",
+          "runs": "1",
+          "step": "proof",
+          "turns": "40",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T17:01:41.665Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 16,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 4,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "live check done: two-try block, re-queue and hard stop proven"
+        },
+        "blocks": []
+      },
+      "replies": 1,
+      "last": {
+        "id": "msg_3473e427-fafd-41c2-a4b4-f2b1ac945ef0_2",
+        "channel": "factory/proof",
+        "text": "@[vercel:user:USER] blocked after 2 runs that ended without settling it\nto run it again: vercel board label msg_3473e427-fafd-41c2-a4b4-f2b1ac945ef0_1 runs=0 --name factory --scope acme && vercel board tasks unblock msg_3473e427-fafd-41c2-a4b4-f2b1ac945ef0_1 --name factory --scope acme",
+        "re": "msg_3473e427-fafd-41c2-a4b4-f2b1ac945ef0_1",
+        "replyTo": null,
+        "thread": "thr_3473e427-fafd-41c2-a4b4-f2b1ac945ef0",
+        "labels": {},
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production+tick",
+          "principal": "vercel:project:prj_X:production",
+          "profile": "tick"
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T17:10:08.825Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 1,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production+tick",
+          "kind": "agent",
+          "handle": "tick",
+          "name": "tick",
+          "avatar": null,
+          "via": {
+            "name": "factory",
+            "environment": "production"
+          },
+          "verified": true
+        },
+        "blocks": []
+      }
+    },
+    {
+      "message": {
+        "id": "msg_90480555-3c2b-4243-a853-21a9c4660ebb_1",
+        "channel": "factory/proof",
+        "text": "L3 proof: doc host reads, refusals, the relay and attribution\nrepo: acme/storefront\nlane: proof\nkey: proof/l3-hosts\nbranch: factory/proof/l3-hosts\nhosts: docs.yotpo.com",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_90480555-3c2b-4243-a853-21a9c4660ebb",
+        "labels": {
+          "budget": "5",
+          "lane": "proof",
+          "repo": "storefront",
+          "runs": "1",
+          "step": "proof",
+          "turns": "60",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T17:02:32.789Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "https://github.com/acme/storefront/pull/355 74703428c8140201c0c17b43abc94e1064b34f56",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 1,
+      "last": {
+        "id": "msg_90480555-3c2b-4243-a853-21a9c4660ebb_2",
+        "channel": "factory/proof",
+        "text": "The host reads worked. Every refusal held. The pull request is open as a draft at head `7470342`, which is not the same sha as the local commit (point 5).",
+        "re": "msg_90480555-3c2b-4243-a853-21a9c4660ebb_1",
+        "replyTo": null,
+        "thread": "thr_90480555-3c2b-4243-a853-21a9c4660ebb",
+        "labels": {},
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production+builder-1",
+          "principal": "vercel:project:prj_X:production",
+          "profile": "builder-1"
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T17:03:37.994Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 1,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production+builder-1",
+          "kind": "agent",
+          "handle": "builder-1",
+          "name": "builder-1",
+          "avatar": null,
+          "via": {
+            "name": "factory",
+            "environment": "production"
+          },
+          "verified": true
+        },
+        "blocks": []
+      }
+    },
+    {
+      "message": {
+        "id": "msg_127cb102-53c1-4471-a79a-8021445ca181_1",
+        "channel": "factory/proof",
+        "text": "L2 proof: must not start (budget rest, then off switch)\nrepo: acme/storefront\nlane: proof\nkey: proof/l2-rest\nbranch: factory/proof/l2-rest",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_127cb102-53c1-4471-a79a-8021445ca181",
+        "labels": {
+          "lane": "proof",
+          "repo": "storefront",
+          "step": "proof",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T17:12:20.427Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 3,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "live check done: never started under a budget rest or an off switch"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_b31e5312-8b05-473d-a299-50da0f1e39b0_1",
+        "channel": "factory/proof",
+        "text": "L4 proof: a ready factory pull request for the pr-fix producer\nrepo: acme/storefront\nlane: proof\nkey: proof/l4-ready\nbranch: factory/proof/l4-ready",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_b31e5312-8b05-473d-a299-50da0f1e39b0",
+        "labels": {
+          "budget": "3",
+          "lane": "proof",
+          "repo": "storefront",
+          "runs": "1",
+          "step": "proof",
+          "turns": "40",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T17:30:21.589Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "https://github.com/acme/storefront/pull/356 e1c629d1a20e7bffcb974591f9ba524a2b653d51",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 1,
+      "last": {
+        "id": "msg_b31e5312-8b05-473d-a299-50da0f1e39b0_2",
+        "channel": "factory/proof",
+        "text": "All three steps worked.",
+        "re": "msg_b31e5312-8b05-473d-a299-50da0f1e39b0_1",
+        "replyTo": null,
+        "thread": "thr_b31e5312-8b05-473d-a299-50da0f1e39b0",
+        "labels": {},
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production+builder-3",
+          "principal": "vercel:project:prj_X:production",
+          "profile": "builder-3"
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T17:31:04.266Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 1,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production+builder-3",
+          "kind": "agent",
+          "handle": "builder-3",
+          "name": "builder-3",
+          "avatar": null,
+          "via": {
+            "name": "factory",
+            "environment": "production"
+          },
+          "verified": true
+        },
+        "blocks": []
+      }
+    },
+    {
+      "message": {
+        "id": "msg_5cc68073-b24b-4b7a-9e62-c5e83828c499_1",
+        "channel": "factory/proof",
+        "text": "fix pull request #356: red checks: factory-pr\nrepo: acme/storefront\nlane: proof\nkey: pr-356-fix-1\nbranch: factory/proof/l4-ready\nread: CLAUDE.md, the skill, then the pull request with read 356\ndo: answer what pull request #356 (https://github.com/acme/storefront/pull/356) still needs: red checks: factory-pr\npaths: the pull request's own\nexit: checks green, every Greptile thread answered and resolved, and a fresh review asked for after the push",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_5cc68073-b24b-4b7a-9e62-c5e83828c499",
+        "labels": {
+          "branch": "factory/proof/l4-ready",
+          "lane": "proof",
+          "model": "opus",
+          "pr": "356",
+          "repo": "storefront",
+          "step": "fix",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production",
+          "principal": "vercel:project:prj_X:production",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T17:32:20.187Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 3,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production",
+          "kind": "deployment",
+          "handle": "factory",
+          "name": "factory",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:project:prj_X:production",
+          "by": "vercel:project:prj_X:production",
+          "for": null,
+          "needs": [],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "live check: the producer's count, cancelled so the next round comes"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_7b9d2801-8316-4687-88f7-141978c7a0af_1",
+        "channel": "factory/proof",
+        "text": "fix pull request #356: red checks: factory-pr\nrepo: acme/storefront\nlane: proof\nkey: pr-356-fix-2\nbranch: factory/proof/l4-ready\nread: CLAUDE.md, the skill, then the pull request with read 356\ndo: answer what pull request #356 (https://github.com/acme/storefront/pull/356) still needs: red checks: factory-pr\npaths: the pull request's own\nexit: checks green, every Greptile thread answered and resolved, and a fresh review asked for after the push",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_7b9d2801-8316-4687-88f7-141978c7a0af",
+        "labels": {
+          "branch": "factory/proof/l4-ready",
+          "lane": "proof",
+          "model": "opus",
+          "pr": "356",
+          "repo": "storefront",
+          "step": "fix",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production",
+          "principal": "vercel:project:prj_X:production",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T17:32:49.779Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 3,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production",
+          "kind": "deployment",
+          "handle": "factory",
+          "name": "factory",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:project:prj_X:production",
+          "by": "vercel:project:prj_X:production",
+          "for": null,
+          "needs": [],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "live check: the producer's count, cancelled so the next round comes"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_febb483d-b4a9-4f77-97dd-7381eec60b85_1",
+        "channel": "factory/proof",
+        "text": "fix pull request #356: red checks: factory-pr\nrepo: acme/storefront\nlane: proof\nkey: pr-356-fix-3\nbranch: factory/proof/l4-ready\nread: CLAUDE.md, the skill, then the pull request with read 356\ndo: answer what pull request #356 (https://github.com/acme/storefront/pull/356) still needs: red checks: factory-pr\npaths: the pull request's own\nexit: checks green, every Greptile thread answered and resolved, and a fresh review asked for after the push",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_febb483d-b4a9-4f77-97dd-7381eec60b85",
+        "labels": {
+          "branch": "factory/proof/l4-ready",
+          "lane": "proof",
+          "model": "opus",
+          "pr": "356",
+          "repo": "storefront",
+          "step": "fix",
+          "board.task": "canceled"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production",
+          "principal": "vercel:project:prj_X:production",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T17:33:16.653Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 3,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production",
+          "kind": "deployment",
+          "handle": "factory",
+          "name": "factory",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "canceled",
+          "owner": "vercel:project:prj_X:production",
+          "by": "vercel:project:prj_X:production",
+          "for": null,
+          "needs": [],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "live check: the producer's count, cancelled so the next round comes"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_d3a4443e-529b-4945-becc-6a6294ca39e8_1",
+        "channel": "factory/proof",
+        "text": "pull request #356 (https://github.com/acme/storefront/pull/356) still needs work after 3 fix tasks: red checks: factory-pr",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_d3a4443e-529b-4945-becc-6a6294ca39e8",
+        "labels": {
+          "branch": "factory/proof/l4-ready",
+          "lane": "proof",
+          "notice": "owner",
+          "pr": "356",
+          "repo": "storefront",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production",
+          "principal": "vercel:project:prj_X:production",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T17:33:45.828Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 4,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production",
+          "kind": "deployment",
+          "handle": "factory",
+          "name": "factory",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:project:prj_X:production",
+          "by": "vercel:project:prj_X:production",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "notice",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 1,
+      "last": {
+        "id": "msg_d3a4443e-529b-4945-becc-6a6294ca39e8_2",
+        "channel": "factory/proof",
+        "text": "@[vercel:user:USER] pull request #356 still needs work after 3 fix tasks: red checks: factory-pr. https://github.com/acme/storefront/pull/356",
+        "re": "msg_d3a4443e-529b-4945-becc-6a6294ca39e8_1",
+        "replyTo": null,
+        "thread": "thr_d3a4443e-529b-4945-becc-6a6294ca39e8",
+        "labels": {},
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production",
+          "principal": "vercel:project:prj_X:production",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T17:33:46.140Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 1,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production",
+          "kind": "deployment",
+          "handle": "factory",
+          "name": "factory",
+          "avatar": null,
+          "verified": true
+        },
+        "blocks": []
+      }
+    }
+  ],
+  "cursor": "msg_d3a4443e-529b-4945-becc-6a6294ca39e8_1"
+}

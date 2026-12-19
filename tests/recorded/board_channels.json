@@ -1,0 +1,20 @@
+{
+  "channels": [
+    {
+      "path": "storefront/feedback"
+    },
+    {
+      "path": "storefront/work"
+    },
+    {
+      "path": "factory/ops"
+    },
+    {
+      "path": "factory/proof"
+    },
+    {
+      "path": "general"
+    }
+  ],
+  "next": null
+}

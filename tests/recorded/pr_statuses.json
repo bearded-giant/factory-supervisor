@@ -1,0 +1,13 @@
+{
+  "state": "pending",
+  "statuses": [],
+  "sha": "c6c2be9cae1e788ed93c91fe4aa46b3a787170e6",
+  "total_count": 0,
+  "repository": {
+    "name": "storefront",
+    "full_name": "acme/storefront",
+    "private": true
+  },
+  "commit_url": "https://api.github.com/repos/acme/storefront/commits/c6c2be9cae1e788ed93c91fe4aa46b3a787170e6",
+  "url": "https://api.github.com/repos/acme/storefront/commits/c6c2be9cae1e788ed93c91fe4aa46b3a787170e6/status"
+}

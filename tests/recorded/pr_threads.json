@@ -1,0 +1,53 @@
+{
+  "data": {
+    "repository": {
+      "pullRequest": {
+        "number": 357,
+        "headRefOid": "c6c2be9cae1e788ed93c91fe4aa46b3a787170e6",
+        "reviewThreads": {
+          "nodes": [
+            {
+              "isResolved": true,
+              "isOutdated": true,
+              "comments": {
+                "nodes": [
+                  {
+                    "path": "lib/sources/adapters/judge_me.ts",
+                    "line": null,
+                    "body": "<a href=\"\"><img alt=\"P2\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/p2.svg?v=9\" align=\"top\"></a> **Empty page ends the sync early**\n\nEmpty page ends the sync early, so the sync reads less than the source holds.",
+                    "author": {
+                      "login": "greptile-apps"
+                    },
+                    "url": "https://github.com/acme/storefront/pull/357#discussion_r4981895711"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "comments": {
+          "nodes": [
+            {
+              "author": {
+                "login": "storefront-factory"
+              },
+              "body": "@greptileai review"
+            },
+            {
+              "author": {
+                "login": "greptile-apps"
+              },
+              "body": "<!-- greptile_summary -->\n\n<h2>Confidence Score: 5/5</h2>\n\nAdds the source adapter, its pack and its tests. The sync pages through every list and keeps the cursor.\n\n<sub>Last reviewed commit: [c6c2be9](https://github.com/acme/storefront/commit/c6c2be9cae1e788ed93c91fe4aa46b3a787170e6)</sub>\n\n<!-- greptile_confidence_score:5 -->"
+            },
+            {
+              "author": {
+                "login": "storefront-factory"
+              },
+              "body": "@greptileai review"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "createdAt": 1797217343945,
+  "key": "factory",
+  "value": {
+    "live": true,
+    "storefront": {
+      "build": {
+        "live": false
+      },
+      "proof": {
+        "live": false
+      },
+      "adapter": {
+        "live": true
+      },
+      "pr-fix": {
+        "live": true
+      }
+    }
+  },
+  "edgeConfigId": "ecfg_X",
+  "updatedAt": 1797617731589
+}

@@ -1,0 +1,62 @@
+{
+  "tasks": [
+    {
+      "message": {
+        "id": "msg_468039a2-5453-47bc-9a50-ba0ed4053fa7_1",
+        "channel": "factory/ops",
+        "text": "factory tick lock: the running tick holds it, nobody settles it",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_468039a2-5453-47bc-9a50-ba0ed4053fa7",
+        "labels": {
+          "board.task": "ready"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production+tick",
+          "principal": "vercel:project:prj_X:production",
+          "profile": "tick"
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:25:22.945Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 128,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production+tick",
+          "kind": "agent",
+          "handle": "tick",
+          "name": "tick",
+          "avatar": null,
+          "via": {
+            "name": "factory",
+            "environment": "production"
+          },
+          "verified": true
+        },
+        "task": {
+          "state": "ready",
+          "owner": "vercel:project:prj_X:production",
+          "by": "vercel:project:prj_X:production+tick",
+          "for": null,
+          "needs": [],
+          "epoch": 63,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    }
+  ],
+  "cursor": "msg_468039a2-5453-47bc-9a50-ba0ed4053fa7_1"
+}

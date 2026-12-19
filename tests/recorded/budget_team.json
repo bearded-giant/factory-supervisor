@@ -1,0 +1,17 @@
+{
+  "quotaEntityId": "team_X",
+  "scopeType": "team",
+  "scopeId": "team_X",
+  "limitAmount": 18000,
+  "currentSpend": 6525.705987107,
+  "currentByokSpend": 0,
+  "includeByokInQuota": false,
+  "refreshPeriod": "monthly",
+  "active": true,
+  "archived": false,
+  "alertThresholds": [
+    75
+  ],
+  "createdAt": 1791400424557,
+  "updatedAt": 1797605995345
+}

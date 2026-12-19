@@ -1,0 +1,13 @@
+listed 2026-12-18T21:52:55Z
+=== vercel sandbox sessions list copper-allied-kingfisher-7LPoMQ --all
+ID                                 STATUS    CREATED       REGION   MEMORY      VCPUS   TIMEOUT          DURATION    SNAPSHOT                            CPU         NETWORK (OUT/IN) 
+sbx_MmO1iOdRSzLqM1T6lR6z453j97A5   running   1 hour ago    iad1     16,384 MB   8       in 24 minutes    -           snap_e73c941462174624a601562b2475   -           - / -            
+sbx_oCp85Dx4TvNh0hAKZmeyIfTgZ3jT   stopped   2 hours ago   iad1     16,384 MB   8       41 minutes ago   180.77s     snap_e73c941462174624a601562b2475   12.134s     1.5 KiB / 3.6 KiB
+sbx_ABSjFdx7ZfefAMh65bUGzkxVSYvY   stopped   3 hours ago   iad1     16,384 MB   8       2 hours ago      1798.108s   snap_e73c941462174624a601562b2475   2582.103s   23 MiB / 160 MiB 
+=== vercel sandbox sessions list black-temporary-skink-KaWW2E --all
+ID                                 STATUS    CREATED       REGION   MEMORY      VCPUS   TIMEOUT       DURATION   SNAPSHOT                            CPU       NETWORK (OUT/IN) 
+sbx_kFYbePYqxiL67bpJ87vi2eaGoRPy   stopped   2 hours ago   iad1     16,384 MB   8       2 hours ago   179.272s   snap_e73c941462174624a601562b2475   10.191s   1.5 KiB / 3.6 KiB
+sbx_AY91FcgcqxVZVSTRFTq4LSds1wjW   stopped   4 hours ago   iad1     16,384 MB   8       3 hours ago   298.723s   snap_e73c941462174624a601562b2475   59.27s    12 MiB / 159 MiB 
+=== vercel sandbox sessions list azure-enormous-unicorn-6diAaS --all
+ID                                 STATUS    CREATED       REGION   MEMORY      VCPUS   TIMEOUT       DURATION   SNAPSHOT                            CPU       NETWORK (OUT/IN) 
+sbx_YTLiupDYzALWjkqVLSjCP9vFIo3N   stopped   4 hours ago   iad1     16,384 MB   8       3 hours ago   110.491s   snap_e73c941462174624a601562b2475   28.663s   1.5 MiB / 158 MiB

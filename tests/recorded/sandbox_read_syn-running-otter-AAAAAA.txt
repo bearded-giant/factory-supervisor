@@ -1,0 +1,4 @@
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory.
+added 1184 packages, and audited 1185 packages in 41s
+found 0 vulnerabilities
+task #msg_syn-klaviyo-build_1: anthropic/claude-opus-5.5 on factory/build/adapters-v1/klaviyo-klaviyo-source, at most 5400s, $30, 400 turns

@@ -1,0 +1,18 @@
+{
+  "quotaEntityId": "api_key_id_X",
+  "scopeType": "api-key",
+  "scopeId": "key1",
+  "limitAmount": 300,
+  "currentSpend": 8.6309602,
+  "currentByokSpend": 0,
+  "includeByokInQuota": false,
+  "refreshPeriod": "daily",
+  "active": true,
+  "archived": false,
+  "alertThresholds": [
+    75,
+    100
+  ],
+  "createdAt": 1797106966552,
+  "updatedAt": 1797620075770
+}

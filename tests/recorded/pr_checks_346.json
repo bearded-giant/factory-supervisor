@@ -1,0 +1,106 @@
+[
+  {
+    "bucket": "fail",
+    "description": "attentive.test.ts: expected 3 rows, got 0",
+    "link": "https://github.com/acme/storefront/actions/runs/50365501590/job/155381979213",
+    "name": "test-db",
+    "state": "FAILURE",
+    "workflow": "ci"
+  },
+  {
+    "bucket": "skipping",
+    "description": "",
+    "link": "https://github.com/acme/storefront/actions/runs/50365501590/job/155381979213",
+    "name": "release-dispatch",
+    "state": "SKIPPED",
+    "workflow": "ci"
+  },
+  {
+    "bucket": "pass",
+    "description": "",
+    "link": "https://github.com/acme/storefront/runs/155378821163",
+    "name": "CodeQL",
+    "state": "SUCCESS",
+    "workflow": ""
+  },
+  {
+    "bucket": "pass",
+    "description": "",
+    "link": "https://github.com/acme/storefront/actions/runs/50365501590/job/155378619339",
+    "name": "test",
+    "state": "SUCCESS",
+    "workflow": "ci"
+  },
+  {
+    "bucket": "pass",
+    "description": "",
+    "link": "https://github.com/acme/storefront/actions/runs/50365501590/job/155378618721",
+    "name": "test-ch",
+    "state": "SUCCESS",
+    "workflow": "ci"
+  },
+  {
+    "bucket": "pass",
+    "description": "",
+    "link": "https://github.com/acme/storefront/actions/runs/50365501590/job/155378619430",
+    "name": "e2e",
+    "state": "SUCCESS",
+    "workflow": "ci"
+  },
+  {
+    "bucket": "pass",
+    "description": "",
+    "link": "https://github.com/acme/storefront/actions/runs/50365507109/job/155378428240",
+    "name": "wake",
+    "state": "SUCCESS",
+    "workflow": "review"
+  },
+  {
+    "bucket": "pass",
+    "description": "",
+    "link": "https://github.com/acme/storefront/actions/runs/50365497818/job/155378406374",
+    "name": "Analyze (javascript-typescript)",
+    "state": "SUCCESS",
+    "workflow": "CodeQL"
+  },
+  {
+    "bucket": "pass",
+    "description": "",
+    "link": "https://github.com/acme/storefront/actions/runs/50365497818/job/155378407090",
+    "name": "Analyze (actions)",
+    "state": "SUCCESS",
+    "workflow": "CodeQL"
+  },
+  {
+    "bucket": "pass",
+    "description": "",
+    "link": "https://github.com/acme/storefront/actions/runs/50365501607/job/155378408423",
+    "name": "factory-pr",
+    "state": "SUCCESS",
+    "workflow": "factory-pr"
+  },
+  {
+    "bucket": "pass",
+    "description": "",
+    "link": "https://github.com/acme/storefront/actions/runs/50365497818/job/155378406809",
+    "name": "Analyze (python)",
+    "state": "SUCCESS",
+    "workflow": "CodeQL"
+  },
+  {
+    "bucket": "pass",
+    "description": "",
+    "link": "https://app.greptile.com/-/switch-tenant?tenant=acme&next=%2Facme%2Fstorefront%2Fpull%2F357",
+    "name": "Greptile Review",
+    "state": "SUCCESS",
+    "workflow": ""
+  },
+  {
+    "bucket": "fail",
+    "description": "score 3/5 on head, needs 5/5",
+    "link": "",
+    "name": "automerge",
+    "state": "FAILURE",
+    "workflow": ""
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "quotaEntityId": "prj_X",
+  "scopeType": "project",
+  "scopeId": "prj_X",
+  "limitAmount": 300,
+  "currentSpend": 8.6309602,
+  "currentByokSpend": 0,
+  "includeByokInQuota": false,
+  "refreshPeriod": "daily",
+  "active": true,
+  "archived": false,
+  "createdAt": 1797106726378,
+  "updatedAt": 1797605247109
+}

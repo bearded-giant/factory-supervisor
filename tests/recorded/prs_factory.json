@@ -1,0 +1,1261 @@
+[
+  {
+    "author": {
+      "is_bot": true,
+      "login": "app/storefront-factory"
+    },
+    "comments": [
+      {
+        "id": "NODE_X",
+        "author": {
+          "login": "storefront-factory"
+        },
+        "authorAssociation": "NONE",
+        "body": "@greptileai review",
+        "createdAt": "2026-12-18T18:48:42Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [
+          {
+            "content": "THUMBS_UP",
+            "users": {
+              "totalCount": 1
+            }
+          }
+        ],
+        "url": "https://github.com/acme/storefront/pull/357#issuecomment-7850155351",
+        "viewerDidAuthor": false
+      },
+      {
+        "id": "NODE_X",
+        "author": {
+          "login": "greptile-apps"
+        },
+        "authorAssociation": "NONE",
+        "body": "<!-- greptile_summary -->\n\n<h2>Confidence Score: 5/5</h2>\n\nAdds the source adapter, its pack and its tests. The sync pages through every list and keeps the cursor.\n\n<sub>Last reviewed commit: [c6c2be9](https://github.com/acme/storefront/commit/c6c2be9cae1e788ed93c91fe4aa46b3a787170e6)</sub>\n\n<!-- greptile_confidence_score:5 -->",
+        "createdAt": "2026-12-18T18:51:07Z",
+        "includesCreatedEdit": true,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/acme/storefront/pull/357#issuecomment-7850211331",
+        "viewerDidAuthor": false
+      },
+      {
+        "id": "NODE_X",
+        "author": {
+          "login": "storefront-factory"
+        },
+        "authorAssociation": "NONE",
+        "body": "@greptileai review",
+        "createdAt": "2026-12-18T18:54:15Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [
+          {
+            "content": "THUMBS_UP",
+            "users": {
+              "totalCount": 1
+            }
+          }
+        ],
+        "url": "https://github.com/acme/storefront/pull/357#issuecomment-7850283582",
+        "viewerDidAuthor": false
+      }
+    ],
+    "createdAt": "2026-12-18T18:32:03Z",
+    "headRefName": "factory/build/adapters-v1/judge_me-judge-me-source",
+    "headRefOid": "c6c2be9cae1e788ed93c91fe4aa46b3a787170e6",
+    "isDraft": false,
+    "mergeStateStatus": "UNKNOWN",
+    "number": 357,
+    "state": "MERGED",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T18:55:12Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365497818/job/155378407090",
+        "name": "Analyze (actions)",
+        "startedAt": "2026-12-18T18:54:26Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T19:00:07Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365501590/job/155378619339",
+        "name": "test",
+        "startedAt": "2026-12-18T18:54:45Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T18:54:33Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365501607/job/155378408423",
+        "name": "factory-pr",
+        "startedAt": "2026-12-18T18:54:26Z",
+        "status": "COMPLETED",
+        "workflowName": "factory-pr"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T18:54:32Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365507109/job/155378428240",
+        "name": "wake",
+        "startedAt": "2026-12-18T18:54:28Z",
+        "status": "COMPLETED",
+        "workflowName": "review"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T21:50:34Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50395661918/job/155484857087",
+        "name": "wake",
+        "startedAt": "2026-12-18T21:50:31Z",
+        "status": "COMPLETED",
+        "workflowName": "review"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T18:56:37Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365497818/job/155378406374",
+        "name": "Analyze (javascript-typescript)",
+        "startedAt": "2026-12-18T18:54:27Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T18:55:08Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365497818/job/155378406809",
+        "name": "Analyze (python)",
+        "startedAt": "2026-12-18T18:54:25Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T18:59:53Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365501590/job/155378619369",
+        "name": "test-db",
+        "startedAt": "2026-12-18T18:54:46Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T18:58:38Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365501590/job/155378618721",
+        "name": "test-ch",
+        "startedAt": "2026-12-18T18:54:45Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T19:09:48Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365501590/job/155378619430",
+        "name": "e2e",
+        "startedAt": "2026-12-18T18:54:45Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T19:00:07Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365501590/job/155381979213",
+        "name": "release-dispatch",
+        "startedAt": "2026-12-18T19:00:08Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T18:55:02Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/runs/155378821163",
+        "name": "CodeQL",
+        "startedAt": "2026-12-18T18:54:59Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T18:56:26Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://app.greptile.com/-/switch-tenant?tenant=acme&next=%2Facme%2Fstorefront%2Fpull%2F357",
+        "name": "Greptile Review",
+        "startedAt": "2026-12-18T18:54:22Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      }
+    ],
+    "title": "feat(sources): Judge.me source",
+    "url": "https://github.com/acme/storefront/pull/357"
+  },
+  {
+    "author": {
+      "is_bot": true,
+      "login": "app/storefront-factory"
+    },
+    "comments": [
+      {
+        "id": "NODE_X",
+        "author": {
+          "login": "storefront-factory"
+        },
+        "authorAssociation": "NONE",
+        "body": "@greptileai review",
+        "createdAt": "2026-12-18T17:30:59Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [
+          {
+            "content": "THUMBS_UP",
+            "users": {
+              "totalCount": 1
+            }
+          }
+        ],
+        "url": "https://github.com/acme/storefront/pull/356#issuecomment-7848239666",
+        "viewerDidAuthor": false
+      },
+      {
+        "id": "NODE_X",
+        "author": {
+          "login": "greptile-apps"
+        },
+        "authorAssociation": "NONE",
+        "body": "<!-- greptile_summary -->\n\n<h2>Confidence Score: 5/5</h2>\n\nAdds the source adapter, its pack and its tests. The sync pages through every list and keeps the cursor.\n\n<sub>Last reviewed commit: [e1c629d](https://github.com/acme/storefront/commit/e1c629d1a20e7bffcb974591f9ba524a2b653d51)</sub>\n\n<!-- greptile_confidence_score:5 -->",
+        "createdAt": "2026-12-18T17:33:23Z",
+        "includesCreatedEdit": true,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/acme/storefront/pull/356#issuecomment-7848302349",
+        "viewerDidAuthor": false
+      },
+      {
+        "id": "NODE_X",
+        "author": {
+          "login": "owner"
+        },
+        "authorAssociation": "MEMBER",
+        "body": "factory pr-fix live check, closing unmerged",
+        "createdAt": "2026-12-18T17:35:25Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/acme/storefront/pull/356#issuecomment-7848361037",
+        "viewerDidAuthor": true
+      }
+    ],
+    "createdAt": "2026-12-18T17:30:50Z",
+    "headRefName": "factory/proof/l4-ready",
+    "headRefOid": "e1c629d1a20e7bffcb974591f9ba524a2b653d51",
+    "isDraft": false,
+    "mergeStateStatus": "UNSTABLE",
+    "number": 356,
+    "state": "CLOSED",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:31:09Z",
+        "conclusion": "FAILURE",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50350168012/job/155325062177",
+        "name": "factory-pr",
+        "startedAt": "2026-12-18T17:31:02Z",
+        "status": "COMPLETED",
+        "workflowName": "factory-pr"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:30:54Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50350167620/job/155325065650",
+        "name": "test",
+        "startedAt": "2026-12-18T17:30:55Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:31:34Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50350162928/job/155325054051",
+        "name": "Analyze (actions)",
+        "startedAt": "2026-12-18T17:31:00Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:37:12Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50350185655/job/155325124029",
+        "name": "test",
+        "startedAt": "2026-12-18T17:31:08Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:31:09Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50350185529/job/155325122595",
+        "name": "wake",
+        "startedAt": "2026-12-18T17:31:07Z",
+        "status": "COMPLETED",
+        "workflowName": "review"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:32:20Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50350162928/job/155325054986",
+        "name": "Analyze (javascript-typescript)",
+        "startedAt": "2026-12-18T17:31:00Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:32:07Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50350162928/job/155325054685",
+        "name": "Analyze (python)",
+        "startedAt": "2026-12-18T17:31:01Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:30:54Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50350167620/job/155325160933",
+        "name": "test-db",
+        "startedAt": "2026-12-18T17:31:03Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:35:49Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50350185655/job/155325124078",
+        "name": "test-db",
+        "startedAt": "2026-12-18T17:31:07Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:30:54Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50350167620/job/155325168254",
+        "name": "test-ch",
+        "startedAt": "2026-12-18T17:31:04Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:34:56Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50350185655/job/155325123388",
+        "name": "test-ch",
+        "startedAt": "2026-12-18T17:31:07Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:30:54Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50350167620/job/155325065322",
+        "name": "e2e",
+        "startedAt": "2026-12-18T17:30:55Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:52:10Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50350185655/job/155325123971",
+        "name": "e2e",
+        "startedAt": "2026-12-18T17:31:07Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:30:54Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50350167620/job/155325067168",
+        "name": "release-dispatch",
+        "startedAt": "2026-12-18T17:30:55Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:37:12Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50350185655/job/155329182920",
+        "name": "release-dispatch",
+        "startedAt": "2026-12-18T17:37:12Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:31:27Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/runs/155325391143",
+        "name": "CodeQL",
+        "startedAt": "2026-12-18T17:31:24Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:33:24Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://app.greptile.com/-/switch-tenant?tenant=acme&next=%2Facme%2Fstorefront%2Fpull%2F356",
+        "name": "Greptile Review",
+        "startedAt": "2026-12-18T17:32:04Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      }
+    ],
+    "title": "docs: factory pr-fix live check",
+    "url": "https://github.com/acme/storefront/pull/356"
+  },
+  {
+    "author": {
+      "is_bot": true,
+      "login": "app/storefront-factory"
+    },
+    "comments": [
+      {
+        "id": "NODE_X",
+        "author": {
+          "login": "owner"
+        },
+        "authorAssociation": "MEMBER",
+        "body": "factory adapter lane live check, closing unmerged",
+        "createdAt": "2026-12-18T17:06:09Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/acme/storefront/pull/355#issuecomment-7847598873",
+        "viewerDidAuthor": true
+      }
+    ],
+    "createdAt": "2026-12-18T17:03:24Z",
+    "headRefName": "factory/proof/l3-hosts",
+    "headRefOid": "74703428c8140201c0c17b43abc94e1064b34f56",
+    "isDraft": true,
+    "mergeStateStatus": "UNSTABLE",
+    "number": 355,
+    "state": "CLOSED",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:03:44Z",
+        "conclusion": "FAILURE",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50344964398/job/155307031692",
+        "name": "factory-pr",
+        "startedAt": "2026-12-18T17:03:35Z",
+        "status": "COMPLETED",
+        "workflowName": "factory-pr"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:03:28Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50344964422/job/155307138671",
+        "name": "test",
+        "startedAt": "2026-12-18T17:03:37Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:04:27Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50344959548/job/155307023643",
+        "name": "Analyze (actions)",
+        "startedAt": "2026-12-18T17:03:35Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:05:25Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50344959548/job/155307023642",
+        "name": "Analyze (javascript-typescript)",
+        "startedAt": "2026-12-18T17:03:35Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:04:17Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50344959548/job/155307023048",
+        "name": "Analyze (python)",
+        "startedAt": "2026-12-18T17:03:33Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:03:28Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50344964422/job/155307036049",
+        "name": "test-db",
+        "startedAt": "2026-12-18T17:03:28Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:03:28Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50344964422/job/155307037183",
+        "name": "test-ch",
+        "startedAt": "2026-12-18T17:03:28Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:03:28Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50344964422/job/155307140348",
+        "name": "e2e",
+        "startedAt": "2026-12-18T17:03:38Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:03:28Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50344964422/job/155307037392",
+        "name": "release-dispatch",
+        "startedAt": "2026-12-18T17:03:28Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T17:04:11Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/runs/155307492247",
+        "name": "CodeQL",
+        "startedAt": "2026-12-18T17:04:09Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      }
+    ],
+    "title": "docs: factory adapter lane live check",
+    "url": "https://github.com/acme/storefront/pull/355"
+  },
+  {
+    "author": {
+      "is_bot": true,
+      "login": "app/storefront-factory"
+    },
+    "comments": [
+      {
+        "id": "NODE_X",
+        "author": {
+          "login": "owner"
+        },
+        "authorAssociation": "MEMBER",
+        "body": "factory runner live check, closing unmerged",
+        "createdAt": "2026-12-18T16:49:58Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/acme/storefront/pull/354#issuecomment-7847171244",
+        "viewerDidAuthor": true
+      }
+    ],
+    "createdAt": "2026-12-18T16:45:13Z",
+    "headRefName": "factory/proof/l1-draft",
+    "headRefOid": "435e6654a4e3e5d6b9a37335ded6c23f1de11f2f",
+    "isDraft": true,
+    "mergeStateStatus": "UNSTABLE",
+    "number": 354,
+    "state": "CLOSED",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T16:45:30Z",
+        "conclusion": "FAILURE",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50341533569/job/155295095947",
+        "name": "factory-pr",
+        "startedAt": "2026-12-18T16:45:24Z",
+        "status": "COMPLETED",
+        "workflowName": "factory-pr"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T16:45:17Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50341533535/job/155295101091",
+        "name": "test",
+        "startedAt": "2026-12-18T16:45:17Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T16:46:00Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50341530072/job/155295094294",
+        "name": "Analyze (actions)",
+        "startedAt": "2026-12-18T16:45:23Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T16:47:01Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50341530072/job/155295093749",
+        "name": "Analyze (javascript-typescript)",
+        "startedAt": "2026-12-18T16:45:23Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T16:46:13Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50341530072/job/155295094355",
+        "name": "Analyze (python)",
+        "startedAt": "2026-12-18T16:45:23Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T16:45:17Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50341533535/job/155295204797",
+        "name": "test-db",
+        "startedAt": "2026-12-18T16:45:26Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T16:45:17Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50341533535/job/155295102267",
+        "name": "test-ch",
+        "startedAt": "2026-12-18T16:45:17Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T16:45:16Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50341533535/job/155295099789",
+        "name": "e2e",
+        "startedAt": "2026-12-18T16:45:17Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T16:45:17Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50341533535/job/155295102902",
+        "name": "release-dispatch",
+        "startedAt": "2026-12-18T16:45:17Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T16:45:55Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/runs/155295469655",
+        "name": "CodeQL",
+        "startedAt": "2026-12-18T16:45:50Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      }
+    ],
+    "title": "docs: factory runner live check",
+    "url": "https://github.com/acme/storefront/pull/354"
+  },
+  {
+    "author": {
+      "id": "USER_NODE",
+      "is_bot": false,
+      "login": "owner",
+      "name": "Owner"
+    },
+    "comments": [
+      {
+        "id": "NODE_X",
+        "author": {
+          "login": "greptile-apps"
+        },
+        "authorAssociation": "NONE",
+        "body": "<!-- greptile_summary -->\n\n<h2>Confidence Score: 5/5</h2>\n\nAdds the source adapter, its pack and its tests. The sync pages through every list and keeps the cursor.\n\n<sub>Last reviewed commit: [b53e599](https://github.com/acme/storefront/commit/b53e599a860de34052c670bccd3d4fbc4d6a10f3)</sub>\n\n<!-- greptile_confidence_score:5 -->",
+        "createdAt": "2026-12-18T05:32:08Z",
+        "includesCreatedEdit": true,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/acme/storefront/pull/344#issuecomment-7831337526",
+        "viewerDidAuthor": false
+      },
+      {
+        "id": "NODE_X",
+        "author": {
+          "login": "owner"
+        },
+        "authorAssociation": "MEMBER",
+        "body": "@greptileai review\n",
+        "createdAt": "2026-12-18T05:45:42Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [
+          {
+            "content": "THUMBS_UP",
+            "users": {
+              "totalCount": 1
+            }
+          }
+        ],
+        "url": "https://github.com/acme/storefront/pull/344#issuecomment-7831571081",
+        "viewerDidAuthor": true
+      },
+      {
+        "id": "NODE_X",
+        "author": {
+          "login": "owner"
+        },
+        "authorAssociation": "MEMBER",
+        "body": "@greptileai review\n",
+        "createdAt": "2026-12-18T06:20:04Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [
+          {
+            "content": "THUMBS_UP",
+            "users": {
+              "totalCount": 1
+            }
+          }
+        ],
+        "url": "https://github.com/acme/storefront/pull/344#issuecomment-7832183458",
+        "viewerDidAuthor": true
+      }
+    ],
+    "createdAt": "2026-12-18T05:28:33Z",
+    "headRefName": "factory/build/adapters-pilot/mailchimp-mailchimp-source",
+    "headRefOid": "b53e599a860de34052c670bccd3d4fbc4d6a10f3",
+    "isDraft": false,
+    "mergeStateStatus": "UNKNOWN",
+    "number": 344,
+    "state": "MERGED",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T06:20:56Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50239116979/job/154947185781",
+        "name": "Analyze (actions)",
+        "startedAt": "2026-12-18T06:20:10Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T06:25:30Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50239130457/job/154947220509",
+        "name": "test",
+        "startedAt": "2026-12-18T06:20:14Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T06:21:34Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50239116979/job/154947186077",
+        "name": "Analyze (javascript-typescript)",
+        "startedAt": "2026-12-18T06:20:10Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T06:21:00Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50239116979/job/154947186083",
+        "name": "Analyze (python)",
+        "startedAt": "2026-12-18T06:20:10Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T06:25:20Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50239130457/job/154947220554",
+        "name": "test-db",
+        "startedAt": "2026-12-18T06:20:17Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T06:24:34Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50239130457/job/154947220691",
+        "name": "test-ch",
+        "startedAt": "2026-12-18T06:20:15Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T06:40:13Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50239130457/job/154947220226",
+        "name": "e2e",
+        "startedAt": "2026-12-18T06:20:15Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T06:25:30Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50239130457/job/154949599472",
+        "name": "release-dispatch",
+        "startedAt": "2026-12-18T06:25:31Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T06:20:50Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/runs/154947511167",
+        "name": "CodeQL",
+        "startedAt": "2026-12-18T06:20:47Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T06:23:06Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://app.greptile.com/-/switch-tenant?tenant=acme&next=%2Facme%2Fstorefront%2Fpull%2F344",
+        "name": "Greptile Review",
+        "startedAt": "2026-12-18T06:20:10Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      }
+    ],
+    "title": "feat(sources): Mailchimp source",
+    "url": "https://github.com/acme/storefront/pull/344"
+  },
+  {
+    "author": {
+      "id": "USER_NODE",
+      "is_bot": false,
+      "login": "owner",
+      "name": "Owner"
+    },
+    "comments": [
+      {
+        "id": "NODE_X",
+        "author": {
+          "login": "greptile-apps"
+        },
+        "authorAssociation": "NONE",
+        "body": "<!-- greptile_summary -->\n\n<h2>Confidence Score: 5/5</h2>\n\nAdds the source adapter, its pack and its tests. The sync pages through every list and keeps the cursor.\n\n<sub>Last reviewed commit: [a1fba40](https://github.com/acme/storefront/commit/a1fba4026f393bd6a45c1eb8bc084ef415b6afea)</sub>\n\n<!-- greptile_confidence_score:5 -->",
+        "createdAt": "2026-12-18T05:25:52Z",
+        "includesCreatedEdit": true,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/acme/storefront/pull/343#issuecomment-7831231138",
+        "viewerDidAuthor": false
+      },
+      {
+        "id": "NODE_X",
+        "author": {
+          "login": "owner"
+        },
+        "authorAssociation": "MEMBER",
+        "body": "@greptileai review\n",
+        "createdAt": "2026-12-18T05:33:26Z",
+        "includesCreatedEdit": false,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [
+          {
+            "content": "THUMBS_UP",
+            "users": {
+              "totalCount": 1
+            }
+          }
+        ],
+        "url": "https://github.com/acme/storefront/pull/343#issuecomment-7831359409",
+        "viewerDidAuthor": true
+      }
+    ],
+    "createdAt": "2026-12-18T05:22:45Z",
+    "headRefName": "factory/build/adapters-pilot/omnisend-omnisend-source",
+    "headRefOid": "a1fba4026f393bd6a45c1eb8bc084ef415b6afea",
+    "isDraft": false,
+    "mergeStateStatus": "UNKNOWN",
+    "number": 343,
+    "state": "MERGED",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T05:34:19Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50233117595/job/154927642711",
+        "name": "Analyze (actions)",
+        "startedAt": "2026-12-18T05:33:29Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T05:39:09Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50233121919/job/154927766218",
+        "name": "test",
+        "startedAt": "2026-12-18T05:33:46Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T05:33:38Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50233131427/job/154927680934",
+        "name": "wake",
+        "startedAt": "2026-12-18T05:33:34Z",
+        "status": "COMPLETED",
+        "workflowName": "review"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T05:35:18Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50233117595/job/154927642805",
+        "name": "Analyze (javascript-typescript)",
+        "startedAt": "2026-12-18T05:33:28Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T05:34:14Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50233117595/job/154927642844",
+        "name": "Analyze (python)",
+        "startedAt": "2026-12-18T05:33:23Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T05:38:11Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50233121919/job/154927766227",
+        "name": "test-db",
+        "startedAt": "2026-12-18T05:33:41Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T05:37:16Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50233121919/job/154927765876",
+        "name": "test-ch",
+        "startedAt": "2026-12-18T05:33:53Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T05:57:02Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50233121919/job/154927766212",
+        "name": "e2e",
+        "startedAt": "2026-12-18T05:33:47Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T05:39:09Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/50233121919/job/154930019810",
+        "name": "release-dispatch",
+        "startedAt": "2026-12-18T05:39:09Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T05:34:06Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/runs/154927936650",
+        "name": "CodeQL",
+        "startedAt": "2026-12-18T05:34:04Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-18T05:35:25Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://app.greptile.com/-/switch-tenant?tenant=acme&next=%2Facme%2Fstorefront%2Fpull%2F343",
+        "name": "Greptile Review",
+        "startedAt": "2026-12-18T05:33:32Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      }
+    ],
+    "title": "feat(sources): Omnisend source",
+    "url": "https://github.com/acme/storefront/pull/343"
+  },
+  {
+    "author": {
+      "is_bot": true,
+      "login": "app/storefront-factory"
+    },
+    "comments": [
+      {
+        "id": "NODE_X",
+        "author": {
+          "login": "greptile-apps"
+        },
+        "authorAssociation": "NONE",
+        "body": "<!-- greptile_summary -->\n\n<h2>Confidence Score: 5/5</h2>\n\nAdds the source adapter, its pack and its tests. The sync pages through every list and keeps the cursor.\n\n<sub>Last reviewed commit: [522bbb7](https://github.com/acme/storefront/commit/522bbb7ed254de1b06201683e1e077c16c03cf3a)</sub>\n\n<!-- greptile_confidence_score:5 -->",
+        "createdAt": "2026-12-12T20:37:05Z",
+        "includesCreatedEdit": true,
+        "isMinimized": false,
+        "minimizedReason": "",
+        "reactionGroups": [],
+        "url": "https://github.com/acme/storefront/pull/169#issuecomment-7659412147",
+        "viewerDidAuthor": false
+      }
+    ],
+    "createdAt": "2026-12-12T20:35:29Z",
+    "headRefName": "factory/maint/p2/940d9649-app-merge-proof",
+    "headRefOid": "522bbb7ed254de1b06201683e1e077c16c03cf3a",
+    "isDraft": false,
+    "mergeStateStatus": "UNKNOWN",
+    "number": 169,
+    "state": "MERGED",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:35:33Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/49023168098/job/150789424429",
+        "name": "test",
+        "startedAt": "2026-12-12T20:35:42Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:36:11Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/49023164611/job/150789372844",
+        "name": "Analyze (actions)",
+        "startedAt": "2026-12-12T20:35:35Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:39:31Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/49023200637/job/150789486618",
+        "name": "test",
+        "startedAt": "2026-12-12T20:35:55Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:35:59Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/49023200687/job/150789486242",
+        "name": "wake",
+        "startedAt": "2026-12-12T20:35:56Z",
+        "status": "COMPLETED",
+        "workflowName": "review"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:37:46Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/49023164611/job/150789372884",
+        "name": "Analyze (javascript-typescript)",
+        "startedAt": "2026-12-12T20:35:34Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:36:31Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/49023164611/job/150789372587",
+        "name": "Analyze (python)",
+        "startedAt": "2026-12-12T20:35:35Z",
+        "status": "COMPLETED",
+        "workflowName": "CodeQL"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:35:33Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/49023168098/job/150789381165",
+        "name": "test-db",
+        "startedAt": "2026-12-12T20:35:34Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:37:47Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/49023200637/job/150789486391",
+        "name": "test-db",
+        "startedAt": "2026-12-12T20:35:56Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:35:33Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/49023168098/job/150789380578",
+        "name": "test-ch",
+        "startedAt": "2026-12-12T20:35:34Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:37:46Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/49023200637/job/150789486636",
+        "name": "test-ch",
+        "startedAt": "2026-12-12T20:35:56Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:35:33Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/49023168098/job/150789421655",
+        "name": "e2e",
+        "startedAt": "2026-12-12T20:35:42Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:44:26Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/49023200637/job/150789486610",
+        "name": "e2e",
+        "startedAt": "2026-12-12T20:35:55Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:35:34Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/49023168098/job/150789381422",
+        "name": "release-dispatch",
+        "startedAt": "2026-12-12T20:35:34Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:39:31Z",
+        "conclusion": "SKIPPED",
+        "detailsUrl": "https://github.com/acme/storefront/actions/runs/49023200637/job/150790650752",
+        "name": "release-dispatch",
+        "startedAt": "2026-12-12T20:39:31Z",
+        "status": "COMPLETED",
+        "workflowName": "ci"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:36:03Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/acme/storefront/runs/150789527671",
+        "name": "CodeQL",
+        "startedAt": "2026-12-12T20:36:01Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-12T20:37:06Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://app.greptile.com/-/switch-tenant?tenant=acme&next=%2Facme%2Fstorefront%2Fpull%2F169",
+        "name": "Greptile Review",
+        "startedAt": "2026-12-12T20:35:55Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      }
+    ],
+    "title": "docs: note that factory app drafts skip ci",
+    "url": "https://github.com/acme/storefront/pull/169"
+  }
+]

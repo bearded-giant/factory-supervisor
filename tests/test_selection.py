@@ -1,0 +1,164 @@
+import json
+import tomllib
+
+import pytest
+from conftest import FACTORY, recorded
+
+from fsup.app import FsupApp
+from fsup.config import CONFIG_TOML, WINDOWS_TOML, Config, check_windows
+from fsup.keys import resolve_keys
+from fsup.runner import Result
+from fsup.selection import gather, resolve
+
+
+@pytest.fixture
+def data(cfg):
+    cache = {
+        ("vercel", "board", "tasks", "storefront/work", "--state", "all"): Result(recorded("board_tasks_work.json"), "", 0, 0),
+        ("vercel", "board", "tasks", "factory/proof", "--state", "all"): Result(recorded("board_tasks_proof.json"), "", 0, 0),
+        ("vercel", "sandbox", "list", "--all"): Result(recorded("sandbox_list.txt"), "", 0, 0),
+        ("gh", "pr", "list", "-R"): Result(recorded("prs.json"), "", 0, 0),
+        ("vercel", "logs"): Result("garbage", "", 0, 0),
+        ("gh", "pr", "view"): Result("", "boom", 1, 0),
+    }
+    return gather(cache, cfg)
+
+
+def test_gather_reads_tasks_sandboxes_prs(data):
+    tasks, boxes, prs = data
+    assert any(t["id"] == "msg_syn-klaviyo-build_1" for t in tasks)
+    assert any(b["name"] == "syn-running-otter-AAAAAA" and b["tags"]["task"] == "msg_syn-klaviyo-build_1" for b in boxes)
+    assert {"357", "346"} <= {str(p["number"]) for p in prs}
+
+
+def test_piece_finds_claimed_task_sandbox_branch_pr(data):
+    ctx = resolve("piece", "klaviyo", *data)
+    assert (ctx.task, ctx.sandbox, ctx.branch, ctx.pr) == (
+        "msg_syn-klaviyo-build_1",
+        "syn-running-otter-AAAAAA",
+        "factory/build/adapters-v1/klaviyo-klaviyo-source",
+        None,
+    )
+    ctx = resolve("piece", "attentive", *data)
+    assert ctx.branch == "factory/build/adapters-v1/attentive-attentive-source" and ctx.pr == "346" and ctx.sandbox is None
+
+
+def test_task_sandbox_and_pr_walk_back_to_the_piece(data):
+    assert resolve("task", "msg_syn-storefront-pr-346-fix-1_1", *data).piece == "attentive"
+    ctx = resolve("sandbox", "syn-running-otter-AAAAAA", *data)
+    assert (ctx.task, ctx.piece) == ("msg_syn-klaviyo-build_1", "klaviyo")
+    ctx = resolve("pr", "357", *data)
+    assert (ctx.branch, ctx.piece, ctx.pr) == ("factory/build/adapters-v1/judge_me-judge-me-source", "judge_me", "357")
+    assert ctx.task is None
+
+
+def test_unknown_values_leave_the_rest_empty(data):
+    ctx = resolve("piece", "nope", *data)
+    assert (ctx.piece, ctx.task, ctx.sandbox, ctx.pr, ctx.branch) == ("nope", None, None, None, None)
+
+
+def config():
+    starter = tomllib.loads(CONFIG_TOML)
+    return Config(
+        factory=dict(FACTORY),
+        keys=resolve_keys({}),
+        windows=check_windows(tomllib.loads(WINDOWS_TOML)["window"], "test"),
+        source=starter["source"],
+        limits=starter["limits"],
+    )
+
+
+async def wait(app, pilot, done, rounds=100):
+    for _ in range(rounds):
+        await pilot.pause(0.05)
+        if done():
+            return True
+    return False
+
+
+async def test_enter_on_a_piece_moves_every_pane(fake, tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    app = FsupApp(config())
+    async with app.run_test(size=(184, 50)) as pilot:
+        pieces = app.panes[("floor", "pieces")]
+        assert await wait(app, pilot, lambda: pieces.rows and ("floor", "pieces") in app.polled)
+        await pilot.press("tab")
+        pieces.cursor = next(n for n, i in enumerate(pieces.shown) if pieces.rows[i].key == ("piece", "attentive"))
+        await pilot.press("enter")
+        assert app.ctx.pr == "346" and app.ctx.piece == "attentive"
+        await pilot.press("2")
+        feeds = {pid: app.feeds[("piece", pid)] for pid in app.pane_order()}
+        assert await wait(app, pilot, lambda: feeds["pr"].rows and feeds["checks"].rows and feeds["tasks"].rows)
+        assert any(r.cells.get("field") == "pull" and "346" in str(r.cells.get("value")) for r in feeds["pr"].rows)
+        assert any("test-db" in str(r.cells) for r in feeds["checks"].rows)
+        assert any("storefront-pr-346-fix-1" in str(r.cells) for r in feeds["tasks"].rows)
+        assert "branch=factory/build/adapters-v1/attentive-attentive-source" in feeds["tasks"].argvs[0]
+        assert feeds["runlog"].waiting == "pick a sandbox"
+        assert "tasks · attentive" in str(app.panes[("piece", "tasks")].border_title)
+
+        await pilot.press("1")
+        pieces.cursor = next(n for n, i in enumerate(pieces.shown) if pieces.rows[i].key == ("piece", "klaviyo"))
+        await pilot.press("enter", "2")
+        assert await wait(app, pilot, lambda: app.ctx.sandbox == "syn-running-otter-AAAAAA")
+        assert await wait(app, pilot, lambda: feeds["runlog"].rows and not feeds["runlog"].waiting)
+        assert any("task #msg_syn-klaviyo-build_1" in str(r.cells) for r in feeds["runlog"].rows)
+        assert feeds["pr"].waiting == "pick a pr"
+    await app.runner.close()
+
+
+async def test_raw_follows_the_cursor_and_piece_flag_resolves(fake, tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    app = FsupApp(config(), window="runs", piece="klaviyo")
+    async with app.run_test(size=(184, 50)) as pilot:
+        assert await wait(app, pilot, lambda: (app.ctx.task, app.ctx.sandbox) == ("msg_syn-klaviyo-build_1", "syn-running-otter-AAAAAA"))
+        boxes = app.panes[("runs", "sandboxes")]
+        assert await wait(app, pilot, lambda: boxes.rows)
+        await pilot.press("g")
+        raw = app.feeds[("runs", "raw")]
+        assert await wait(app, pilot, lambda: raw.rows)
+        assert any("syn-running-otter-AAAAAA" in str(r.cells) for r in raw.rows)
+        await pilot.press("j")
+        assert await wait(app, pilot, lambda: not any("syn-running-otter" in str(r.cells) for r in raw.rows))
+    await app.runner.close()
+
+
+async def test_enter_on_a_stopped_sandbox_shows_it_ended_and_never_reads_it(fake, tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    app = FsupApp(config(), window="runs")
+    async with app.run_test(size=(184, 50)) as pilot:
+        boxes = app.panes[("runs", "sandboxes")]
+        assert await wait(app, pilot, lambda: boxes.rows)
+        app.focus_pane("sandboxes")
+        boxes.cursor = next(n for n, i in enumerate(boxes.shown) if boxes.rows[i].key == ("sandbox", "copper-allied-kingfisher-7LPoMQ"))
+        await pilot.press("enter")
+        assert app.ctx.sandbox == "copper-allied-kingfisher-7LPoMQ"
+        log = app.feeds[("runs", "runlog")]
+        assert await wait(app, pilot, lambda: log.rows and log.rows[0].raw.get("sandbox") == "copper-allied-kingfisher-7LPoMQ")
+        assert [r.cells["line"] for r in log.rows] == ["run ended: log gone with the sandbox"] and log.error is None
+        assert not [a for a in fake.argvs() if a[:3] == ["vercel", "sandbox", "read"]]
+    await app.runner.close()
+
+
+def test_gather_reads_every_page_of_tasks(cfg):
+    from fsup.runner import Result  # pylint: disable=import-outside-toplevel
+
+    page = lambda ids: Result(
+        json.dumps({"tasks": [{"message": {"id": i, "labels": {}, "task": {"state": "ready"}}} for i in ids], "cursor": ids[-1]}), "", 0, 0
+    )
+    cache = {
+        ("vercel", "board", "tasks", "storefront/work", "--state", "all", "--json", "-n", "200"): page(["a", "b"]),
+        ("vercel", "board", "tasks", "storefront/work", "--state", "all", "--json", "-n", "200", "--after", "b"): page(["c"]),
+    }
+    assert {t["id"] for t in gather(cache, cfg)[0]} == {"a", "b", "c"}
+
+
+async def test_a_capped_task_read_says_so_in_the_pane_title(fake, tmp_path, monkeypatch):
+    from test_sources_board import big_board  # pylint: disable=import-outside-toplevel
+
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    big_board(tmp_path, monkeypatch, 2100)
+    app = FsupApp(config())
+    async with app.run_test(size=(184, 50)) as pilot:
+        pane = app.panes[("floor", "pieces")]
+        assert await wait(app, pilot, lambda: app.feeds[("floor", "pieces")].capped and "first 2000 tasks" in str(pane.pane_title), rounds=200)
+    await app.runner.close()

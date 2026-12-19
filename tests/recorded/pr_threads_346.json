@@ -1,0 +1,104 @@
+{
+  "data": {
+    "repository": {
+      "pullRequest": {
+        "number": 346,
+        "headRefOid": "a41c9e7d3b2a19f8e7d6c5b4a3928170f6e5d4c3",
+        "reviewThreads": {
+          "nodes": [
+            {
+              "isResolved": true,
+              "isOutdated": false,
+              "comments": {
+                "nodes": [
+                  {
+                    "path": "lib/sources/adapters/attentive.ts",
+                    "line": 31,
+                    "body": "<a href=\"\"><img alt=\"P2\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/p2.svg?v=9\" align=\"top\"></a> **Retry ignores Retry-After**\n\nRetry ignores Retry-After, so the sync reads less than the source holds.",
+                    "author": {
+                      "login": "greptile-apps"
+                    },
+                    "url": "https://github.com/acme/storefront/pull/346#discussion_r1"
+                  }
+                ]
+              }
+            },
+            {
+              "isResolved": false,
+              "isOutdated": false,
+              "comments": {
+                "nodes": [
+                  {
+                    "path": "lib/sources/adapters/attentive.ts",
+                    "line": 88,
+                    "body": "<a href=\"\"><img alt=\"P1\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/p1.svg?v=9\" align=\"top\"></a> **Cursor dropped on an empty page**\n\nCursor dropped on an empty page, so the sync reads less than the source holds.",
+                    "author": {
+                      "login": "greptile-apps"
+                    },
+                    "url": "https://github.com/acme/storefront/pull/346#discussion_r2"
+                  }
+                ]
+              }
+            },
+            {
+              "isResolved": false,
+              "isOutdated": true,
+              "comments": {
+                "nodes": [
+                  {
+                    "path": "packs/attentive/pack.json",
+                    "line": null,
+                    "body": "<a href=\"\"><img alt=\"P3\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/p3.svg?v=9\" align=\"top\"></a> **Metric label differs from the registry**\n\nMetric label differs from the registry, so the sync reads less than the source holds.",
+                    "author": {
+                      "login": "greptile-apps"
+                    },
+                    "url": "https://github.com/acme/storefront/pull/346#discussion_r3"
+                  }
+                ]
+              }
+            },
+            {
+              "isResolved": false,
+              "isOutdated": false,
+              "comments": {
+                "nodes": [
+                  {
+                    "path": "tests/sources/attentive.test.ts",
+                    "line": 41,
+                    "body": "<a href=\"\"><img alt=\"P2\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/p2.svg?v=9\" align=\"top\"></a> **Fixture holds no subscriber rows**\n\nFixture holds no subscriber rows, so the sync reads less than the source holds.",
+                    "author": {
+                      "login": "greptile-apps"
+                    },
+                    "url": "https://github.com/acme/storefront/pull/346#discussion_r4"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "comments": {
+          "nodes": [
+            {
+              "author": {
+                "login": "storefront-factory"
+              },
+              "body": "@greptileai review"
+            },
+            {
+              "author": {
+                "login": "greptile-apps"
+              },
+              "body": "<!-- greptile_summary -->\n\n<h2>Confidence Score: 3/5</h2>\n\nAdds the source adapter, its pack and its tests. The sync pages through every list and keeps the cursor.\n\n<sub>Last reviewed commit: [c6c2be9](https://github.com/acme/storefront/commit/a41c9e7d3b2a19f8e7d6c5b4a3928170f6e5d4c3)</sub>\n\n<!-- greptile_confidence_score:3 -->"
+            },
+            {
+              "author": {
+                "login": "storefront-factory"
+              },
+              "body": "@greptileai review"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,226 @@
+{
+  "comments": [
+    {
+      "id": "NODE_X",
+      "author": {
+        "login": "storefront-factory"
+      },
+      "authorAssociation": "NONE",
+      "body": "@greptileai review",
+      "createdAt": "2026-12-18T18:48:42Z",
+      "includesCreatedEdit": false,
+      "isMinimized": false,
+      "minimizedReason": "",
+      "reactionGroups": [
+        {
+          "content": "THUMBS_UP",
+          "users": {
+            "totalCount": 1
+          }
+        }
+      ],
+      "url": "https://github.com/acme/storefront/pull/357#issuecomment-7850155351",
+      "viewerDidAuthor": false
+    },
+    {
+      "id": "NODE_X",
+      "author": {
+        "login": "greptile-apps"
+      },
+      "authorAssociation": "NONE",
+      "body": "<!-- greptile_summary -->\n\n<h2>Confidence Score: 5/5</h2>\n\nAdds the source adapter, its pack and its tests. The sync pages through every list and keeps the cursor.\n\n<sub>Last reviewed commit: [c6c2be9](https://github.com/acme/storefront/commit/c6c2be9cae1e788ed93c91fe4aa46b3a787170e6)</sub>\n\n<!-- greptile_confidence_score:5 -->",
+      "createdAt": "2026-12-18T18:51:07Z",
+      "includesCreatedEdit": true,
+      "isMinimized": false,
+      "minimizedReason": "",
+      "reactionGroups": [],
+      "url": "https://github.com/acme/storefront/pull/357#issuecomment-7850211331",
+      "viewerDidAuthor": false
+    },
+    {
+      "id": "NODE_X",
+      "author": {
+        "login": "storefront-factory"
+      },
+      "authorAssociation": "NONE",
+      "body": "@greptileai review",
+      "createdAt": "2026-12-18T18:54:15Z",
+      "includesCreatedEdit": false,
+      "isMinimized": false,
+      "minimizedReason": "",
+      "reactionGroups": [
+        {
+          "content": "THUMBS_UP",
+          "users": {
+            "totalCount": 1
+          }
+        }
+      ],
+      "url": "https://github.com/acme/storefront/pull/357#issuecomment-7850283582",
+      "viewerDidAuthor": false
+    }
+  ],
+  "createdAt": "2026-12-18T18:32:03Z",
+  "headRefName": "factory/build/adapters-v1/judge_me-judge-me-source",
+  "headRefOid": "c6c2be9cae1e788ed93c91fe4aa46b3a787170e6",
+  "isDraft": false,
+  "mergeStateStatus": "CLEAN",
+  "number": 357,
+  "reviews": [
+    {
+      "id": "NODE_X",
+      "author": {
+        "login": "greptile-apps"
+      },
+      "authorAssociation": "NONE",
+      "body": "",
+      "submittedAt": "2026-12-18T18:51:11Z",
+      "includesCreatedEdit": false,
+      "reactionGroups": [],
+      "state": "COMMENTED",
+      "commit": {
+        "oid": "3c34d52117e80a313646df9ace7159ff02c7b228"
+      }
+    },
+    {
+      "id": "NODE_X",
+      "author": {
+        "login": "storefront-factory"
+      },
+      "authorAssociation": "NONE",
+      "body": "",
+      "submittedAt": "2026-12-18T18:54:18Z",
+      "includesCreatedEdit": false,
+      "reactionGroups": [],
+      "state": "COMMENTED",
+      "commit": {
+        "oid": "c6c2be9cae1e788ed93c91fe4aa46b3a787170e6"
+      }
+    }
+  ],
+  "state": "OPEN",
+  "statusCheckRollup": [
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-18T18:55:12Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365497818/job/155378407090",
+      "name": "Analyze (actions)",
+      "startedAt": "2026-12-18T18:54:26Z",
+      "status": "COMPLETED",
+      "workflowName": "CodeQL"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-18T19:00:07Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365501590/job/155378619339",
+      "name": "test",
+      "startedAt": "2026-12-18T18:54:45Z",
+      "status": "COMPLETED",
+      "workflowName": "ci"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-18T18:54:33Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365501607/job/155378408423",
+      "name": "factory-pr",
+      "startedAt": "2026-12-18T18:54:26Z",
+      "status": "COMPLETED",
+      "workflowName": "factory-pr"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-18T18:54:32Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365507109/job/155378428240",
+      "name": "wake",
+      "startedAt": "2026-12-18T18:54:28Z",
+      "status": "COMPLETED",
+      "workflowName": "review"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-18T18:56:37Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365497818/job/155378406374",
+      "name": "Analyze (javascript-typescript)",
+      "startedAt": "2026-12-18T18:54:27Z",
+      "status": "COMPLETED",
+      "workflowName": "CodeQL"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-18T18:55:08Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365497818/job/155378406809",
+      "name": "Analyze (python)",
+      "startedAt": "2026-12-18T18:54:25Z",
+      "status": "COMPLETED",
+      "workflowName": "CodeQL"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-18T18:59:53Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365501590/job/155378619369",
+      "name": "test-db",
+      "startedAt": "2026-12-18T18:54:46Z",
+      "status": "COMPLETED",
+      "workflowName": "ci"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-18T18:58:38Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365501590/job/155378618721",
+      "name": "test-ch",
+      "startedAt": "2026-12-18T18:54:45Z",
+      "status": "COMPLETED",
+      "workflowName": "ci"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-18T19:09:48Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365501590/job/155378619430",
+      "name": "e2e",
+      "startedAt": "2026-12-18T18:54:45Z",
+      "status": "COMPLETED",
+      "workflowName": "ci"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-18T19:00:07Z",
+      "conclusion": "SKIPPED",
+      "detailsUrl": "https://github.com/acme/storefront/actions/runs/50365501590/job/155381979213",
+      "name": "release-dispatch",
+      "startedAt": "2026-12-18T19:00:08Z",
+      "status": "COMPLETED",
+      "workflowName": "ci"
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-18T18:55:02Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/acme/storefront/runs/155378821163",
+      "name": "CodeQL",
+      "startedAt": "2026-12-18T18:54:59Z",
+      "status": "COMPLETED",
+      "workflowName": ""
+    },
+    {
+      "__typename": "CheckRun",
+      "completedAt": "2026-12-18T18:56:26Z",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://app.greptile.com/-/switch-tenant?tenant=acme&next=%2Facme%2Fstorefront%2Fpull%2F357",
+      "name": "Greptile Review",
+      "startedAt": "2026-12-18T18:54:22Z",
+      "status": "COMPLETED",
+      "workflowName": ""
+    }
+  ],
+  "title": "feat(sources): Judge.me source",
+  "url": "https://github.com/acme/storefront/pull/357"
+}

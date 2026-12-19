@@ -1,0 +1,6 @@
+{
+  "ok": true,
+  "service": "factory",
+  "version": "0.1.4",
+  "env": "production"
+}

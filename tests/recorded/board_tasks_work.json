@@ -1,0 +1,1386 @@
+{
+  "tasks": [
+    {
+      "message": {
+        "id": "msg_63a19002-ec5a-4ae6-9a91-0e34d5238df1_1",
+        "channel": "storefront/work",
+        "text": "Omnisend source: plan\nrepo: acme/storefront\nlane: adapter\nkey: adapters-pilot/omnisend-plan\nbranch: factory/build/adapters-pilot/omnisend-omnisend-source\nread: CLAUDE.md, then the brief below\ndo: write factory/adapters/omnisend.md on factory/build/adapters-pilot/omnisend-omnisend-source, by .claude/skills/adapter-plan/SKILL.md\npaths: factory/adapters/omnisend.md\nexit: factory/adapters/omnisend.md is committed on the branch with every section of factory/adapters/TEMPLATE.md filled, or the task is blocked with its Blocking entry\nmodel: fable\nhosts: api.omnisend.com api-docs.omnisend.com",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_63a19002-ec5a-4ae6-9a91-0e34d5238df1",
+        "labels": {
+          "branch": "factory/build/adapters-pilot/omnisend-omnisend-source",
+          "hosts": "api.omnisend.com api-docs.omnisend.com",
+          "lane": "adapter",
+          "model": "fable",
+          "piece": "omnisend",
+          "plan": "adapters-pilot",
+          "repo": "storefront",
+          "step": "adapter-plan",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.142Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 6,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "06176578e84c956c0915271f0db53f62f594a7d5",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_47e1cdb2-cecf-4a9e-b991-a789f35eaf41_1",
+        "channel": "storefront/work",
+        "text": "Omnisend source\nrepo: acme/storefront\nlane: adapter\nkey: adapters-pilot/omnisend\nbranch: factory/build/adapters-pilot/omnisend-omnisend-source\nread: CLAUDE.md, then the brief below\ndo: build the source from factory/adapters/omnisend.md as one pull request from factory/build/adapters-pilot/omnisend-omnisend-source, by .claude/skills/adapter-build/SKILL.md\npaths: packs/omnisend/ lib/sources/adapters/omnisend.ts scripts/fixtures/sources/omnisend.ts tests/sources/omnisend.test.ts tests/sources/recorded/omnisend/ factory/adapters/omnisend.md lib/sources/registry.gen.ts scripts/fixtures/sources.gen.ts factory/adapters.json\nexit: make typecheck, make test, make seed, make test-db and make test-ch pass, the row's state in factory/adapters.json is built, and the pull request is out of draft\nmodel: opus\nhosts: api.omnisend.com api-docs.omnisend.com",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_47e1cdb2-cecf-4a9e-b991-a789f35eaf41",
+        "labels": {
+          "branch": "factory/build/adapters-pilot/omnisend-omnisend-source",
+          "hosts": "api.omnisend.com api-docs.omnisend.com",
+          "lane": "adapter",
+          "model": "opus",
+          "piece": "omnisend",
+          "plan": "adapters-pilot",
+          "repo": "storefront",
+          "step": "adapter-build",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.143Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [
+            "msg_63a19002-ec5a-4ae6-9a91-0e34d5238df1_1"
+          ],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "https://github.com/acme/storefront/pull/343 e99bc2084a14d3d9702790d1d85642c5c819884d",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_20324a55-5490-4762-92c6-cc48dc1a168a_1",
+        "channel": "storefront/work",
+        "text": "Omnisend source: land\nrepo: acme/storefront\nlane: adapter\nkey: adapters-pilot/omnisend-land\nbranch: factory/build/adapters-pilot/omnisend-omnisend-source\ndo: complete once the pull request from factory/build/adapters-pilot/omnisend-omnisend-source merges, fail if it closes unmerged; never start a run for it",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_20324a55-5490-4762-92c6-cc48dc1a168a",
+        "labels": {
+          "branch": "factory/build/adapters-pilot/omnisend-omnisend-source",
+          "hosts": "api.omnisend.com api-docs.omnisend.com",
+          "lane": "adapter",
+          "piece": "omnisend",
+          "plan": "adapters-pilot",
+          "repo": "storefront",
+          "step": "land",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.144Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [
+            "msg_47e1cdb2-cecf-4a9e-b991-a789f35eaf41_1"
+          ],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "merged 99649b8e12a950317111186a666a03b4689e8739",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_b59e1168-3c57-430d-9767-96630219255b_1",
+        "channel": "storefront/work",
+        "text": "Omnisend source: proof\nrepo: acme/storefront\nlane: adapter\nkey: adapters-pilot/omnisend-proof\nbranch: factory/build/adapters-pilot/omnisend-omnisend-source\nread: CLAUDE.md, then the brief below\ndo: after a person connects a real account: every stream's latest run is ok with its check ok; then set the source's state to available in factory/adapters.json\npaths: factory/adapters.json\nexit: every stream of the source has a latest run ok with its check ok, and its row's state is available\nmodel: opus\nhosts: api.omnisend.com api-docs.omnisend.com",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_b59e1168-3c57-430d-9767-96630219255b",
+        "labels": {
+          "branch": "factory/build/adapters-pilot/omnisend-omnisend-source",
+          "hosts": "api.omnisend.com api-docs.omnisend.com",
+          "lane": "adapter",
+          "model": "opus",
+          "piece": "omnisend",
+          "plan": "adapters-pilot",
+          "repo": "storefront",
+          "step": "adapter-proof",
+          "board.task": "ready"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.145Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 3,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "ready",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [
+            "msg_20324a55-5490-4762-92c6-cc48dc1a168a_1"
+          ],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_88d0212e-bb64-41c1-84ce-de2fb0da18a3_1",
+        "channel": "storefront/work",
+        "text": "Mailchimp source: plan\nrepo: acme/storefront\nlane: adapter\nkey: adapters-pilot/mailchimp-plan\nbranch: factory/build/adapters-pilot/mailchimp-mailchimp-source\nread: CLAUDE.md, then the brief below\ndo: write factory/adapters/mailchimp.md on factory/build/adapters-pilot/mailchimp-mailchimp-source, by .claude/skills/adapter-plan/SKILL.md\npaths: factory/adapters/mailchimp.md\nexit: factory/adapters/mailchimp.md is committed on the branch with every section of factory/adapters/TEMPLATE.md filled, or the task is blocked with its Blocking entry\nmodel: fable\nhosts: api.mailchimp.com mailchimp.com",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_88d0212e-bb64-41c1-84ce-de2fb0da18a3",
+        "labels": {
+          "branch": "factory/build/adapters-pilot/mailchimp-mailchimp-source",
+          "hosts": "api.mailchimp.com mailchimp.com",
+          "lane": "adapter",
+          "model": "fable",
+          "piece": "mailchimp",
+          "plan": "adapters-pilot",
+          "repo": "storefront",
+          "step": "adapter-plan",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.668Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 4,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "efbafacbbccd42444d6268bfb0d8875534a32274",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_ecc1e655-0a6c-4248-baa9-88edaebf6737_1",
+        "channel": "storefront/work",
+        "text": "Mailchimp source\nrepo: acme/storefront\nlane: adapter\nkey: adapters-pilot/mailchimp\nbranch: factory/build/adapters-pilot/mailchimp-mailchimp-source\nread: CLAUDE.md, then the brief below\ndo: build the source from factory/adapters/mailchimp.md as one pull request from factory/build/adapters-pilot/mailchimp-mailchimp-source, by .claude/skills/adapter-build/SKILL.md\npaths: packs/mailchimp/ lib/sources/adapters/mailchimp.ts scripts/fixtures/sources/mailchimp.ts tests/sources/mailchimp.test.ts tests/sources/recorded/mailchimp/ factory/adapters/mailchimp.md lib/sources/registry.gen.ts scripts/fixtures/sources.gen.ts factory/adapters.json\nexit: make typecheck, make test, make seed, make test-db and make test-ch pass, the row's state in factory/adapters.json is built, and the pull request is out of draft\nmodel: opus\nhosts: api.mailchimp.com mailchimp.com",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_ecc1e655-0a6c-4248-baa9-88edaebf6737",
+        "labels": {
+          "branch": "factory/build/adapters-pilot/mailchimp-mailchimp-source",
+          "hosts": "api.mailchimp.com mailchimp.com",
+          "lane": "adapter",
+          "model": "opus",
+          "piece": "mailchimp",
+          "plan": "adapters-pilot",
+          "repo": "storefront",
+          "step": "adapter-build",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.669Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 6,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [
+            "msg_88d0212e-bb64-41c1-84ce-de2fb0da18a3_1"
+          ],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "https://github.com/acme/storefront/pull/344 5b619be7bf7e2216be24c8d8ac7903c0fe975a67",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_f57ac54a-3f7d-4099-8f18-a7e58157e338_1",
+        "channel": "storefront/work",
+        "text": "Mailchimp source: land\nrepo: acme/storefront\nlane: adapter\nkey: adapters-pilot/mailchimp-land\nbranch: factory/build/adapters-pilot/mailchimp-mailchimp-source\ndo: complete once the pull request from factory/build/adapters-pilot/mailchimp-mailchimp-source merges, fail if it closes unmerged; never start a run for it",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_f57ac54a-3f7d-4099-8f18-a7e58157e338",
+        "labels": {
+          "branch": "factory/build/adapters-pilot/mailchimp-mailchimp-source",
+          "hosts": "api.mailchimp.com mailchimp.com",
+          "lane": "adapter",
+          "piece": "mailchimp",
+          "plan": "adapters-pilot",
+          "repo": "storefront",
+          "step": "land",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.670Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [
+            "msg_ecc1e655-0a6c-4248-baa9-88edaebf6737_1"
+          ],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "merged e31ebc98968d5837e65d0ec67561ea97d8304ea9",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_0131c421-141a-4cb3-b127-6a8fba53a25f_1",
+        "channel": "storefront/work",
+        "text": "Mailchimp source: proof\nrepo: acme/storefront\nlane: adapter\nkey: adapters-pilot/mailchimp-proof\nbranch: factory/build/adapters-pilot/mailchimp-mailchimp-source\nread: CLAUDE.md, then the brief below\ndo: after a person connects a real account: every stream's latest run is ok with its check ok; then set the source's state to available in factory/adapters.json\npaths: factory/adapters.json\nexit: every stream of the source has a latest run ok with its check ok, and its row's state is available\nmodel: opus\nhosts: api.mailchimp.com mailchimp.com",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_0131c421-141a-4cb3-b127-6a8fba53a25f",
+        "labels": {
+          "branch": "factory/build/adapters-pilot/mailchimp-mailchimp-source",
+          "hosts": "api.mailchimp.com mailchimp.com",
+          "lane": "adapter",
+          "model": "opus",
+          "piece": "mailchimp",
+          "plan": "adapters-pilot",
+          "repo": "storefront",
+          "step": "adapter-proof",
+          "board.task": "ready"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.671Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 3,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "ready",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [
+            "msg_f57ac54a-3f7d-4099-8f18-a7e58157e338_1"
+          ],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_24eb3b18-93ac-4866-b671-04b74f2069e5_1",
+        "channel": "storefront/work",
+        "text": "Judge.me source: plan\nrepo: acme/storefront\nlane: adapter\nkey: adapters-v1/judge_me-plan\nbranch: factory/build/adapters-v1/judge_me-judge-me-source\nread: CLAUDE.md, then the brief below\ndo: write factory/adapters/judge_me.md on factory/build/adapters-v1/judge_me-judge-me-source, by .claude/skills/adapter-plan/SKILL.md\npaths: factory/adapters/judge_me.md\nexit: factory/adapters/judge_me.md is committed on the branch with every section of factory/adapters/TEMPLATE.md filled, or the task is blocked with its Blocking entry\nmodel: fable\nhosts: judge.me api.judge.me help.judge.me",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_24eb3b18-93ac-4866-b671-04b74f2069e5",
+        "labels": {
+          "branch": "factory/build/adapters-v1/judge_me-judge-me-source",
+          "hosts": "judge.me api.judge.me help.judge.me",
+          "lane": "adapter",
+          "model": "fable",
+          "piece": "judge_me",
+          "plan": "adapters-v1",
+          "repo": "storefront",
+          "runs": "1",
+          "step": "adapter-plan",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T18:08:17.802Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "e7d6aeff03d0308b299ec9fdaef700231a86d5ea",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 1,
+      "last": {
+        "id": "msg_24eb3b18-93ac-4866-b671-04b74f2069e5_2",
+        "channel": "storefront/work",
+        "text": "I wrote the Judge.me plan at `factory/adapters/judge_me.md` and pushed it to `factory/build/adapters-v1/judge_me-judge-me-source`. The commit is `e6775af` locally; the push tool reported `e7d6aeff` as the head on GitHub. No pull request is open, because the skill leaves that to the build step. Nothing blocks the plan: the Private API token comes with Judge.me's Free plan, a store can read its reviews with it, and no OAuth or partner approval is needed.",
+        "re": "msg_24eb3b18-93ac-4866-b671-04b74f2069e5_1",
+        "replyTo": null,
+        "thread": "thr_24eb3b18-93ac-4866-b671-04b74f2069e5",
+        "labels": {},
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production+adapter-1",
+          "principal": "vercel:project:prj_X:production",
+          "profile": "adapter-1"
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T18:24:07.910Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 1,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production+adapter-1",
+          "kind": "agent",
+          "handle": "adapter-1",
+          "name": "adapter-1",
+          "avatar": null,
+          "via": {
+            "name": "factory",
+            "environment": "production"
+          },
+          "verified": true
+        },
+        "blocks": []
+      }
+    },
+    {
+      "message": {
+        "id": "msg_6e2f717e-d2b8-4542-9b8a-f3c91a3658ea_1",
+        "channel": "storefront/work",
+        "text": "Judge.me source\nrepo: acme/storefront\nlane: adapter\nkey: adapters-v1/judge_me\nbranch: factory/build/adapters-v1/judge_me-judge-me-source\nread: CLAUDE.md, then the brief below\ndo: build the source from factory/adapters/judge_me.md as one pull request from factory/build/adapters-v1/judge_me-judge-me-source, by .claude/skills/adapter-build/SKILL.md\npaths: packs/judge_me/ lib/sources/adapters/judge_me.ts scripts/fixtures/sources/judge_me.ts tests/sources/judge_me.test.ts tests/sources/recorded/judge_me/ factory/adapters/judge_me.md lib/sources/registry.gen.ts scripts/fixtures/sources.gen.ts\nexit: the repo's checks pass (scripts/factory/verify.sh quick and then full in a factory sandbox; make typecheck, make test, make seed, make test-db and make test-ch on a laptop), the pack's status is coming_soon, and the pull request is out of draft\nmodel: opus\nhosts: judge.me api.judge.me help.judge.me",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_6e2f717e-d2b8-4542-9b8a-f3c91a3658ea",
+        "labels": {
+          "branch": "factory/build/adapters-v1/judge_me-judge-me-source",
+          "hosts": "judge.me api.judge.me help.judge.me",
+          "lane": "adapter",
+          "model": "opus",
+          "piece": "judge_me",
+          "plan": "adapters-v1",
+          "repo": "storefront",
+          "runs": "1",
+          "step": "adapter-build",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T18:08:17.803Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 11,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [
+            "msg_24eb3b18-93ac-4866-b671-04b74f2069e5_1"
+          ],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "https://github.com/acme/storefront/pull/357 c6c2be9cae1e788ed93c91fe4aa46b3a787170e6",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 1,
+      "last": {
+        "id": "msg_6e2f717e-d2b8-4542-9b8a-f3c91a3658ea_2",
+        "channel": "storefront/work",
+        "text": "Pull request https://github.com/acme/storefront/pull/357 is ready for review, now at head `c6c2be9c`. CI is running on that head and Greptile has been asked to review it.",
+        "re": "msg_6e2f717e-d2b8-4542-9b8a-f3c91a3658ea_1",
+        "replyTo": null,
+        "thread": "thr_6e2f717e-d2b8-4542-9b8a-f3c91a3658ea",
+        "labels": {},
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production+adapter-3",
+          "principal": "vercel:project:prj_X:production",
+          "profile": "adapter-3"
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T18:54:26.223Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 1,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production+adapter-3",
+          "kind": "agent",
+          "handle": "adapter-3",
+          "name": "adapter-3",
+          "avatar": null,
+          "via": {
+            "name": "factory",
+            "environment": "production"
+          },
+          "verified": true
+        },
+        "blocks": []
+      }
+    },
+    {
+      "message": {
+        "id": "msg_e60e1656-483a-4d31-9431-54bec598927e_1",
+        "channel": "storefront/work",
+        "text": "Judge.me source: land\nrepo: acme/storefront\nlane: adapter\nkey: adapters-v1/judge_me-land\nbranch: factory/build/adapters-v1/judge_me-judge-me-source\ndo: complete once the pull request from factory/build/adapters-v1/judge_me-judge-me-source merges, fail if it closes unmerged; never start a run for it",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_e60e1656-483a-4d31-9431-54bec598927e",
+        "labels": {
+          "branch": "factory/build/adapters-v1/judge_me-judge-me-source",
+          "hosts": "judge.me api.judge.me help.judge.me",
+          "lane": "adapter",
+          "piece": "judge_me",
+          "plan": "adapters-v1",
+          "repo": "storefront",
+          "step": "land",
+          "board.task": "ready"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T18:08:17.804Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 3,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "ready",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [
+            "msg_6e2f717e-d2b8-4542-9b8a-f3c91a3658ea_1"
+          ],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_e4a22a7a-fe7a-41d6-ab07-e15416d332db_1",
+        "channel": "storefront/work",
+        "text": "Judge.me source: proof\nrepo: acme/storefront\nlane: adapter\nkey: adapters-v1/judge_me-proof\nbranch: factory/build/adapters-v1/judge_me-judge-me-source\nread: CLAUDE.md, then the brief below\ndo: publish the source in one pull request: take \"status\" out of packs/judge_me/source.json; then a person connects a real account and every stream's latest run is ok with its check ok. a proof that fails puts the status back\npaths: packs/judge_me/source.json\nexit: the pack has no status, and every stream of the source has a latest run ok with its check ok\nmodel: opus\nhosts: judge.me api.judge.me help.judge.me",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_e4a22a7a-fe7a-41d6-ab07-e15416d332db",
+        "labels": {
+          "branch": "factory/build/adapters-v1/judge_me-judge-me-source",
+          "hosts": "judge.me api.judge.me help.judge.me",
+          "lane": "adapter",
+          "model": "opus",
+          "piece": "judge_me",
+          "plan": "adapters-v1",
+          "repo": "storefront",
+          "step": "adapter-proof",
+          "board.task": "waiting"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T18:08:17.805Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 2,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "waiting",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [
+            "msg_e60e1656-483a-4d31-9431-54bec598927e_1"
+          ],
+          "epoch": 0,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_syn-gorgias-plan_1",
+        "channel": "storefront/work",
+        "text": "Gorgias source: plan\nrepo: acme/storefront\nlane: adapter\nkey: adapters-v1/gorgias-plan\nbranch: factory/build/adapters-v1/gorgias-gorgias-source\nmodel: fable",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_syn-gorgias-plan",
+        "labels": {
+          "branch": "factory/build/adapters-v1/gorgias-gorgias-source",
+          "lane": "adapter",
+          "model": "fable",
+          "piece": "gorgias",
+          "plan": "adapters-v1",
+          "repo": "storefront",
+          "step": "adapter-plan",
+          "runs": "2",
+          "board.task": "blocked"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.142Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 6,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "blocked",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": {
+            "kind": "needs_input",
+            "reason": "the reference sits behind a partner login, so the plan found no API to read"
+          },
+          "result": null,
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_syn-klaviyo-plan_1",
+        "channel": "storefront/work",
+        "text": "Klaviyo source: plan\nrepo: acme/storefront\nlane: adapter\nkey: adapters-v1/klaviyo-plan\nbranch: factory/build/adapters-v1/klaviyo-klaviyo-source\nmodel: fable",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_syn-klaviyo-plan",
+        "labels": {
+          "branch": "factory/build/adapters-v1/klaviyo-klaviyo-source",
+          "lane": "adapter",
+          "model": "fable",
+          "piece": "klaviyo",
+          "plan": "adapters-v1",
+          "repo": "storefront",
+          "step": "adapter-plan",
+          "runs": "1",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.142Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 6,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "7c1e0aa3f9d24c55e4b1e0f0a4c1d2e3f4a5b6c7",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_syn-klaviyo-build_1",
+        "channel": "storefront/work",
+        "text": "Klaviyo source: build\nrepo: acme/storefront\nlane: adapter\nkey: adapters-v1/klaviyo\nbranch: factory/build/adapters-v1/klaviyo-klaviyo-source\nmodel: fable",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_syn-klaviyo-build",
+        "labels": {
+          "branch": "factory/build/adapters-v1/klaviyo-klaviyo-source",
+          "lane": "adapter",
+          "model": "fable",
+          "piece": "klaviyo",
+          "plan": "adapters-v1",
+          "repo": "storefront",
+          "step": "adapter-build",
+          "runs": "1",
+          "board.task": "claimed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.142Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 6,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "claimed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [
+            "msg_syn-klaviyo-plan_1"
+          ],
+          "epoch": 1,
+          "claim": {
+            "actor": "vercel:user:USER+adapter-1",
+            "until": "2026-12-18T20:40:00.000Z"
+          },
+          "blocked": null,
+          "result": null,
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_syn-okendo-plan_1",
+        "channel": "storefront/work",
+        "text": "Okendo source: plan\nrepo: acme/storefront\nlane: adapter\nkey: adapters-v1/okendo-plan\nbranch: factory/build/adapters-v1/okendo-okendo-source\nmodel: fable",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_syn-okendo-plan",
+        "labels": {
+          "branch": "factory/build/adapters-v1/okendo-okendo-source",
+          "lane": "adapter",
+          "model": "fable",
+          "piece": "okendo",
+          "plan": "adapters-v1",
+          "repo": "storefront",
+          "step": "adapter-plan",
+          "runs": "1",
+          "budget": "d-2026-12-17",
+          "board.task": "failed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.142Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 6,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "failed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "budget: project factory is over its daily limit"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_syn-attentive-plan_1",
+        "channel": "storefront/work",
+        "text": "Attentive source: plan\nrepo: acme/storefront\nlane: adapter\nkey: adapters-v1/attentive-plan\nbranch: factory/build/adapters-v1/attentive-attentive-source\nmodel: fable",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_syn-attentive-plan",
+        "labels": {
+          "branch": "factory/build/adapters-v1/attentive-attentive-source",
+          "lane": "adapter",
+          "model": "fable",
+          "piece": "attentive",
+          "plan": "adapters-v1",
+          "repo": "storefront",
+          "step": "adapter-plan",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.142Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 6,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "b93d2f1aa1c4d5e6f708192a3b4c5d6e7f809a1b",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_syn-attentive-build_1",
+        "channel": "storefront/work",
+        "text": "Attentive source: build\nrepo: acme/storefront\nlane: adapter\nkey: adapters-v1/attentive\nbranch: factory/build/adapters-v1/attentive-attentive-source\nmodel: fable",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_syn-attentive-build",
+        "labels": {
+          "branch": "factory/build/adapters-v1/attentive-attentive-source",
+          "lane": "adapter",
+          "model": "fable",
+          "piece": "attentive",
+          "plan": "adapters-v1",
+          "repo": "storefront",
+          "step": "adapter-build",
+          "runs": "1",
+          "board.task": "completed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.142Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 6,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "completed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [
+            "msg_syn-attentive-plan_1"
+          ],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": "https://github.com/acme/storefront/pull/346 a41c9e7d3b2a19f8e7d6c5b4a3928170f6e5d4c3",
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_syn-attentive-land_1",
+        "channel": "storefront/work",
+        "text": "Attentive source: land\nrepo: acme/storefront\nlane: adapter\nkey: adapters-v1/attentive-land\nbranch: factory/build/adapters-v1/attentive-attentive-source\nmodel: fable",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_syn-attentive-land",
+        "labels": {
+          "branch": "factory/build/adapters-v1/attentive-attentive-source",
+          "lane": "adapter",
+          "model": "fable",
+          "piece": "attentive",
+          "plan": "adapters-v1",
+          "repo": "storefront",
+          "step": "land",
+          "board.task": "waiting"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.142Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 6,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "waiting",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [
+            "msg_syn-attentive-build_1"
+          ],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_syn-storefront-pr-346-fix-1_1",
+        "channel": "storefront/work",
+        "text": "Fix pull request #346\nrepo: acme/storefront\nlane: adapter\nkey: storefront-pr-346-fix-1\nbranch: factory/build/adapters-v1/attentive-attentive-source\nmodel: fable",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_syn-storefront-pr-346-fix-1",
+        "labels": {
+          "branch": "factory/build/adapters-v1/attentive-attentive-source",
+          "lane": "adapter",
+          "model": "opus",
+          "repo": "storefront",
+          "step": "fix",
+          "pr": "346",
+          "board.task": "ready"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.142Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 6,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "ready",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    },
+    {
+      "message": {
+        "id": "msg_syn-storefront-pr-346-stuck_1",
+        "channel": "storefront/work",
+        "text": "Pull request #346 is stuck\nrepo: acme/storefront\nlane: adapter\nkey: storefront-pr-346-stuck\nbranch: factory/build/adapters-v1/attentive-attentive-source\nmodel: fable",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_syn-storefront-pr-346-stuck",
+        "labels": {
+          "branch": "factory/build/adapters-v1/attentive-attentive-source",
+          "lane": "adapter",
+          "model": "fable",
+          "repo": "storefront",
+          "pr": "346",
+          "notice": "owner",
+          "board.task": "ready"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T04:56:01.142Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 6,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "ready",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": null
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    }
+  ],
+  "cursor": "msg_e4a22a7a-fe7a-41d6-ab07-e15416d332db_1"
+}

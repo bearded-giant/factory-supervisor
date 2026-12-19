@@ -1,0 +1,372 @@
+import json
+import os
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from fsup.keys import resolve_keys
+from fsup.layout import pane_ids, parse_layout
+
+SOURCE_NAMES = (
+    "stages",
+    "pieces",
+    "tasks",
+    "feed",
+    "sandboxes",
+    "runlog",
+    "raw",
+    "ticks",
+    "switches",
+    "app",
+    "limits",
+    "prs",
+    "pr",
+    "checks",
+    "threads",
+    "budgets",
+    "requests",
+    "rollup",
+    "actions",
+    "cmd",
+)
+FACTORY_KEYS = ("scope", "board", "channels", "project", "tag", "repo", "branch_prefix", "edge_config", "healthz")
+PANE_OPTIONS = {"source", "title", "every", "state", "label", "run", "wrap", "follow"}
+
+WINDOWS_TOML = """\
+[[window]]
+name = "floor"
+layout = "stages:22 / (pieces:62 | (needs-you:38 / feed))"
+
+[window.pane.needs-you]
+source = "tasks"
+state = "blocked,failed"
+title = "needs you"
+
+[[window]]
+name = "piece"
+layout = "(tasks:36 / feed):34 | runlog | (pr:40 / checks):30"
+
+[window.pane.tasks]
+label = "branch={branch}"
+title = "tasks · {piece}"
+
+[window.pane.feed]
+label = "branch={branch}"
+title = "feed · {piece}"
+
+[[window]]
+name = "runs"
+layout = "sandboxes:36 / (runlog:62 | raw)"
+
+[[window]]
+name = "review"
+layout = "prs:38 / (checks:42 | threads)"
+
+[[window]]
+name = "tick"
+layout = "(ticks:70 / actions):58 | (switches:26 / app:14 / limits)"
+
+[[window]]
+name = "spend"
+layout = "budgets:26 / (requests:62 | rollup)"
+"""
+
+CONFIG_TOML = """\
+# fsup reads this file and never writes it. windows.toml beside it holds the windows.
+
+[factory]
+scope = "acme"
+board = "factory"
+channels = ["storefront/work", "factory/proof"]
+project = "factory"
+tag = "app=factory"
+repo = "acme/storefront"
+branch_prefix = "factory/"
+edge_config = "ecfg_example"
+healthz = "https://factory.example.com/healthz"
+
+# a copy of the job and lane limits in the factory's apps/factory/src/config.ts, kept by hand
+[limits.job.adapter-plan]
+dollars = 10
+turns = 150
+minutes = 40
+runs_a_day = 12
+tries = 2
+
+[limits.job.adapter-build]
+dollars = 30
+turns = 400
+minutes = 90
+runs_a_day = 12
+tries = 2
+
+[limits.job.pr-fix]
+dollars = 5
+turns = 120
+minutes = 50
+runs_a_day = 4
+tries = 2
+
+[limits.job.build]
+dollars = 20
+turns = 300
+minutes = 50
+runs_a_day = 3
+tries = 2
+
+[limits.job.proof]
+dollars = 20
+turns = 300
+minutes = 50
+runs_a_day = 12
+tries = 2
+
+[limits.job.ci-health]
+dollars = 5
+turns = 120
+minutes = 25
+runs_a_day = 2
+tries = 2
+
+[limits.job.runtime-errors]
+dollars = 5
+turns = 120
+minutes = 25
+runs_a_day = 2
+tries = 2
+
+[limits.job.engine-failures]
+dollars = 5
+turns = 120
+minutes = 25
+runs_a_day = 2
+tries = 2
+
+[limits.job.agents-failures]
+dollars = 5
+turns = 120
+minutes = 25
+runs_a_day = 2
+tries = 2
+
+[limits.job.ci-main]
+dollars = 5
+turns = 120
+minutes = 25
+runs_a_day = 2
+tries = 2
+
+[limits.job.sync-health]
+dollars = 5
+turns = 120
+minutes = 25
+runs_a_day = 2
+tries = 2
+
+[limits.job.release-smoke]
+dollars = 5
+turns = 120
+minutes = 25
+runs_a_day = 2
+tries = 2
+
+[limits.job.feedback]
+dollars = 5
+turns = 120
+minutes = 25
+runs_a_day = 2
+tries = 2
+
+[limits.lane.adapter]
+live_runs = 4
+open_pulls = 8
+branches = "factory/build/adapters-"
+
+[limits.lane.build]
+live_runs = 4
+open_pulls = 6
+branches = "factory/build/"
+
+[limits.lane.maint]
+live_runs = 2
+open_pulls = 5
+branches = "factory/maint/"
+
+[limits.lane.proof]
+live_runs = 2
+open_pulls = 3
+branches = "factory/proof/"
+
+[source.budgets]
+# gateway api keys whose budgets the budgets pane shows, beside the project and the team
+keys = ["factory-storefront-build"]
+
+[actions]
+# true lets t, P, u, U and ctrl+x write to the factory, each behind a typed word
+enabled = false
+# path to apps/factory/scripts/hard_stop.sh in a checkout of the factory
+hard_stop = ""
+
+[keys]
+# action = "key" or ["key", "key"]; "" unbinds. fsup keys lists every action.
+"""
+
+
+class ConfigError(ValueError):
+    pass
+
+
+@dataclass
+class Config:
+    factory: dict
+    limits: dict = field(default_factory=dict)
+    actions: dict = field(default_factory=dict)
+    source: dict = field(default_factory=dict)
+    key_overrides: dict = field(default_factory=dict)
+    keys: dict = field(default_factory=dict)
+    windows: list = field(default_factory=list)
+    config_path: Path | None = None
+    windows_path: Path | None = None
+
+    @property
+    def actions_on(self) -> bool:
+        return self.actions.get("enabled") is True
+
+
+def config_dir() -> Path:
+    base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(base) / "factory-supervisor"
+
+
+def state_dir() -> Path:
+    base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+    return Path(base) / "factory-supervisor"
+
+
+def _read(path: Path) -> dict:
+    try:
+        return tomllib.loads(path.read_text())
+    except tomllib.TOMLDecodeError as e:
+        raise ConfigError(f"{path}: not valid TOML: {e}") from e
+
+
+def pane_opts(win: dict, pid: str) -> dict:
+    opts = dict(win.get("pane", {}).get(pid, {}))
+    opts.setdefault("source", pid)
+    return opts
+
+
+def check_windows(windows: list, where: str) -> list:
+    if not isinstance(windows, list) or not windows:
+        raise ConfigError(f"{where}: no [[window]] tables")
+    names = set()
+    for i, win in enumerate(windows):
+        name = win.get("name")
+        if not isinstance(name, str) or not name:
+            raise ConfigError(f"{where}: window {i + 1} has no name")
+        if name in names:
+            raise ConfigError(f"{where}: two windows are named {name!r}")
+        names.add(name)
+        try:
+            pids = pane_ids(parse_layout(win.get("layout", "")))
+        except ValueError as e:
+            raise ConfigError(f"{where}: window {name!r} layout: {e}") from e
+        if len(set(pids)) != len(pids):
+            raise ConfigError(f"{where}: window {name!r} names a pane twice in its layout")
+        for pid in pids:
+            opts = pane_opts(win, pid)
+            unknown = set(opts) - PANE_OPTIONS
+            if unknown:
+                raise ConfigError(f"{where}: window {name!r} pane {pid!r}: unknown option {sorted(unknown)[0]!r}")
+            if opts["source"] not in SOURCE_NAMES:
+                raise ConfigError(f"{where}: window {name!r} pane {pid!r}: no source named {opts['source']!r}")
+            if opts["source"] == "cmd" and not opts.get("run"):
+                raise ConfigError(f'{where}: window {name!r} pane {pid!r}: a cmd pane needs run = "..."')
+    return windows
+
+
+def load(config_path: Path | None = None, windows_path: Path | None = None) -> Config:
+    config_path = config_path or config_dir() / "config.toml"
+    windows_path = windows_path or config_path.parent / "windows.toml"
+    if not config_path.exists():
+        raise ConfigError(f"{config_path}: not found; fsup init writes a starter")
+    raw = _read(config_path)
+    factory = raw.get("factory")
+    if not isinstance(factory, dict):
+        raise ConfigError(f"{config_path}: [factory] is missing")
+    for key in FACTORY_KEYS:
+        if key not in factory:
+            raise ConfigError(f"{config_path}: [factory] is missing {key!r}")
+    if isinstance(factory["channels"], str):
+        factory["channels"] = [factory["channels"]]
+    if not factory["channels"] or not all(isinstance(c, str) for c in factory["channels"]):
+        raise ConfigError(f"{config_path}: [factory] channels must be a list of channel names")
+    for name in raw.get("source", {}):
+        if name not in SOURCE_NAMES:
+            raise ConfigError(f"{config_path}: [source.{name}] names no source")
+    actions = raw.get("actions", {})
+    if "enabled" in actions and not isinstance(actions["enabled"], bool):
+        raise ConfigError(f"{config_path}: [actions] enabled must be true or false")
+    overrides = raw.get("keys", {})
+    try:
+        keys = resolve_keys(overrides)
+    except ValueError as e:
+        raise ConfigError(f"{config_path}: {e}") from e
+    where = str(windows_path) if windows_path.exists() else "default windows"
+    windows = _read(windows_path).get("window", []) if windows_path.exists() else tomllib.loads(WINDOWS_TOML)["window"]
+    return Config(
+        factory=factory,
+        limits=raw.get("limits", {}),
+        actions=actions,
+        source=raw.get("source", {}),
+        key_overrides=overrides,
+        keys=keys,
+        windows=check_windows(windows, where),
+        config_path=config_path,
+        windows_path=windows_path,
+    )
+
+
+def init(directory: Path | None = None) -> list:
+    directory = directory or config_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    said = []
+    for name, text in (("config.toml", CONFIG_TOML), ("windows.toml", WINDOWS_TOML)):
+        path = directory / name
+        if path.exists():
+            said.append(f"{path}: exists, left as is")
+        else:
+            path.write_text(text)
+            said.append(f"{path}: written")
+    return said
+
+
+def toml_value(value) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    if isinstance(value, list):
+        return "[" + ", ".join(toml_value(v) for v in value) + "]"
+    return json.dumps(str(value), ensure_ascii=False)
+
+
+def windows_toml(windows: list) -> str:
+    out = []
+    for win in windows:
+        out += ["[[window]]", f"name = {toml_value(win['name'])}", f"layout = {toml_value(win['layout'])}", ""]
+        pids = set(pane_ids(parse_layout(win["layout"])))
+        for pid, opts in (win.get("pane") or {}).items():
+            if pid in pids and opts:
+                out.append(f"[window.pane.{pid}]")
+                out += [f"{k} = {toml_value(v)}" for k, v in opts.items()]
+                out.append("")
+    return "\n".join(out)
+
+
+def save_windows(windows: list, path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".toml.tmp")
+    tmp.write_text(windows_toml(windows))
+    tmp.replace(path)
+    return path

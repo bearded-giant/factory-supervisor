@@ -1,0 +1,252 @@
+{
+  "tasks": [
+    {
+      "message": {
+        "id": "msg_942c840c-9294-41e5-981c-2df64a62b10b_1",
+        "channel": "factory/proof",
+        "text": "L1 proof: a run over its spend cap fails with that reason\nrepo: acme/storefront\nlane: proof\nkey: proof/l1-budget\nbranch: factory/proof/l1-budget",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_942c840c-9294-41e5-981c-2df64a62b10b",
+        "labels": {
+          "lane": "proof",
+          "repo": "storefront",
+          "runs": "1",
+          "step": "proof",
+          "board.task": "failed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:41:49.935Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 7,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "failed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "error_max_budget_usd, cost $0.19"
+        },
+        "blocks": []
+      },
+      "replies": 1,
+      "last": {
+        "id": "msg_942c840c-9294-41e5-981c-2df64a62b10b_2",
+        "channel": "factory/proof",
+        "text": "\n\n(error_max_budget_usd, 1 turns, cost $0.19)",
+        "re": "msg_942c840c-9294-41e5-981c-2df64a62b10b_1",
+        "replyTo": null,
+        "thread": "thr_942c840c-9294-41e5-981c-2df64a62b10b",
+        "labels": {},
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production+builder-1",
+          "principal": "vercel:project:prj_X:production",
+          "profile": "builder-1"
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:42:24.419Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 1,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production+builder-1",
+          "kind": "agent",
+          "handle": "builder-1",
+          "name": "builder-1",
+          "avatar": null,
+          "via": {
+            "name": "factory",
+            "environment": "production"
+          },
+          "verified": true
+        },
+        "blocks": []
+      }
+    },
+    {
+      "message": {
+        "id": "msg_348acbd5-b718-4bcd-a981-671ed5864d98_1",
+        "channel": "factory/proof",
+        "text": "L1 proof: a run over its turn cap fails with that reason\nrepo: acme/storefront\nlane: proof\nkey: proof/l1-turns\nbranch: factory/proof/l1-turns",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_348acbd5-b718-4bcd-a981-671ed5864d98",
+        "labels": {
+          "lane": "proof",
+          "repo": "storefront",
+          "runs": "1",
+          "step": "proof",
+          "turns": "1",
+          "board.task": "failed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:41:51.176Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 5,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "failed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "error_max_turns, cost $0.27"
+        },
+        "blocks": []
+      },
+      "replies": 1,
+      "last": {
+        "id": "msg_348acbd5-b718-4bcd-a981-671ed5864d98_2",
+        "channel": "factory/proof",
+        "text": "\n\n(error_max_turns, 2 turns, cost $0.27)",
+        "re": "msg_348acbd5-b718-4bcd-a981-671ed5864d98_1",
+        "replyTo": null,
+        "thread": "thr_348acbd5-b718-4bcd-a981-671ed5864d98",
+        "labels": {},
+        "reactions": {},
+        "by": {
+          "actor": "vercel:project:prj_X:production+builder-1",
+          "principal": "vercel:project:prj_X:production",
+          "profile": "builder-1"
+        },
+        "noSync": false,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:42:27.986Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 1,
+        "revision": 1,
+        "author": {
+          "id": "vercel:project:prj_X:production+builder-1",
+          "kind": "agent",
+          "handle": "builder-1",
+          "name": "builder-1",
+          "avatar": null,
+          "via": {
+            "name": "factory",
+            "environment": "production"
+          },
+          "verified": true
+        },
+        "blocks": []
+      }
+    },
+    {
+      "message": {
+        "id": "msg_7c98df02-f91e-4c5c-8294-4c3b46a50177_1",
+        "channel": "factory/proof",
+        "text": "L2 proof: land task for the l1 draft\nrepo: acme/storefront\nlane: proof\nkey: proof/l1-draft-land\nbranch: factory/proof/l1-draft\ndo: complete once the pull request from factory/proof/l1-draft merges, fail if it closes unmerged",
+        "re": null,
+        "replyTo": null,
+        "thread": "thr_7c98df02-f91e-4c5c-8294-4c3b46a50177",
+        "labels": {
+          "lane": "proof",
+          "repo": "storefront",
+          "step": "land",
+          "board.task": "failed"
+        },
+        "reactions": {},
+        "by": {
+          "actor": "vercel:user:USER",
+          "principal": "vercel:user:USER",
+          "profile": null
+        },
+        "noSync": true,
+        "origin": null,
+        "from": null,
+        "createdAt": "2026-12-18T16:49:56.570Z",
+        "editedAt": null,
+        "deleted": false,
+        "undelivered": {},
+        "attachments": [],
+        "links": [],
+        "version": 4,
+        "revision": 1,
+        "author": {
+          "id": "vercel:user:USER",
+          "kind": "person",
+          "handle": "owner",
+          "name": "Owner",
+          "avatar": null,
+          "verified": true
+        },
+        "task": {
+          "state": "failed",
+          "owner": "vercel:user:USER",
+          "by": "vercel:user:USER",
+          "for": null,
+          "needs": [],
+          "epoch": 1,
+          "claim": null,
+          "blocked": null,
+          "result": null,
+          "reason": "closed unmerged https://github.com/acme/storefront/pull/354"
+        },
+        "blocks": []
+      },
+      "replies": 0,
+      "last": null
+    }
+  ],
+  "cursor": "msg_7c98df02-f91e-4c5c-8294-4c3b46a50177_1"
+}

@@ -1,0 +1,147 @@
+[
+  {
+    "url": "https://api.github.com/repos/acme/storefront/pulls/comments/4981895711",
+    "pull_request_review_id": 6416324086,
+    "id": 4981895711,
+    "node_id": "NODE_X",
+    "diff_hunk": "@@ -0,0 +1,4 @@\n+export async function* pages(read) {\n+  let cursor = null;\n+  do {\n+    const page = await read(cursor);",
+    "path": "lib/sources/adapters/judge_me.ts",
+    "commit_id": "3c34d52117e80a313646df9ace7159ff02c7b228",
+    "original_commit_id": "3c34d52117e80a313646df9ace7159ff02c7b228",
+    "user": {
+      "login": "greptile-apps[bot]",
+      "id": 165735046,
+      "node_id": "NODE_X",
+      "avatar_url": null,
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/greptile-apps%5Bbot%5D",
+      "html_url": "https://github.com/apps/greptile-apps",
+      "followers_url": "https://api.github.com/users/greptile-apps%5Bbot%5D/followers",
+      "following_url": "https://api.github.com/users/greptile-apps%5Bbot%5D/following{/other_user}",
+      "gists_url": "https://api.github.com/users/greptile-apps%5Bbot%5D/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/greptile-apps%5Bbot%5D/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/greptile-apps%5Bbot%5D/subscriptions",
+      "organizations_url": "https://api.github.com/users/greptile-apps%5Bbot%5D/orgs",
+      "repos_url": "https://api.github.com/users/greptile-apps%5Bbot%5D/repos",
+      "events_url": "https://api.github.com/users/greptile-apps%5Bbot%5D/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/greptile-apps%5Bbot%5D/received_events",
+      "type": "Bot",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "body": "<a href=\"\"><img alt=\"P2\" src=\"https://greptile-static-assets.s3.amazonaws.com/badges/p2.svg?v=9\" align=\"top\"></a> **Empty page ends the sync early**\n\nEmpty page ends the sync early, so the sync reads less than the source holds.",
+    "created_at": "2026-12-18T18:51:10Z",
+    "updated_at": "2026-12-18T18:51:11Z",
+    "html_url": "https://github.com/acme/storefront/pull/357#discussion_r4981895711",
+    "pull_request_url": "https://api.github.com/repos/acme/storefront/pulls/357",
+    "_links": {
+      "self": {
+        "href": "https://api.github.com/repos/acme/storefront/pulls/comments/4981895711"
+      },
+      "html": {
+        "href": "https://github.com/acme/storefront/pull/357#discussion_r4981895711"
+      },
+      "pull_request": {
+        "href": "https://api.github.com/repos/acme/storefront/pulls/357"
+      }
+    },
+    "reactions": {
+      "url": "https://api.github.com/repos/acme/storefront/pulls/comments/4981895711/reactions",
+      "total_count": 0,
+      "+1": 0,
+      "-1": 0,
+      "laugh": 0,
+      "hooray": 0,
+      "confused": 0,
+      "heart": 0,
+      "rocket": 0,
+      "eyes": 0
+    },
+    "start_line": null,
+    "original_start_line": 88,
+    "start_side": "RIGHT",
+    "line": null,
+    "original_line": 89,
+    "side": "RIGHT",
+    "author_association": "NONE",
+    "original_position": 89,
+    "position": 1,
+    "subject_type": "line",
+    "is_copilot_code_review": false,
+    "copilot_code_review_severity": null,
+    "copilot_code_review_sources": []
+  },
+  {
+    "url": "https://api.github.com/repos/acme/storefront/pulls/comments/4981928928",
+    "pull_request_review_id": 6416363803,
+    "id": 4981928928,
+    "node_id": "NODE_X",
+    "diff_hunk": "@@ -0,0 +1,4 @@\n+export async function* pages(read) {\n+  let cursor = null;\n+  do {\n+    const page = await read(cursor);",
+    "path": "lib/sources/adapters/judge_me.ts",
+    "commit_id": "3c34d52117e80a313646df9ace7159ff02c7b228",
+    "original_commit_id": "3c34d52117e80a313646df9ace7159ff02c7b228",
+    "user": {
+      "login": "storefront-factory[bot]",
+      "id": 368349441,
+      "node_id": "NODE_X",
+      "avatar_url": null,
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/storefront-factory%5Bbot%5D",
+      "html_url": "https://github.com/apps/storefront-factory",
+      "followers_url": "https://api.github.com/users/storefront-factory%5Bbot%5D/followers",
+      "following_url": "https://api.github.com/users/storefront-factory%5Bbot%5D/following{/other_user}",
+      "gists_url": "https://api.github.com/users/storefront-factory%5Bbot%5D/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/storefront-factory%5Bbot%5D/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/storefront-factory%5Bbot%5D/subscriptions",
+      "organizations_url": "https://api.github.com/users/storefront-factory%5Bbot%5D/orgs",
+      "repos_url": "https://api.github.com/users/storefront-factory%5Bbot%5D/repos",
+      "events_url": "https://api.github.com/users/storefront-factory%5Bbot%5D/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/storefront-factory%5Bbot%5D/received_events",
+      "type": "Bot",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "body": "Fixed: a page whose reply holds no reviews array now fails the read (so a partial full read never ends as a whole one), with a test of a full first page followed by {}.",
+    "created_at": "2026-12-18T18:54:17Z",
+    "updated_at": "2026-12-18T18:54:18Z",
+    "html_url": "https://github.com/acme/storefront/pull/357#discussion_r4981928928",
+    "pull_request_url": "https://api.github.com/repos/acme/storefront/pulls/357",
+    "_links": {
+      "self": {
+        "href": "https://api.github.com/repos/acme/storefront/pulls/comments/4981928928"
+      },
+      "html": {
+        "href": "https://github.com/acme/storefront/pull/357#discussion_r4981928928"
+      },
+      "pull_request": {
+        "href": "https://api.github.com/repos/acme/storefront/pulls/357"
+      }
+    },
+    "reactions": {
+      "url": "https://api.github.com/repos/acme/storefront/pulls/comments/4981928928/reactions",
+      "total_count": 1,
+      "+1": 1,
+      "-1": 0,
+      "laugh": 0,
+      "hooray": 0,
+      "confused": 0,
+      "heart": 0,
+      "rocket": 0,
+      "eyes": 0
+    },
+    "start_line": null,
+    "original_start_line": 88,
+    "start_side": "RIGHT",
+    "line": null,
+    "original_line": 89,
+    "side": "RIGHT",
+    "in_reply_to_id": 4981895711,
+    "author_association": "NONE",
+    "original_position": 89,
+    "position": 1,
+    "subject_type": "line",
+    "is_copilot_code_review": false,
+    "copilot_code_review_severity": null,
+    "copilot_code_review_sources": []
+  }
+]

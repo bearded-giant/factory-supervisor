@@ -3,6 +3,7 @@ import re
 import time
 from datetime import datetime, timedelta, timezone
 
+from rich.style import Style
 from rich.text import Text
 
 from fsup.model import Row
@@ -275,6 +276,7 @@ def piece_row(name: str, ts: list, by_number: dict, by_branch: dict, held_ids: s
         stage = "queued"
     if blocked:
         note = f"{blocked['kind'] or 'blocked'}, try {blocked['runs']} of {blocked['tries']}"
+        note += ", pull merged" if blocked["step"] == "fix" and pr.get("state") == "MERGED" else ""
     elif failed:
         note = rest or failed["reason"] or "failed"
     elif active:
@@ -347,7 +349,9 @@ def parse_stages(outputs: list, ctx, opts: dict, config) -> list:
         flagged = sorted((r for r in here if r.flag), key=lambda r: r.flag != "bad")
         cells = {column_of(r.cells["stage"]): {"piece": r.cells["piece"], "note": r.cells["brief"], "flag": r.flag} for r in here}
         mark = flagged[0] if flagged else here[0]
-        rows.append(Row(cells=cells, key=here[0].key, flag=mark.flag, flag_key=mark.flag_key))
+        # a row holds one piece a column: Enter takes the flagged one unless the cell cursor moved
+        picks = [(column_of(r.cells["stage"]), r.cells["piece"], r.key) for r in here]
+        rows.append(Row(cells=cells, key=mark.key, flag=mark.flag, flag_key=mark.flag_key, picks=picks))
     return rows
 
 
@@ -358,7 +362,7 @@ def render_stages(rows: list, opts: dict, ctx, width: int) -> Text:
     w = {s: max(len(titles[s]) + 2, 2 + pw[s] + max([0] + [len(c["note"]) for c in cols[s]]) + 2) for s in STAGES}
     lines = [line(*[(titles[s], w[s], f"bold {P[STAGE_COLOR[s]]}") for s in STAGES])]
     for r in rows:
-        cells = []
+        cells, marks, x = [], [], 0
         for s in STAGES:
             c = r.cells.get(s) or {"piece": "", "note": "", "flag": None}
             cells += [
@@ -366,7 +370,13 @@ def render_stages(rows: list, opts: dict, ctx, width: int) -> Text:
                 (c["piece"], pw[s], f"bold {FLAG_COLOR.get(c['flag'], P['text'])}"),
                 (c["note"], w[s] - 2 - pw[s], P["dim"]),
             ]
-        lines.append(line(*cells))
+            if c["piece"]:
+                marks.append((s, x + 2, x + 2 + len(c["piece"])))
+            x += w[s]
+        row = line(*cells)
+        for s, start, end in marks:
+            row.stylize(Style.from_meta({"pick": s}), start, end)
+        lines.append(row)
     return Text("\n").join(lines)
 
 
@@ -585,7 +595,7 @@ def event_note(kind: str, p: dict, m: dict, actor: dict | None = None) -> str:
     if kind in ("task.blocked", "task.failed", "task.canceled"):
         return one_line(p.get("reason") or (m.get("task") or {}).get("reason"))
     if kind in ("task.created", "message.posted"):
-        return next((s.strip() for s in str(p.get("text") or m.get("text") or "").splitlines() if s.strip()), "")
+        return next((s.strip() for s in plain(p.get("text") or m.get("text")).splitlines() if s.strip()), "")
     if kind == "labels.changed":
         return " ".join([*(f"{k}={v}" for k, v in (p.get("set") or {}).items()), *(f"-{k}" for k in p.get("unset") or [])])
     return ""

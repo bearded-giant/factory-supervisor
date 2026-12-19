@@ -68,6 +68,14 @@ Keep `vercel sandbox read`, `exec`, `connect`, `copy` and `write` out of a `cmd`
 
 The `plan` window holds the `status` source. Every 5 minutes it runs `pnpm factory:status --json` in the checkout named by `[source.status] checkout`, a checkout of the repo the factory builds, with your `[factory]` board, scope and repo. The first row is the factory's verdict, and `held` and `stuck` flag. Then comes one row a piece with its state, plan, pull request and detail: `blocked` and `failed` flag, and `parked` doesn't, since the tick set that piece aside on purpose. The last row is the next step for the whole factory. Enter on a piece selects it everywhere, and `C` copies that piece's next command.
 
+## A task that needs you, start to finish
+
+1. The red count beside `floor` and the `NEEDS YOU` column in `stages` say something waits on a person. A `stages` row holds one piece a column, so it has a cell cursor: it starts on the row's flagged piece, and `h` and `l` move it.
+2. Press Enter. The piece is selected, and for a piece that waits on you its blocked or failed task is the selected task. The `replies` pane shows why: what holds the task, then each reply, newest first. The bottom line names the keys that act on it.
+3. Act from where you are. `u` answers and unblocks, `U` reopens a failed task, `a` replies and changes nothing else, `X` cancels a task that no longer matters, such as a fix task whose pull request merged anyway. Each works on a task row and on a piece that holds a task waiting on you.
+4. For more of the same piece press `2`: its tasks, feed, run log, pull request and checks. `3` has the runs, `4` the pull requests.
+5. To stop work: `t` on a row in `switches` (window `5`) pauses one lane or job, `P` pauses the whole factory, and `ctrl+x` stops every live run.
+
 ## Keys
 
 Every action is one key press, with no prefix and no chords, since fsup usually runs inside tmux and tmux's prefix stays tmux's. `?` shows the live key list in the app and `fsup keys` prints it with where each key came from. To change one, name the action in `[keys]`:
@@ -90,10 +98,10 @@ fsup writes to the factory in exactly six ways, and only with `[actions] enabled
 | Key | Does | How |
 | --- | --- | --- |
 | `t` on a row in `switches`, or `P` for the whole factory | pause or resume a lane, a job, or the factory | reads the Edge Config item `factory`, flips that one value, and sends the whole item back with `vercel api ... -X PATCH` |
-| `u` on a blocked task in `tasks`, `pieces` or `stages` | unblock it, with an optional reply | `vercel board reply <task> -` when you type one (the text goes in on stdin), `vercel board label <task> runs=0` when the task sits at its job's tries, then `vercel board tasks unblock` |
-| `U` on a failed task in `tasks`, `pieces` or `stages` | reopen it, with an optional reply | `vercel board reply` when you type one, `vercel board label <task> runs=0` when the task sits at its job's tries, then `vercel board tasks reopen`. A failed task stays failed, and everything waiting on it keeps waiting, until someone reopens it. Reopening a task that carries the current period's `budget=` label also lifts that lane's budget rest |
-| `a` on a task row in `tasks`, `needs you`, `feed` or `replies` | reply on the task's thread, and change nothing else | `vercel board reply <task> -`, with your text on stdin, so it can run to many lines |
-| `X` on a task row in `tasks`, `needs you`, `feed` or `replies` | cancel a task that hasn't finished, with a one-line reason | `vercel board tasks cancel <task> <reason>`. Any claim on the task ends. fsup stops no run, so a sandbox already working on it goes on to its end or its time limit |
+| `u` on a blocked task, or on a piece that holds one | unblock it, with an optional reply | `vercel board reply <task> -` when you type one (the text goes in on stdin), `vercel board label <task> runs=0` when the task sits at its job's tries, then `vercel board tasks unblock` |
+| `U` on a failed task, or on a piece that holds one | reopen it, with an optional reply | `vercel board reply` when you type one, `vercel board label <task> runs=0` when the task sits at its job's tries, then `vercel board tasks reopen`. A failed task stays failed, and everything waiting on it keeps waiting, until someone reopens it. Reopening a task that carries the current period's `budget=` label also lifts that lane's budget rest |
+| `a` on a task row, or on a piece with a task that waits on you | reply on the task's thread, and change nothing else | `vercel board reply <task> -`, with your text on stdin, so it can run to many lines |
+| `X` on a task row, or on a piece with a task that waits on you | cancel a task that hasn't finished, with a one-line reason | `vercel board tasks cancel <task> <reason>`. Any claim on the task ends. fsup stops no run, so a sandbox already working on it goes on to its end or its time limit |
 | `ctrl+x` | hard stop | runs the factory's own `apps/factory/scripts/hard_stop.sh`, from the path in `[actions] hard_stop`, and streams its lines into the dialog |
 
 Each one opens a dialog that shows the value before and after and every command in full, and Enter does nothing until you type the word: `pause`, `resume`, `unblock`, `reopen`, `reply`, `cancel` or `hard stop`. The reply box takes many lines: Enter starts a new one and Tab moves to the word. Right before writing, fsup reads the target again and stops without writing if it changed since the dialog opened. A plain reply is the one exception, since it changes no state and has nothing to read again. A write runs once and is never retried; a failure shows the command's own error. Every action lands in the `actions` pane and in `~/.local/state/factory-supervisor/actions.log` (or under `$XDG_STATE_HOME`).

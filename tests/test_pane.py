@@ -184,3 +184,36 @@ async def test_copy_id_takes_the_rows_key(copied):
         assert app.pane.copy_id() == "copied task t0 (test)" and copied == ["t0"]
         app.pane.cursor = 1
         assert app.pane.copy_id() == "no id on this row" and copied == ["t0"]
+
+
+def grid():
+    from rich.style import Style
+
+    rows = [
+        Row(key=("piece", "b"), picks=[("landed", "a", ("piece", "a")), ("blocked", "b", ("piece", "b"))]),
+        Row(key=("piece", "attentive"), picks=[("landed", "attentive", ("piece", "attentive"))]),
+    ]
+    lines = [Text("LANDED     NEEDS YOU"), Text("a          b"), Text("attentive")]
+    lines[1].stylize(Style.from_meta({"pick": "landed"}), 0, 1)
+    lines[1].stylize(Style.from_meta({"pick": "blocked"}), 11, 12)
+    lines[2].stylize(Style.from_meta({"pick": "landed"}), 0, 9)
+    return Text("\n").join(lines), rows
+
+
+async def test_a_row_of_cells_has_a_cell_cursor():
+    app = Host()
+    async with app.run_test(size=(80, 20)) as pilot:
+        app.pane.set_content(*grid())
+        assert app.pane.current_key() == ("piece", "b")
+        assert app.pane.side(1) and app.pane.current_key() == ("piece", "b")
+        assert app.pane.side(-1) and app.pane.current_key() == ("piece", "a")
+        lit = [s for s in app.pane.body.render().spans if "on rgb(137,180,250)" in str(s.style)]
+        assert [(s.start, s.end) for s in lit] == [(21, 22)]
+        app.pane.move(1)
+        assert app.pane.current_key() == ("piece", "attentive")
+        app.pane.move(-1)
+        assert app.pane.current_key() == ("piece", "a")
+        await pilot.click(app.pane, offset=(13, 2))
+        assert app.pane.current_key() == ("piece", "b")
+        app.pane.set_content(*content())
+        assert not app.pane.side(1) and app.pane.current_key() == ("task", "t0")

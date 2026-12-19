@@ -21,6 +21,8 @@ ACTIONS = {
     "layout_save": ("ctrl+s", "Panes", "save windows to windows.toml"),
     "cursor_down": ("j down", "Move", "row down"),
     "cursor_up": ("k up", "Move", "row up"),
+    "cursor_left": ("h left", "Move", "cell to the left, where a row holds several"),
+    "cursor_right": ("l right", "Move", "cell to the right, where a row holds several"),
     "top": ("g", "Move", "first row"),
     "bottom": ("G", "Move", "last row"),
     "page_down": ("ctrl+d pagedown", "Move", "half page down"),

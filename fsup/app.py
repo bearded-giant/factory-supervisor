@@ -19,8 +19,9 @@ from fsup.layout import close, pane_ids, parse_layout, resize, shares, split, to
 from fsup.model import Context
 from fsup.pane import Pane
 from fsup.runner import Feed, Runner
-from fsup.selection import created, gather, piece_of, resolve
+from fsup.selection import created, gather, piece_of, resolve, waiting
 from fsup.sources.base import fill_opts, template_values
+from fsup.sources.board import held
 from fsup.status import counts, strip
 from fsup.theme import CSS, P
 
@@ -492,11 +493,15 @@ class FsupApp(App):
             (k("help"), "keys"),
             (k("quit"), "quit"),
         ]
+        said = self.said or self.what_now()
+        # what was just said, or what the selection waits for, outranks the key legend
+        while len(pairs) > 2 and 1 + sum(len(key) + len(what) + 4 for key, what in pairs) + len(said) + 2 > width:
+            del pairs[-3]
         t = Text(" ")
         for key, what in pairs:
             t.append(key, style=f"bold {P['yellow']}")
             t.append(f" {what}   ", style=P["sub"])
-        said = self.said[: max(0, width - t.cell_len - 2)]
+        said = said[: max(0, width - t.cell_len - 2)]
         t.pad_right(max(1, width - t.cell_len - len(said) - 1))
         t.append(said, style=f"bold {P['green']}")
         return t
@@ -599,18 +604,34 @@ class FsupApp(App):
 
     async def on_pane_picked(self, event: Pane.Picked) -> None:
         self.focus_of[self.win] = event.pane.pid
-        await self.select(event.row)
+        await self.select(event.pane.current_key())
 
-    async def select(self, row) -> None:
-        if not row or not row.key:
+    async def select(self, key) -> None:
+        if not key:
             self.say("nothing to select on this row")
             return
-        kind, value = row.key
-        self.ctx = resolve(kind, value, *gather(self.runner.cache, self.config))
+        kind, value = key
+        self.gathered = gather(self.runner.cache, self.config)
+        self.ctx = resolve(kind, value, *self.gathered)
         self.picked = (kind, value)
-        c = self.ctx
-        self.say(f"selected {kind} {value}: piece {c.piece or '-'}, run {c.sandbox or '-'}, pull {'#' + c.pr if c.pr else '-'}")
+        self.say(self.what_now() or f"selected {kind} {value}")
         await self.context_changed()
+
+    def what_now(self) -> str:
+        c, (tasks, _, prs) = self.ctx, self.gathered
+        t = next((t for t in tasks if t["id"] == c.task), None) if c.task else None
+        if not t or t["id"] not in held(tasks):
+            return ""
+
+        def k(action):
+            return (self.config.keys.get(action) or ["-"])[0]
+
+        lead = f"{c.piece or t['name']}: {t['name']}"
+        if t["state"] != "blocked":
+            return f"{lead} failed: {k('task_reopen')} reopen, {k('task_reply')} reply, {k('task_cancel')} cancel"
+        if t["step"] == "fix" and any(str(p.get("number")) == str(c.pr) and p.get("state") == "MERGED" for p in prs):
+            return f"{lead} is blocked, but #{c.pr} merged: {k('task_cancel')} cancels the leftover"
+        return f"{lead} is blocked: {k('task_unblock')} unblock, {k('task_reply')} reply, {k('task_cancel')} cancel"
 
     async def context_changed(self) -> None:
         self.paint_frame()
@@ -660,6 +681,8 @@ class FsupApp(App):
         elif action == "pane_zoom":
             self.zoomed = not self.zoomed
             self.show()
+        elif action in ("cursor_left", "cursor_right"):
+            pane.side(1 if action == "cursor_right" else -1)
         elif action in ("cursor_down", "cursor_up"):
             pane.move(1 if action == "cursor_down" else -1)
             self.cursor_moved()
@@ -670,7 +693,7 @@ class FsupApp(App):
             pane.page(1 if action == "page_down" else -1)
             self.cursor_moved()
         elif action == "select":
-            await self.select(pane.current_row())
+            await self.select(pane.current_key())
             return
         elif action == "pick_piece":
             self.pick_piece()
@@ -980,11 +1003,11 @@ class FsupApp(App):
         self.tick()
         return f"reloaded {cfg.config_path.name} and {len(self.windows)} windows"
 
-    def task_at(self, row, state: str) -> dict | None:
+    def task_at(self, key, state: str) -> dict | None:
         tasks = self.gathered[0]
-        if not row or not row.key:
+        if not key:
             return None
-        kind, value = row.key
+        kind, value = key
         if kind == "task":
             return next((t for t in tasks if t["id"] == value), None)
         if kind == "piece":
@@ -994,7 +1017,7 @@ class FsupApp(App):
 
     async def act(self, action: str) -> str:
         self.gathered = gather(self.runner.cache, self.config)
-        feed, row = self.feed(), self.pane().current_row()
+        feed, row, key = self.feed(), self.pane().current_row(), self.pane().current_key()
         if action == "switch_toggle":
             path = (row.raw or {}).get("path") if row and feed.source.name == "switches" and isinstance(row.raw, dict) else None
             if not path:
@@ -1002,19 +1025,20 @@ class FsupApp(App):
             preview = await actions.plan_switch(self.config, list(path))
         elif action == "factory_pause":
             preview = await actions.plan_switch(self.config, ["live"])
-        elif action == "task_unblock":
-            if feed.source.name not in ("tasks", "pieces", "stages"):
-                return "u works on a blocked row in tasks, pieces or stages"
-            preview = await actions.plan_unblock(self.config, self.task_at(row, "blocked"))
-        elif action == "task_reopen":
-            if feed.source.name not in ("tasks", "pieces", "stages"):
-                return "U works on a failed row in tasks, pieces or stages"
-            preview = await actions.plan_reopen(self.config, self.task_at(row, "failed"))
-        elif action in ("task_reply", "task_cancel"):
-            if not row or not row.key or row.key[0] != "task":
-                return f"{'a' if action == 'task_reply' else 'X'} works on a task row: tasks, needs you, feed or replies"
-            plan = actions.plan_reply if action == "task_reply" else actions.plan_cancel
-            preview = await plan(self.config, self.task_at(row, ""))
+        elif action in ("task_unblock", "task_reopen", "task_reply", "task_cancel"):
+            letter = (self.config.keys.get(action) or [action])[0]
+            if not key or key[0] not in ("task", "piece"):
+                return f"{letter} works on a task, or on a piece with a task that waits on you"
+            if action == "task_unblock":
+                preview = await actions.plan_unblock(self.config, self.task_at(key, "blocked"))
+            elif action == "task_reopen":
+                preview = await actions.plan_reopen(self.config, self.task_at(key, "failed"))
+            else:
+                task = self.task_at(key, "") if key[0] == "task" else waiting(key[1], self.gathered[0])
+                if key[0] == "piece" and not task:
+                    return f"no task in {key[1]} waits on you: {letter} works on a task row"
+                plan = actions.plan_reply if action == "task_reply" else actions.plan_cancel
+                preview = await plan(self.config, task)
         else:
             live = [b for b in self.gathered[1] if b.get("status") in ("running", "pending")]
             switches = {r.cells.get("path"): r.cells.get("on") for f in self.feeds.values() if f.source.name == "switches" for r in f.rows}

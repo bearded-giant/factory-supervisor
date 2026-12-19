@@ -13,6 +13,7 @@ class Row:
     raw: Any = None
     url: str | None = None
     command: str | None = None
+    picks: list | None = None
 
     def to_json(self) -> dict:
         return {"cells": self.cells, "key": list(self.key) if self.key else None, "flag": self.flag, "flag_key": self.flag_key, "url": self.url}

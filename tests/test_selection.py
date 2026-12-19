@@ -162,3 +162,11 @@ async def test_a_capped_task_read_says_so_in_the_pane_title(fake, tmp_path, monk
         pane = app.panes[("floor", "pieces")]
         assert await wait(app, pilot, lambda: app.feeds[("floor", "pieces")].capped and "first 2000 tasks" in str(pane.pane_title), rounds=200)
     await app.runner.close()
+
+
+def test_a_piece_that_needs_you_resolves_to_the_task_that_waits(data):
+    tasks, boxes, prs = data
+    oldest = next(t for t in tasks if t["name"] == "attentive-plan")
+    assert resolve("piece", "attentive", tasks, boxes, prs).task != oldest["id"]
+    oldest.update(state="blocked", blocked={"kind": "needs_input", "reason": "which host?"})
+    assert resolve("piece", "attentive", tasks, boxes, prs).task == oldest["id"]

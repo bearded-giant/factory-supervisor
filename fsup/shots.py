@@ -98,7 +98,7 @@ async def shoot_in(out: Path, written: list, piece: str) -> list:
         at = row_index(app, "floor", "pieces", "piece", piece)
         if at is not None:
             app.pane().cursor = at
-            await app.select(app.pane().current_row())
+            await app.select(app.pane().current_key())
             await settle(app, pilot)
         await snap("01-floor")
         for name, win, focus in (
@@ -113,7 +113,7 @@ async def shoot_in(out: Path, written: list, piece: str) -> list:
 
         await window("runs", "sandboxes")
         app.pane().to("top")
-        await app.select(app.pane().current_row())
+        await app.select(app.pane().current_key())
         app.focus_pane("runlog")
         await settle(app, pilot)
         app.zoomed = True

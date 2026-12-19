@@ -136,8 +136,11 @@ def test_stages_grid(cfg):
     rows = parse("stages", [WORK, PROOF, PRS], cfg)
     placed = [c["piece"] for r in rows for c in r.cells.values()]
     assert sorted(placed) == sorted(n for n, r in pieces(cfg).items() if r.cells["stage"] != "canceled")
-    for r in rows:
-        assert r.key == ("piece", next(iter(r.cells.values()))["piece"])
+    assert [r.key[1] for r in rows[:3]] == ["gorgias", "okendo", "a"]
+    assert rows[0].picks == [
+        (s, name, ("piece", name))
+        for s, name in (("running", "klaviyo"), ("fix", "attentive"), ("merge", "judge_me"), ("landed", "omnisend"), ("blocked", "gorgias"))
+    ]
     blocked = next(r for r in rows if "blocked" in r.cells)
     assert blocked.flag == "bad" and blocked.flag_key in ("gorgias", "okendo")
     assert {r.flag_key for r in rows if r.flag} <= {"gorgias", "okendo"}
@@ -651,3 +654,26 @@ def test_a_last_reply_that_repeats_the_block_reason_is_left_out():
     assert last_said(t) == ""
     t["last"]["text"] = "\n@[vercel:user:U1] here is the key\nmore"
     assert last_said(t) == "↳ a-1: @user here is the key"
+
+
+def test_stages_marks_where_each_cell_sits_so_a_pane_can_light_one(cfg):
+    rows = parse("stages", [WORK, PROOF, PRS], cfg)
+    text = SOURCES["stages"].render(rows, {}, Context(), 200)
+    first = text.split("\n")[1]
+    cells = {s.style.meta["pick"]: first.plain[s.start : s.end] for s in first.spans if getattr(s.style, "meta", None) and "pick" in s.style.meta}
+    assert cells == {"running": "klaviyo", "fix": "attentive", "merge": "judge_me", "landed": "omnisend", "blocked": "gorgias"}
+
+
+def test_a_blocked_fix_task_says_when_its_pull_request_merged(cfg):
+    work = json.loads(WORK)
+    fix = next(t["message"] for t in work["tasks"] if t["message"]["id"] == "msg_syn-storefront-pr-346-fix-1_1")
+    fix["task"].update(state="blocked", blocked={"kind": "needs_input", "reason": "ok to queue it?"})
+    fix["labels"]["board.task"] = "blocked"
+    held = pieces(cfg, [json.dumps(work), PROOF, prs_with(346, state="MERGED")])["attentive"]
+    assert held.cells["stage"] == "blocked" and held.cells["note"] == "needs_input, try 0 of 2, pull merged"
+    assert pieces(cfg, [json.dumps(work), PROOF, PRS])["attentive"].cells["note"] == "needs_input, try 0 of 2"
+
+
+def test_feed_notes_shorten_a_mention(cfg):
+    event = {"type": "message.posted", "createdAt": "2026-12-19T00:00:00.000Z", "payload": {"id": "msg_9", "text": "@[vercel:user:U1] plan done"}}
+    assert parse("feed", [json.dumps(event)], cfg)[0].cells["note"] == "@user plan done"

@@ -1,7 +1,7 @@
 import json
 
 from fsup.model import Context
-from fsup.sources.board import load_tasks
+from fsup.sources.board import held, load_tasks
 from fsup.sources.sandboxes import parse_tags, table
 
 LIVE = ("running", "pending")
@@ -36,6 +36,12 @@ def piece_of(t: dict | None, tasks: list) -> str | None:
     return next((o["piece"] for o in tasks if o.get("piece") and o.get("branch") and o["branch"] == t.get("branch")), None)
 
 
+def waiting(piece: str, tasks: list) -> dict | None:
+    ids = held(tasks)
+    mine = sorted((t for t in tasks if t["id"] in ids and piece_of(t, tasks) == piece), key=created, reverse=True)
+    return next((t for t in mine if t["state"] == "blocked"), mine[0] if mine else None)
+
+
 def resolve(kind: str, value: str, tasks: list, boxes: list, prs: list) -> Context:
     by_id = {t["id"]: t for t in tasks}
     ctx = Context()
@@ -51,7 +57,7 @@ def resolve(kind: str, value: str, tasks: list, boxes: list, prs: list) -> Conte
         ctx.piece = piece_of(by_id.get(ctx.task), tasks)
     if ctx.piece and not ctx.task and kind == "piece":
         mine = sorted((t for t in tasks if piece_of(t, tasks) == ctx.piece), key=created)
-        pick = next((t for t in mine if t.get("state") == "claimed"), mine[-1] if mine else None)
+        pick = waiting(ctx.piece, tasks) or next((t for t in mine if t.get("state") == "claimed"), mine[-1] if mine else None)
         ctx.task = pick["id"] if pick else None
     if not ctx.branch:
         mine = by_id.get(ctx.task) or {}

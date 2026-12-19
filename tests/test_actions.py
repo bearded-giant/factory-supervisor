@@ -435,7 +435,7 @@ async def test_a_replies_from_a_task_row_and_needs_text(cfg_on, fake):
         assert await settle(pilot, app, lambda: needs.rows and app.gathered[0])
         app.focus_pane("pieces")
         await pilot.press("a")
-        assert not isinstance(app.screen, Confirm) and app.said.startswith("a works on a task row")
+        assert not isinstance(app.screen, Confirm) and "waits on you: a works on a task row" in app.said
         app.focus_pane("needs-you")
         await pilot.press("a")
         assert await settle(pilot, app, lambda: isinstance(app.screen, Confirm))
@@ -464,4 +464,28 @@ async def test_shift_x_cancels_the_cursor_task_with_a_reason(cfg_on, fake):
         await pilot.press(*"superseded", "tab", *"cancel", "enter")
         assert await settle(pilot, app, lambda: app.screen.state == "done")
         assert [a[:6] for a in fake.argvs() if a[3:4] == ["cancel"]] == [["vercel", "board", "tasks", "cancel", "msg_syn-okendo-plan_1", "superseded"]]
+    await app.runner.close()
+
+
+async def test_enter_on_a_stages_row_takes_the_flagged_cell_and_says_what_to_press(cfg_on, fake):
+    app = FsupApp(cfg_on, window="floor")
+    async with app.run_test(size=(184, 50)) as pilot:
+        stages = app.panes[("floor", "stages")]
+        assert await settle(pilot, app, lambda: stages.rows and app.gathered[0])
+        assert app.focus_of["floor"] == "stages"
+        await pilot.press("enter")
+        assert await settle(pilot, app, lambda: app.ctx.piece == "gorgias")
+        assert app.ctx.task == "msg_syn-gorgias-plan_1"
+        bar = app.query_one("#keys").render().plain
+        assert "gorgias: gorgias-plan is blocked: u unblock, a reply, X cancel" in bar and "? keys" in bar and "q quit" in bar
+        await pilot.press("h", "enter")
+        assert await settle(pilot, app, lambda: app.ctx.piece == "omnisend")
+        assert "is blocked" not in app.said
+        await pilot.press("l", "X")
+        assert await settle(pilot, app, lambda: isinstance(app.screen, Confirm))
+        assert (app.screen.preview.action, app.screen.preview.target) == ("cancel", "gorgias-plan")
+        await pilot.press("escape")
+        await pilot.press("h", "X")
+        await pilot.pause(0.2)
+        assert not isinstance(app.screen, Confirm) and "no task in omnisend waits on you" in app.said
     await app.runner.close()

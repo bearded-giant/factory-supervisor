@@ -35,6 +35,7 @@ class Pane(VerticalScroll, can_focus=False):
         self.header = 0
         self.shown: list = []
         self.cursor = 0
+        self.col: str | None = None
         self.term = ""
         self.find_open = False
         self.find_at = 0
@@ -123,6 +124,9 @@ class Pane(VerticalScroll, can_focus=False):
             wide = max([line.cell_len for line in lines] + [self.scrollable_content_region.width])
             lines[y].pad_right(max(0, wide - lines[y].cell_len))
             lines[y].stylize(f"on {P['s0']}")
+            start, end = self.cell_span(lines[y])
+            if end:
+                lines[y].stylize(f"bold {P['crust']} on {P['blue']}", start, end)
         self.body.update(Text("\n").join(lines))
         self.paint_bar()
         self.paint_title()
@@ -159,6 +163,33 @@ class Pane(VerticalScroll, can_focus=False):
         if not self.shown or not self.rows:
             return None
         return self.rows[self.shown[self.cursor]]
+
+    def pick(self):
+        row = self.current_row()
+        if not row or not row.picks:
+            return None
+        return next((p for p in row.picks if p[0] == self.col), None) or next((p for p in row.picks if p[2] == row.key), row.picks[0])
+
+    def current_key(self):
+        row, cell = self.current_row(), self.pick()
+        return cell[2] if cell else row.key if row else None
+
+    def cell_span(self, line, x: int | None = None) -> tuple:
+        cell = self.pick()
+        for span in line.spans if cell else []:
+            name = (getattr(span.style, "meta", None) or {}).get("pick")
+            if name and (name == cell[0] if x is None else span.start <= x < span.end):
+                return (span.start, span.end) if x is None else (name, span.end)
+        return (0, 0) if x is None else (None, 0)
+
+    def side(self, step: int) -> bool:
+        row, cell = self.current_row(), self.pick()
+        if not cell:
+            return False
+        at = row.picks.index(cell)
+        self.col = row.picks[max(0, min(len(row.picks) - 1, at + step))][0]
+        self.paint()
+        return True
 
     def move(self, step: int) -> None:
         self.cursor = max(0, min(len(self.shown) - 1, self.cursor + step))
@@ -323,6 +354,8 @@ class Pane(VerticalScroll, can_focus=False):
         y = event.screen_y - self.content_region.y + int(self.scroll_y) - self.header
         if 0 <= y < len(self.shown):
             self.cursor = y
+            x = event.screen_x - self.content_region.x + int(self.scroll_x)
+            self.col = self.cell_span(self.lines()[self.header + y], x)[0] or self.col
             self.paint()
             if event.chain >= 2:
                 self.post_message(self.Picked(self, self.current_row()))

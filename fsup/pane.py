@@ -293,7 +293,8 @@ class Pane(VerticalScroll, can_focus=False):
         return "\n".join(shlex.join(a) for a in self.argvs)
 
     def copy_command(self) -> str:
-        text = self.command()
+        row = self.current_row()
+        text = (row.command if row else None) or self.command()
         if not text:
             return "no command behind this pane"
         return f"copied the command ({clipboard.copy(text, self.app)})"

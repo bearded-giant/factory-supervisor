@@ -160,3 +160,16 @@ async def test_empty_pane_shows_note():
         app.pane.set_content(Text(""), [], note="pick a piece")
         assert app.pane.current_row() is None and app.pane.copy() == "nothing to copy"
         assert "pick a piece" in app.pane.body.render().plain
+
+
+async def test_copy_command_takes_the_rows_own_command_first(copied):
+    app = Host()
+    async with app.run_test(size=(80, 20)):
+        text, rows = content()
+        rows[0].command = "vercel board tail storefront/work --label piece=a"
+        app.pane.set_content(text, rows, argvs=[["pnpm", "factory:status"]])
+        app.pane.copy_command()
+        assert copied[0] == "vercel board tail storefront/work --label piece=a"
+        app.pane.cursor = 1
+        app.pane.copy_command()
+        assert copied[1] == "pnpm factory:status"

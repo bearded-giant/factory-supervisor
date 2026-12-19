@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-SKIP = re.compile(r"^(factory_|.*_help\.txt$|vercel_help\.txt$)")
+SKIP = re.compile(r"^(factory_.*\.(md|ts|sh)$|.*_help\.txt$)")
 SUBS = [
     (re.compile(r"vercel:user:[A-Za-z0-9]+"), "vercel:user:USER"),
     (re.compile(r"vercel:project:prj_[A-Za-z0-9]+"), "vercel:project:prj_X"),

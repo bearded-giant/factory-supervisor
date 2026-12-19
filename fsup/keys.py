@@ -34,7 +34,7 @@ ACTIONS = {
     "filter": ("f", "Find", "show matching rows only"),
     "copy": ("y ctrl+c", "Copy", "copy mouse selection, else the row"),
     "copy_pane": ("Y", "Copy", "copy everything in the pane"),
-    "copy_command": ("C", "Copy", "copy the command behind the pane"),
+    "copy_command": ("C", "Copy", "copy the row's command, else the pane's"),
     "raw": ("v", "Copy", "show the row's raw JSON"),
     "open": ("o", "Copy", "open the row in the browser"),
     "refresh": ("r", "Data", "refresh pane"),

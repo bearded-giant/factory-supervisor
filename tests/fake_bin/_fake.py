@@ -181,6 +181,13 @@ def curl(argv: list) -> str:
     return ""
 
 
+def pnpm(argv: list) -> str:
+    if "factory:status" in argv:
+        return recorded("factory_status.json")
+    die(f"no recording for pnpm {' '.join(argv)}")
+    return ""
+
+
 def main(prog: str) -> None:
     argv = sys.argv[1:]
     log(prog, argv)
@@ -189,4 +196,4 @@ def main(prog: str) -> None:
     fail = os.environ.get("FSUP_FAKE_FAIL")
     if fail and fail in " ".join(argv):
         die(f"failing on purpose: {fail}", 1)
-    sys.stdout.write({"vercel": vercel, "gh": gh, "curl": curl}[prog](argv))
+    sys.stdout.write({"vercel": vercel, "gh": gh, "curl": curl, "pnpm": pnpm}[prog](argv))

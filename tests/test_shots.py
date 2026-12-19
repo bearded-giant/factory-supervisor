@@ -17,6 +17,7 @@ NAMES = [
     "11-confirm-unblock",
     "12-confirm-hard-stop",
     "13-confirm-reopen",
+    "14-plan",
 ]
 
 
@@ -34,6 +35,7 @@ async def test_shots_render_every_window(tmp_path, monkeypatch):
     assert "gorgias-plan" in text["11-confirm-unblock"] and "runs=0" in text["11-confirm-unblock"]
     assert "factory/apps/factory/scripts/hard_stop.sh" in text["12-confirm-hard-stop"]
     assert "okendo-plan" in text["13-confirm-reopen"] and "reopen" in text["13-confirm-reopen"]
+    assert "running" in text["14-plan"] and "parked" in text["14-plan"] and "postscript" in text["14-plan"]
     assert not (tmp_path / "state").exists() or not list((tmp_path / "state").rglob("actions.log"))
 
 

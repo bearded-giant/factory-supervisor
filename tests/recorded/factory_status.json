@@ -1,0 +1,262 @@
+{
+  "verdict": {
+    "state": "running",
+    "reason": "8 pieces in flight"
+  },
+  "rows": [
+    {
+      "key": "paypal",
+      "label": "PayPal",
+      "state": "building",
+      "plan": "adapters-v2",
+      "detail": "run 1",
+      "piece": "paypal",
+      "branch": "factory/build/adapters-v2/paypal-paypal-source",
+      "next": "vercel board tail storefront/work --last 30 --label piece=paypal --name factory --scope acme"
+    },
+    {
+      "key": "loyaltylion",
+      "label": "LoyaltyLion",
+      "state": "in review",
+      "plan": "adapters-v2",
+      "pr": 372,
+      "piece": "loyaltylion",
+      "branch": "factory/build/adapters-v2/loyaltylion-loyaltylion-source",
+      "next": "gh pr checks 372 -R acme/storefront"
+    },
+    {
+      "key": "refersion",
+      "label": "Refersion",
+      "state": "in review",
+      "plan": "adapters-v2",
+      "pr": 371,
+      "piece": "refersion",
+      "branch": "factory/build/adapters-v2/refersion-refersion-source",
+      "next": "gh pr checks 371 -R acme/storefront"
+    },
+    {
+      "key": "reamaze",
+      "label": "Re:amaze",
+      "state": "in review",
+      "plan": "adapters-v2",
+      "pr": 369,
+      "piece": "reamaze",
+      "branch": "factory/build/adapters-v2/reamaze-re-amaze-source",
+      "next": "gh pr checks 369 -R acme/storefront"
+    },
+    {
+      "key": "shipstation",
+      "label": "ShipStation",
+      "state": "in review",
+      "plan": "adapters-v2",
+      "pr": 375,
+      "piece": "shipstation",
+      "branch": "factory/build/adapters-v2/shipstation-shipstation-source",
+      "next": "gh pr checks 375 -R acme/storefront"
+    },
+    {
+      "key": "smile_io",
+      "label": "Smile.io",
+      "state": "in review",
+      "plan": "adapters-v2",
+      "pr": 373,
+      "piece": "smile_io",
+      "branch": "factory/build/adapters-v2/smile_io-smile-io-source",
+      "next": "gh pr checks 373 -R acme/storefront"
+    },
+    {
+      "key": "okendo",
+      "label": "Okendo",
+      "state": "in review",
+      "plan": "adapters-v2",
+      "pr": 374,
+      "piece": "okendo",
+      "branch": "factory/build/adapters-v2/okendo-okendo-source",
+      "next": "gh pr checks 374 -R acme/storefront"
+    },
+    {
+      "key": "stripe",
+      "label": "Stripe",
+      "state": "in review",
+      "plan": "adapters-v2",
+      "pr": 376,
+      "piece": "stripe",
+      "branch": "factory/build/adapters-v2/stripe-stripe-source",
+      "next": "gh pr checks 376 -R acme/storefront"
+    },
+    {
+      "key": "meta_ads",
+      "label": "Meta Ads",
+      "state": "queued",
+      "detail": "oauth_app, waits on the OAuth kit",
+      "piece": "meta_ads"
+    },
+    {
+      "key": "google_ads",
+      "label": "Google Ads",
+      "state": "queued",
+      "detail": "oauth_app, waits on the OAuth kit",
+      "piece": "google_ads"
+    },
+    {
+      "key": "ga4",
+      "label": "Google Analytics 4",
+      "state": "queued",
+      "detail": "oauth_app, waits on the OAuth kit",
+      "piece": "ga4"
+    },
+    {
+      "key": "tiktok_ads",
+      "label": "TikTok Ads",
+      "state": "queued",
+      "detail": "oauth_app, waits on the OAuth kit",
+      "piece": "tiktok_ads"
+    },
+    {
+      "key": "skio",
+      "label": "Skio",
+      "state": "on demand",
+      "detail": "internal, built by hand",
+      "piece": "skio"
+    },
+    {
+      "key": "amazon_ads",
+      "label": "Amazon Ads",
+      "state": "on demand",
+      "detail": "oauth_app, waits on the OAuth kit",
+      "piece": "amazon_ads"
+    },
+    {
+      "key": "microsoft_ads",
+      "label": "Microsoft Ads",
+      "state": "on demand",
+      "detail": "oauth_app, waits on the OAuth kit",
+      "piece": "microsoft_ads"
+    },
+    {
+      "key": "applovin",
+      "label": "AppLovin",
+      "state": "on demand",
+      "detail": "key_form, waits on the OAuth kit",
+      "piece": "applovin"
+    },
+    {
+      "key": "snapchat_ads",
+      "label": "Snapchat Ads",
+      "state": "on demand",
+      "detail": "oauth_app, waits on the OAuth kit",
+      "piece": "snapchat_ads"
+    },
+    {
+      "key": "pinterest_ads",
+      "label": "Pinterest Ads",
+      "state": "on demand",
+      "detail": "oauth_app, waits on the OAuth kit",
+      "piece": "pinterest_ads"
+    },
+    {
+      "key": "search_console",
+      "label": "Google Search Console",
+      "state": "on demand",
+      "detail": "oauth_app, waits on the OAuth kit",
+      "piece": "search_console"
+    },
+    {
+      "key": "attentive",
+      "label": "Attentive",
+      "state": "parked",
+      "plan": "adapters-v2",
+      "detail": "OAuth only, waits on the OAuth kit",
+      "piece": "attentive",
+      "branch": "factory/build/adapters-v2/attentive-attentive-source",
+      "next": "vercel board tasks storefront/work --state all --label parked=attentive --name factory --scope acme"
+    },
+    {
+      "key": "postscript",
+      "label": "Postscript",
+      "state": "parked",
+      "plan": "adapters-v2",
+      "detail": "no reporting API a key can read",
+      "piece": "postscript",
+      "branch": "factory/build/adapters-v2/postscript-postscript-source",
+      "next": "vercel board tasks storefront/work --state all --label parked=postscript --name factory --scope acme"
+    },
+    {
+      "key": "zendesk",
+      "label": "Zendesk",
+      "state": "parked",
+      "plan": "adapters-v2",
+      "detail": "OAuth only, waits on the OAuth kit",
+      "piece": "zendesk",
+      "branch": "factory/build/adapters-v2/zendesk-zendesk-source",
+      "next": "vercel board tasks storefront/work --state all --label parked=zendesk --name factory --scope acme"
+    },
+    {
+      "key": "yotpo",
+      "label": "Yotpo",
+      "state": "built",
+      "plan": "adapters-v2",
+      "detail": "proof waits for a person",
+      "piece": "yotpo",
+      "branch": "factory/build/adapters-v2/yotpo-yotpo-source"
+    },
+    {
+      "key": "mailchimp",
+      "label": "Mailchimp",
+      "state": "built",
+      "detail": "proof waits for a person",
+      "piece": "mailchimp"
+    },
+    {
+      "key": "omnisend",
+      "label": "Omnisend",
+      "state": "built",
+      "detail": "proof waits for a person",
+      "piece": "omnisend"
+    },
+    {
+      "key": "judge_me",
+      "label": "Judge.me",
+      "state": "built",
+      "plan": "adapters-v1",
+      "detail": "proof waits for a person",
+      "piece": "judge_me",
+      "branch": "factory/build/adapters-v1/judge_me-judge-me-source"
+    },
+    {
+      "key": "acme",
+      "label": "acme",
+      "state": "published",
+      "piece": "acme"
+    },
+    {
+      "key": "klaviyo",
+      "label": "Klaviyo",
+      "state": "published",
+      "piece": "klaviyo"
+    },
+    {
+      "key": "gorgias",
+      "label": "Gorgias",
+      "state": "published",
+      "piece": "gorgias"
+    }
+  ],
+  "counts": {
+    "building": 1,
+    "in review": 7,
+    "queued": 4,
+    "on demand": 7,
+    "parked": 3,
+    "built": 4,
+    "published": 3
+  },
+  "in_flight": 8,
+  "idle": false,
+  "loadable": [],
+  "next": "8 in flight; nothing to do but watch",
+  "switches": {
+    "live": true,
+    "adapter": true
+  }
+}

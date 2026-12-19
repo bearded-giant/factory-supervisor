@@ -12,6 +12,8 @@ def home(tmp_path, monkeypatch, fake):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     init()
+    path = config_dir() / "config.toml"
+    path.write_text(path.read_text().replace('# checkout = "~/src/storefront"', f'checkout = "{tmp_path}"'))
     return fake
 
 
@@ -89,7 +91,7 @@ def test_keys_conflict_exits_1(home, capsys):
 def test_doctor_all_ok(home, capsys):
     assert cli.main(["doctor"]) == 0
     out = capsys.readouterr().out
-    for name in ("keys", "config", "vercel", "gh", "board", "channels", "actions"):
+    for name in ("keys", "config", "vercel", "gh", "board", "channels", "status", "actions"):
         assert f"ok    {name}" in out, out
     assert "logged in as USER" in out
 
@@ -152,3 +154,13 @@ def test_help_ends_with_license_and_credit():
         cli.parser().format_help().rstrip().splitlines()[-1]
         == "MIT license, copyright (c) 2026 Bearded Giant. https://github.com/bearded-giant/factory-supervisor"
     )
+
+
+def test_doctor_checks_the_status_checkout_when_a_window_shows_status(home, capsys, tmp_path):
+    path = config_dir() / "config.toml"
+    path.write_text(path.read_text().replace(f'checkout = "{tmp_path}"', 'checkout = "/no/such/dir"'))
+    assert cli.main(["doctor"]) == 1
+    assert "FAIL  status    [source.status] checkout /no/such/dir is not a directory" in capsys.readouterr().out
+    windows = config_dir() / "windows.toml"
+    windows.write_text(windows.read_text().split('[[window]]\nname = "plan"')[0])
+    assert cli.main(["doctor"]) == 0

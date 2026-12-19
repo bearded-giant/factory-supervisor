@@ -34,7 +34,7 @@ def sample_config() -> Config:
     return Config(
         factory=dict(FACTORY),
         limits=starter["limits"],
-        source=starter["source"],
+        source={**starter["source"], "status": {"checkout": "~/src/storefront"}},
         actions={"enabled": True, "hard_stop": STOP_SHOWN},
         keys=resolve_keys({}),
         windows=check_windows(tomllib.loads(WINDOWS_TOML)["window"], "default windows"),
@@ -169,5 +169,7 @@ async def shoot_in(out: Path, written: list, piece: str) -> list:
             [*"The daily limit is raised.", "tab", *"reopen"],
             lambda r: r.cells.get("name") == "okendo-plan",
         )
+        await window("plan", "status")
+        await snap("14-plan")
     await app.runner.close()
     return written

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from fsup import config
 from fsup.keys import resolve_keys
+from fsup.layout import pane_ids, parse_layout
 from fsup.model import CONTEXT_NAMES, Context
 from fsup.runner import Feed, Runner
 from fsup.sources.base import fill_opts
@@ -121,6 +122,12 @@ async def doctor() -> int:
                 )
             except (ValueError, AttributeError) as e:
                 checks.append((False, "channels", f"cannot read the channel list: {e}"))
+        if any(config.pane_opts(w, pid)["source"] == "status" for w in cfg.windows for pid in pane_ids(parse_layout(w["layout"]))):
+            checkout = os.path.expanduser(str(cfg.source.get("status", {}).get("checkout") or ""))
+            good = bool(checkout) and Path(checkout).is_dir()
+            checks.append(
+                (good, "status", f"{checkout} holds the plan checkout" if good else f"[source.status] checkout {checkout or '(unset)'} is not a directory")
+            )
         if cfg.actions_on:
             stop = cfg.actions.get("hard_stop") or ""
             usable = bool(stop) and Path(stop).is_file() and os.access(stop, os.X_OK)

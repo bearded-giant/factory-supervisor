@@ -13,7 +13,7 @@ You need Python 3.11 or newer, [uv](https://docs.astral.sh/uv/), and the `vercel
 1. From the checkout, run `uv tool install -e .` (or `pipx install -e .`). `fsup` lands on your PATH and follows the checkout, so a `git pull` is an upgrade.
 2. Run `fsup init`. It writes a starter `config.toml` and `windows.toml` to `~/.config/factory-supervisor/` (or `$XDG_CONFIG_HOME/factory-supervisor/`) and never overwrites a file that's already there.
 3. Check `[factory]` in `config.toml` matches the factory you watch.
-4. Run `fsup doctor`. It checks the keys, the config, both logins, that the board answers and has every channel you listed, and, with actions on, that the stop script is executable and `node` is on your PATH. Each check is one line, and any failure exits 1.
+4. Run `fsup doctor`. It checks the keys, the config, both logins, that the board answers and has every channel you listed, that `[source.status] checkout` is a directory when a window shows the `status` source, and, with actions on, that the stop script is executable and `node` is on your PATH. Each check is one line, and any failure exits 1.
 5. Run `fsup`.
 
 Every `vercel` child runs with `VERCEL_TOKEN` taken out of its environment, because a stale token in your shell beats the CLI login.
@@ -34,7 +34,7 @@ The parts of `config.toml`:
 | `[factory]` | `scope`, `board`, `channels` (a list; one read a channel, rows merged), `project`, `tag`, `repo`, `branch_prefix`, `edge_config`, `healthz`. All nine are required |
 | `[limits.job.<job>]` | `dollars`, `turns`, `minutes`, `runs_a_day`, `tries`. A copy of the factory's own limits, kept by hand; the `limits` pane and the try-limit flag read it |
 | `[limits.lane.<lane>]` | `live_runs`, `open_pulls`, and `branches`, the branch prefix that puts a pull request in that lane (longest prefix wins) |
-| `[source.<name>]` | defaults for one source, such as `every = 5` for `runlog`, or `keys = [...]` for the gateway API keys whose budgets `budgets` shows |
+| `[source.<name>]` | defaults for one source, such as `every = 5` for `runlog`, `keys = [...]` for the gateway API keys whose budgets `budgets` shows, or `checkout` (and an optional `channel`) for `status` |
 | `[actions]` | `enabled` and `hard_stop`, covered under Actions below |
 | `[keys]` | rebinds, covered under Keys below |
 
@@ -63,6 +63,8 @@ every = 30
 ```
 
 Keep `vercel sandbox read`, `exec`, `connect`, `copy` and `write` out of a `cmd` pane when the sandbox may be stopped. Each of those starts a new billed session on a stopped sandbox, and a pane runs it again on every refresh. The `runlog` source checks the sandbox list first and reads a sandbox only while it is running; a `cmd` pane has no such check.
+
+The `plan` window holds the `status` source. Every 5 minutes it runs `pnpm factory:status --json` in the checkout named by `[source.status] checkout`, a checkout of the repo the factory builds, with your `[factory]` board, scope and repo. The first row is the factory's verdict, and `held` and `stuck` flag. Then comes one row a piece with its state, plan, pull request and detail: `blocked` and `failed` flag, and `parked` doesn't, since the tick set that piece aside on purpose. The last row is the next step for the whole factory. Enter on a piece selects it everywhere, and `C` copies that piece's next command.
 
 ## Keys
 

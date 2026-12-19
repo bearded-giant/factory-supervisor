@@ -28,6 +28,7 @@ SOURCE_NAMES = (
     "rollup",
     "actions",
     "cmd",
+    "status",
 )
 FACTORY_KEYS = ("scope", "board", "channels", "project", "tag", "repo", "branch_prefix", "edge_config", "healthz")
 PANE_OPTIONS = {"source", "title", "every", "state", "label", "run", "wrap", "follow"}
@@ -69,6 +70,10 @@ layout = "(ticks:70 / actions):58 | (switches:26 / app:14 / limits)"
 [[window]]
 name = "spend"
 layout = "budgets:26 / (requests:62 | rollup)"
+
+[[window]]
+name = "plan"
+layout = "status"
 """
 
 CONFIG_TOML = """\
@@ -200,6 +205,10 @@ branches = "factory/proof/"
 [source.budgets]
 # gateway api keys whose budgets the budgets pane shows, beside the project and the team
 keys = ["factory-storefront-build"]
+
+[source.status]
+# a checkout of the repo whose `pnpm factory:status` reports the plan; the plan window runs it there every 5 minutes
+# checkout = "~/src/storefront"
 
 [actions]
 # true lets t, P, u, U and ctrl+x write to the factory, each behind a typed word

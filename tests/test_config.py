@@ -30,7 +30,7 @@ def test_xdg_honored(home):
 def test_starter_loads_with_default_windows():
     write()
     cfg = load()
-    assert [w["name"] for w in cfg.windows] == ["floor", "piece", "runs", "review", "tick", "spend"]
+    assert [w["name"] for w in cfg.windows] == ["floor", "piece", "runs", "review", "tick", "spend", "plan"]
     assert cfg.factory["channels"] == ["storefront/work", "factory/proof"]
     assert cfg.limits["job"]["adapter-build"]["minutes"] == 90 and cfg.limits["lane"]["adapter"]["live_runs"] == 4
     assert cfg.actions_on is False
@@ -109,8 +109,9 @@ def test_windows_toml_round_trips():
         },
     ]
     back = tomllib.loads(windows_toml(windows))["window"]
-    assert back[:6] == tomllib.loads(WINDOWS_TOML)["window"]
-    assert back[6]["pane"] == {"x": windows[6]["pane"]["x"]}
+    n = len(tomllib.loads(WINDOWS_TOML)["window"])
+    assert back[:n] == tomllib.loads(WINDOWS_TOML)["window"]
+    assert back[n]["pane"] == {"x": windows[n]["pane"]["x"]}
     check_windows(back, "round trip")
     path = save_windows(back, config_dir() / "windows.toml")
     write()
@@ -130,3 +131,12 @@ def test_starter_limits_copy_the_factory_jobs():
     keys = ("dollars", "turns", "minutes", "runs_a_day", "tries")
     assert tuple(jobs["proof"][k] for k in keys) == (20, 300, 50, 12, 2)
     assert all(tuple(jobs[j][k] for k in keys) == (5, 120, 25, 2, 2) for j in MAINT_JOBS)
+
+
+def test_default_windows_end_with_the_plan_window_on_the_status_source():
+    import tomllib
+
+    windows = tomllib.loads(WINDOWS_TOML)["window"]
+    assert [w["name"] for w in windows] == ["floor", "piece", "runs", "review", "tick", "spend", "plan"]
+    assert windows[-1]["layout"] == "status"
+    assert tomllib.loads(CONFIG_TOML)["source"]["status"] == {}

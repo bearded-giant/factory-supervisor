@@ -80,7 +80,7 @@ A count beside a window's name is red when something in it needs you and yellow 
 
 1. The red count beside `floor` and the `NEEDS YOU` column in `stages` say something waits on a person. A `stages` row holds one piece a column, so it has a cell cursor: it starts on the row's flagged piece, and `h` and `l` move it.
 2. Press Enter. The piece is selected and its window opens (the window named `piece`, when you have one). For a piece that waits on you the selected task is its blocked or failed one, and every pane's cursor moves to it. `replies` shows why: what holds the task, then each reply, newest first. The bottom line names the keys that act on it. Enter on a task row selects it and stays where you are.
-3. Act from where you are. `u` answers and unblocks, `U` reopens a failed task, `a` replies and changes nothing else, `X` cancels a task that no longer matters, such as a fix task whose pull request merged anyway. Each works on a task row and on a piece that holds a task waiting on you.
+3. Act from where you are. `u` answers and unblocks, `U` reopens a failed task, `a` replies and changes nothing else, `X` cancels a leftover, such as a fix task whose pull request merged anyway. Each works on a task row and on a piece that holds a task waiting on you.
 4. `1` goes back to the floor. `3` has the runs, `4` the pull requests.
 5. To stop work: `t` on a row in `switches` (window `5`) pauses one lane or job, `P` pauses the whole factory, and `ctrl+x` stops every live run.
 

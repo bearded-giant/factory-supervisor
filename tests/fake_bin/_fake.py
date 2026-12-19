@@ -12,7 +12,7 @@ def log(prog: str, argv: list) -> None:
     path = os.environ.get("FSUP_FAKE_LOG")
     if not path:
         return
-    entry = {"prog": prog, "argv": argv, "vercel_token": os.environ.get("VERCEL_TOKEN")}
+    entry = {"prog": prog, "argv": argv, "vercel_token": os.environ.get("VERCEL_TOKEN"), "board_profile": os.environ.get("BOARD_PROFILE")}
     if "--input" in argv:
         entry["input"] = Path(argv[argv.index("--input") + 1]).read_text(encoding="utf-8")
     with open(path, "a", encoding="utf-8") as f:

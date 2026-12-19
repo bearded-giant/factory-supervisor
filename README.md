@@ -16,7 +16,7 @@ You need Python 3.11 or newer, [uv](https://docs.astral.sh/uv/), and the `vercel
 4. Run `fsup doctor`. It checks the keys, the config, both logins, that the board answers and has every channel you listed, that `[source.status] checkout` is a directory when a window shows the `status` source, and, with actions on, that the stop script is executable and `node` is on your PATH. Each check is one line, and any failure exits 1.
 5. Run `fsup`.
 
-Every `vercel` child runs with `VERCEL_TOKEN` taken out of its environment, because a stale token in your shell beats the CLI login.
+Every child runs with `VERCEL_TOKEN` and `BOARD_PROFILE` taken out of its environment. A stale token in your shell beats the CLI login, and a profile left in your shell makes `vercel board` write as that agent instead of you.
 
 ## Config
 

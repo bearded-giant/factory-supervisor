@@ -45,6 +45,13 @@ async def test_vercel_token_never_reaches_child(fake, monkeypatch):
     assert fake.entries()[0]["vercel_token"] is None
 
 
+async def test_board_profile_never_reaches_child(fake, monkeypatch):
+    # vercel board writes as an agent profile when BOARD_PROFILE is set; fsup acts as the person at the keyboard
+    monkeypatch.setenv("BOARD_PROFILE", "builder-1")
+    await Runner().run(["vercel", "whoami"])
+    assert fake.entries()[0]["board_profile"] is None
+
+
 def test_channel_expands_and_context_waits(cfg):
     src = Source(name="t", what="", commands=[["vercel", "board", "tasks", "{channel}", "--label", "{label}", *BOARD]], every=1, parse=None, render=None)
     got = argvs(src, {"label": "piece=x"}, Context(), cfg.factory)

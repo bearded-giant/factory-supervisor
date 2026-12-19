@@ -24,8 +24,12 @@ class Result:
     at: float
 
 
+# a stale VERCEL_TOKEN beats the CLI login; BOARD_PROFILE makes vercel board write as that agent profile
+DROPPED_ENV = ("VERCEL_TOKEN", "BOARD_PROFILE")
+
+
 def child_env() -> dict:
-    return {k: v for k, v in os.environ.items() if k != "VERCEL_TOKEN"}
+    return {k: v for k, v in os.environ.items() if k not in DROPPED_ENV}
 
 
 def child_io() -> dict:

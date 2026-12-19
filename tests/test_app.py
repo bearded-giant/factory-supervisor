@@ -63,9 +63,11 @@ async def test_tab_cycles_and_hjkl_by_geometry():
         await pilot.press("tab")
         assert app.focus_of["floor"] == "pieces"
         await pilot.press("L")
-        assert app.focus_of["floor"] in ("needs-you", "feed")
-        await pilot.press("J")
+        assert app.focus_of["floor"] in ("needs-you", "replies", "feed")
+        await pilot.press("J", "J")
         assert app.focus_of["floor"] == "feed"
+        await pilot.press("K")
+        assert app.focus_of["floor"] == "replies"
         await pilot.press("K")
         assert app.focus_of["floor"] == "needs-you"
         await pilot.press("H")
@@ -88,7 +90,7 @@ async def test_zoom_hides_the_rest():
         assert app.pane().region.width > 150
         await pilot.press("escape")
         await settle(pilot)
-        assert not app.zoomed and len([p for (w, _), p in app.panes.items() if w == "piece" and p.region.width]) == 5
+        assert not app.zoomed and len([p for (w, _), p in app.panes.items() if w == "piece" and p.region.width]) == 6
 
 
 async def test_rows_arrive_and_flags_count():
@@ -232,16 +234,16 @@ async def test_split_picks_a_source_with_options_then_close():
         await pilot.press("tab", *"every=30 title=pulls", "enter")
         await settle(pilot)
         win = app.window("floor")
-        assert win["layout"] == "stages:22 / ((pieces | prs):62 | (needs-you:38 / feed))"
+        assert win["layout"] == "stages:22 / ((pieces | prs):58 | (needs-you:28 / replies:44 / feed))"
         assert win["pane"]["prs"] == {"every": 30.0, "title": "pulls"}
         assert app.focus_of["floor"] == "prs" and app.feeds[("floor", "prs")].every == 30.0
         assert app.panes[("floor", "prs")].rows
         await pilot.press("-", *"sandboxes", "enter")
         await settle(pilot)
-        assert win["layout"] == "stages:22 / ((pieces | (prs / sandboxes)):62 | (needs-you:38 / feed))"
+        assert win["layout"] == "stages:22 / ((pieces | (prs / sandboxes)):58 | (needs-you:28 / replies:44 / feed))"
         await pilot.press("x")
         await settle(pilot)
-        assert win["layout"] == "stages:22 / ((pieces | prs):62 | (needs-you:38 / feed))" and ("floor", "sandboxes") not in app.feeds
+        assert win["layout"] == "stages:22 / ((pieces | prs):58 | (needs-you:28 / replies:44 / feed))" and ("floor", "sandboxes") not in app.feeds
 
 
 async def test_bad_option_says_why():
@@ -273,10 +275,10 @@ async def test_grow_and_shrink_keep_pane_state():
         width = pane.region.width
         await pilot.press(">", ">")
         await settle(pilot)
-        assert app.window("floor")["layout"] == "stages:22 / (pieces:72 | (needs-you:38 / feed))"
+        assert app.window("floor")["layout"] == "stages:22 / (pieces:68 | (needs-you:28 / replies:44 / feed))"
         assert app.pane() is pane and pane.cursor == 2 and pane.region.width > width
         await pilot.press("<")
-        assert "pieces:67" in app.window("floor")["layout"]
+        assert "pieces:63" in app.window("floor")["layout"]
 
 
 async def test_last_pane_and_last_window_stay():
@@ -309,8 +311,8 @@ async def test_save_then_reload_and_a_bad_file_keeps_state(tmp_path, monkeypatch
         await pilot.press("ctrl+s")
         assert app.said.startswith("saved 7 windows")
         saved = (config_dir() / "windows.toml").read_text()
-        assert 'layout = "stages:22 / ((pieces | prs):62 | (needs-you:38 / feed))"' in saved
-        (config_dir() / "windows.toml").write_text(saved.replace("(pieces | prs):62", "(pieces | prs | budgets):62"))
+        assert 'layout = "stages:22 / ((pieces | prs):58 | (needs-you:28 / replies:44 / feed))"' in saved
+        (config_dir() / "windows.toml").write_text(saved.replace("(pieces | prs):58", "(pieces | prs | budgets):58"))
         await pilot.press("ctrl+r")
         await settle(pilot)
         assert app.said.startswith("reloaded config.toml and 7 windows")

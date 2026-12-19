@@ -43,7 +43,7 @@ A window is a name and a layout. The layout is one line: `a | b` puts panes side
 ```toml
 [[window]]
 name = "floor"
-layout = "stages:22 / (pieces:62 | (needs-you:38 / feed))"
+layout = "stages:22 / (pieces:58 | (needs-you:28 / replies:44 / feed))"
 
 [window.pane.needs-you]
 source = "tasks"

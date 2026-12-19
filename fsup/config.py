@@ -37,16 +37,19 @@ PANE_OPTIONS = {"source", "title", "every", "state", "label", "run", "wrap", "fo
 WINDOWS_TOML = """\
 [[window]]
 name = "floor"
-layout = "stages:22 / (pieces:62 | (needs-you:38 / feed))"
+layout = "stages:22 / (pieces:58 | (needs-you:28 / replies:44 / feed))"
 
 [window.pane.needs-you]
 source = "tasks"
 state = "blocked,failed"
 title = "needs you"
 
+[window.pane.replies]
+wrap = true
+
 [[window]]
 name = "piece"
-layout = "(tasks:36 / feed):34 | runlog | (pr:40 / checks):30"
+layout = "(tasks:36 / feed):34 | (runlog:55 / replies) | (pr:40 / checks):30"
 
 [window.pane.tasks]
 label = "branch={branch}"
@@ -55,6 +58,9 @@ title = "tasks · {piece}"
 [window.pane.feed]
 label = "branch={branch}"
 title = "feed · {piece}"
+
+[window.pane.replies]
+wrap = true
 
 [[window]]
 name = "runs"

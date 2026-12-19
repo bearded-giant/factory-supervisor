@@ -497,19 +497,22 @@ def parse_tasks(outputs: list, ctx, opts: dict, config) -> list:
     return rows
 
 
+def name_cells(c: dict, tw: int) -> list:
+    return [(c["name"], 0, f"bold {P['text']}"), (f" ↳{c['replies']}" if c["replies"] else "", tw - len(c["name"]), P["sub"])]
+
+
 def render_tasks(rows: list, opts: dict, ctx, width: int) -> Text:
-    tw = max([4] + [len(r.cells.get("name", "")) for r in rows]) + 2
+    tw = max([4] + [len(r.cells["name"]) + (len(str(r.cells["replies"])) + 2 if r.cells["replies"] else 0) for r in rows if "name" in r.cells]) + 2
     if not held_view(opts):
-        lines = [head(("", 2), ("TASK", tw), ("STEP", 14), ("STATE", 11), ("RE", 4), ("RESULT", 0))]
+        lines = [head(("", 2), ("TASK", tw), ("STEP", 14), ("STATE", 11), ("RESULT", 0))]
         for r in rows:
             c = r.cells
             lines.append(
                 line(
                     glyph(c["state"], " "),
-                    (c["name"], tw, f"bold {P['text']}"),
+                    *name_cells(c, tw),
                     (c["step"] or "-", 14, P["sub"]),
                     (c["state"], 11, GLYPH.get(c["state"], GLYPH["none"])[1]),
-                    (c["replies"] or "", 4, P["sub"]),
                     (c["detail"], 0, P["dim"]),
                 )
             )
@@ -524,7 +527,7 @@ def render_tasks(rows: list, opts: dict, ctx, width: int) -> Text:
         lines.append(
             line(
                 glyph(c["state"], " "),
-                (c["name"], tw, f"bold {P['text']}"),
+                *name_cells(c, tw),
                 (c["kind"] or "-", 13, P["red"]),
                 (f"{c['runs']} of {c['tries']}", 8, P["red"] if c["runs"] >= c["tries"] else P["sub"]),
                 (age(time.time() - since.timestamp()) if since else "-", 0, P["sub"]),
@@ -657,9 +660,12 @@ def render_feed(rows: list, opts: dict, ctx, width: int) -> Text:
     return Text("\n").join(lines)
 
 
-def said(m: dict, root: str, **first) -> list:
-    rows = [Row(cells={"kind": "by", "line": who(m), "time": m.get("createdAt"), **first}, key=("task", root), raw=m)]
-    return rows + [Row(cells={"kind": "text", "line": text.expandtabs(2)}, key=("task", root), raw=m) for text in plain(m.get("text")).splitlines()]
+def said(m: dict, key: tuple, known: str = "") -> list:
+    text = plain(m.get("text"))
+    rows = [Row(cells={"kind": "by", "line": who(m), "time": m.get("createdAt")}, key=key, raw=m)]
+    if known and known in one_line(text):
+        return rows + [Row(cells={"kind": "same", "line": "repeats the block reason above"}, key=key, raw=m)]
+    return rows + [Row(cells={"kind": "text", "line": part.expandtabs(2)}, key=key, raw=m) for part in text.splitlines()]
 
 
 def parse_replies(outputs: list, ctx, opts: dict, config) -> list:
@@ -667,21 +673,22 @@ def parse_replies(outputs: list, ctx, opts: dict, config) -> list:
     m = data.get("message") or {}
     if not m:
         return []
-    t, root = m.get("task") or {}, m.get("id")
+    t, key = m.get("task") or {}, ("task", m.get("id"))
     replies = data.get("replies") or []
-    state = t.get("state") or (m.get("labels") or {}).get("board.task") or "thread"
-    rows = said(m, root, name=short_name(m.get("text")), state=state, replies=len(replies))
     held = t.get("blocked") or {}
     notes = [
         ("blocked", f"blocked ({held.get('kind') or 'held'}): {one_line(held.get('reason'))}" if held.get("reason") else ""),
         ("result", f"result: {one_line(t.get('result'))}" if t.get("result") else ""),
         ("reason", f"reason: {one_line(t.get('reason'))}" if t.get("reason") else ""),
     ]
-    for kind, text in notes:
-        if text:
-            rows += [Row(cells={"kind": "gap", "line": ""}, key=("task", root), raw=m), Row(cells={"kind": kind, "line": text}, key=("task", root), raw=m)]
-    for reply in replies:
-        rows += [Row(cells={"kind": "gap", "line": ""}, key=("task", root), raw=reply), *said(reply, root)]
+    # newest first, as feed reads: what holds the task, the latest reply, and the brief last
+    blocks = [[Row(cells={"kind": kind, "line": text}, key=key, raw=m) for kind, text in notes if text]]
+    blocks += [said(x, key, one_line(held.get("reason"))) for x in [*reversed(replies), m]]
+    rows: list = []
+    for block in filter(None, blocks):
+        rows += ([Row(cells={"kind": "gap", "line": ""}, key=key, raw=block[0].raw)] if rows else []) + block
+    state = t.get("state") or (m.get("labels") or {}).get("board.task") or "thread"
+    rows[0].cells.update(name=short_name(m.get("text")), state=state, replies=len(replies))
     return rows
 
 
@@ -752,7 +759,7 @@ SOURCES = {
     "feed": Source("feed", "every board event as it happens", tail, None, parse_feed, render_feed, stream=True),
     "replies": Source(
         "replies",
-        "the selected task's thread: its brief and every reply",
+        "the selected task's thread, newest first: what holds it, every reply, its brief",
         [["vercel", "board", "read", "{task}", "--json", *BOARD]],
         30.0,
         parse_replies,

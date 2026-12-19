@@ -596,19 +596,27 @@ def test_feed_leaves_a_park_block_unflagged(cfg):
     assert next(r for r in rows if r.cells["event"] == "task.blocked" and r.cells["id"] == "msg_syn-gorgias-plan_1").flag is None
 
 
-def test_replies_show_the_brief_every_reply_and_the_block(cfg):
+def test_replies_read_newest_first_with_the_block_on_top_and_the_brief_last(cfg):
     rows = parse("replies", [READ], cfg, Context(task="msg_x"))
     by = [r for r in rows if r.cells["kind"] == "by"]
-    assert [r.cells["line"] for r in by] == ["factory", "adapter-1", "adapter-1"]
+    assert [r.cells["line"] for r in by] == ["adapter-1", "adapter-1", "factory"]
+    assert [r.raw["id"][-2:] for r in by] == ["_3", "_2", "_1"]
     first = rows[0].cells
     assert (first["name"], first["state"], first["replies"]) == ("pr-375-fix-1", "blocked", 2)
+    assert first["kind"] == "blocked" and first["line"].startswith("blocked (needs_input): PR #375")
     assert all(r.key == ("task", json.loads(READ)["message"]["id"]) for r in rows)
-    assert [r.cells["line"] for r in rows if r.cells["kind"] == "blocked"][0].startswith("blocked (needs_input): PR #375")
-    assert by[1].raw["id"].endswith("_2") and rows[-1].cells["line"].startswith("@user this run is blocked")
+    assert (rows[3].cells["kind"], rows[3].cells["line"]) == ("same", "repeats the block reason above") and rows[3].raw["text"].startswith("@[vercel:user:")
+    assert rows[6].cells["line"].startswith("I fixed the red check") and rows[-1].cells["line"].startswith("exit: checks green")
     lines = render("replies", rows)
     assert len(lines) == 1 + len(rows) and lines[0].split() == ["pr-375-fix-1", "blocked", "2", "replies"]
     text = "\n".join(lines)
     assert "**" not in text and "`" not in text and "• factory-pr: the pull request" in text
+
+
+def test_a_thread_with_no_task_and_no_reply_is_its_text(cfg):
+    rows = parse("replies", [json.dumps({"message": {"id": "msg_1", "text": "deploys are green\nagain", "by": {"profile": "ops-1"}}})], cfg)
+    assert [(r.cells["kind"], r.cells["line"]) for r in rows] == [("by", "ops-1"), ("text", "deploys are green"), ("text", "again")]
+    assert render("replies", rows)[0].split() == ["deploys", "are", "green", "thread", "0", "replies"]
 
 
 def test_replies_with_nothing_read(cfg):
@@ -628,7 +636,10 @@ async def test_replies_read_the_selected_task_through_the_fake(fake, cfg):
 def test_task_rows_count_replies_and_needs_you_shows_the_latest(cfg):
     rows = parse("tasks", [PROOF], cfg)
     assert sum(1 for r in rows if r.cells["replies"]) == 8 and max(r.cells["replies"] for r in rows) == 2
-    assert render("tasks", rows)[0].split()[:5] == ["TASK", "STEP", "STATE", "RE", "RESULT"]
+    shown = render("tasks", rows)
+    assert shown[0].split()[:4] == ["TASK", "STEP", "STATE", "RESULT"] and sum(" ↳" in x for x in shown) == 8
+    at = shown[0].index("STEP")
+    assert all(x[at:].startswith(r.cells["step"] or "-") for x, r in zip(shown[1:], rows))
     held = parse("tasks", [PROOF], cfg, state="blocked,failed")
     said = [r for r in held if "reply" in r.cells]
     assert len(said) == 2 and all(r.cells["reply"].startswith("↳ builder-1 ") for r in said)

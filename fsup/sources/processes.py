@@ -8,8 +8,9 @@ from itertools import islice
 
 from rich.text import Text
 
-from fsup.model import Row
+from fsup.model import Context, Row
 from fsup.processes import (
+    FACTORY,
     GRACE,
     Signal,
     calls,
@@ -17,6 +18,9 @@ from fsup.processes import (
     crons,
     health,
     item_value,
+    lane_processes,
+    lane_rows,
+    last_close,
     monitor,
     no_check_in,
     process_rows,
@@ -28,8 +32,10 @@ from fsup.processes import (
     ticks,
     with_agents,
 )
-from fsup.runner import first_line
-from fsup.sources.base import Source
+from fsup.runner import PAGES, first_line
+from fsup.selection import gather
+from fsup.sources import board, github, ops, sandboxes
+from fsup.sources.base import Source, argvs
 from fsup.sources.spend import money
 from fsup.theme import FLAG_COLOR, P, head, line
 
@@ -41,12 +47,20 @@ RUNS_AGE = 120.0
 RUN_PAGES = 5
 NEAR = ("30m", "1m")
 FAR = ("3d", "1h")
-NO_ROWS = "no [[project]] or [[tick]] in config.toml, or no project has a cron or an agent"
+NO_ROWS = "no [[project]], [[tick]] or [limits.lane.*] in config.toml, or no project has a cron or an agent"
 NO_ORG = "no sentry in [processes]"
 HTTP_ERROR = re.compile(r"returned error: (\d+)")
 COLUMNS = ("group", "name", "kind", "state", "last", "result", "every", "next", "cost", "waits")
 ORDER = {"failed": 0, "late": 1, "off": 3}
 STATE_COLOR = {"failed": P["red"], "late": P["yellow"], "ok": P["green"], "idle": P["sub"], "off": P["dim"], "unknown": P["peach"]}
+# what the factory's own panes read: the same commands, so the runner answers a lane and a pane with one call
+LANE_READS = {
+    "runs": sandboxes.SOURCES["sandboxes"],
+    "pulls": github.SOURCES["prs"],
+    "board": board.SOURCES["tasks"],
+    "switch": ops.SOURCES["switches"],
+    "tick": ops.SOURCES["ticks"],
+}
 
 
 def crons_argv(vercel: str, scope: str) -> list:
@@ -90,14 +104,29 @@ def item_argv(store: str, item: str, scope: str) -> list:
     return ["vercel", "api", f"/v1/edge-config/{store}/item/{item}", "--raw", "--scope", scope]
 
 
+def commands(project: str) -> list:
+    return [
+        crons_argv(project, "{scope}"),
+        calls_argv([project], "{scope}", *NEAR),
+        calls_argv([project], "{scope}", *FAR),
+        monitors_argv("<org>"),
+        health_argv("<host><path>"),
+        runs_argv(project, "{scope}"),
+        tail_argv("<file>"),
+        item_argv("<edge_config>", "<item>", "{scope}"),
+        *(argv for source in LANE_READS.values() for argv in source.templates({})),
+    ]
+
+
 def scope_of(config) -> str:
     return config.processes.get("scope") or config.factory["scope"]
 
 
-async def read(runner, argv: list, max_age: float, more=lambda argv, stdout: None):
-    result, _ = await runner.run_paged(argv, max_age, more, RUN_PAGES)
+async def read(runner, argv: list, max_age: float, more=None, pages: int = RUN_PAGES):
+    more = more or (lambda argv, stdout: None)
+    result, _ = await runner.run_paged(argv, max_age, more, pages)
     # the runner keeps a failed read as long as a good one, and ten minutes is too long to show it
-    return (await runner.run_paged(argv, FRESH, more, RUN_PAGES))[0] if result.code else result
+    return (await runner.run_paged(argv, FRESH, more, pages))[0] if result.code else result
 
 
 def drop_old_pages(runner) -> None:
@@ -131,9 +160,31 @@ def unlisted(project: dict, error: str) -> Row:
     return Row(cells=cells, raw={"group": project["name"], "vercel": project["vercel"], "error": error})
 
 
+def by_state(row: Row) -> int:
+    return ORDER.get(row.cells["state"], 2)
+
+
+def read_lanes(config, asked: dict, answers: dict, now: float) -> list:
+    def parsed(name: str) -> tuple:
+        texts = [r.stdout for r in answers[name]]
+        first = next((r for r in answers[name] if r.code), answers[name][0])
+        return attempt(first, lambda _: LANE_READS[name].parse(texts, Context(), {"_now": now}, config))
+
+    seen = {name: parsed(name) for name in asked}
+    good = [name for name, (_, error) in seen.items() if not error]
+    tasks, boxes, prs = gather({tuple(argv): r for name in good for argv, r in zip(asked[name], answers[name])}, config)
+    got = {"runs": boxes, "pulls": prs, "board": tasks, "switch": seen["switch"][0]}
+    got["tick"] = last_close(answers["tick"][0].stdout) if "tick" in good else None
+    reads = {
+        name: {"command": "\n".join(map(shlex.join, asked[name])), "error": f"read failed: {error}" if error else None} for name, (_, error) in seen.items()
+    }
+    return sorted(lane_rows(config.limits, {name: got[name] if name in good else None for name in asked}, reads, now), key=by_state)
+
+
 async def processes_gate(runner, ctx, config):
     projects, jobs, scope = config.projects, tick_processes(config.ticks), scope_of(config)
-    if not projects and not jobs:
+    owns = {p.id for p in lane_processes(config.limits)}
+    if not projects and not jobs and not owns:
         return []
     org = config.processes.get("sentry") if projects else None
     grace = config.processes.get("grace", GRACE)
@@ -147,10 +198,12 @@ async def processes_gate(runner, ctx, config):
     wanted += [(health_argv(p.health), FRESH) for p in probed] + [(runs_argv(name, scope), RUNS_AGE, more_runs) for name in traced]
     wanted += [(tail_argv(job.file), FRESH) for job in jobs]
     wanted += [(item_argv(store, item, scope), FRESH) for store, item in stored]
+    asked = {name: argvs(source, {}, Context(), config.factory) for name, source in LANE_READS.items()} if owns else {}
+    wanted += [(argv, FRESH, LANE_READS[name].pages, PAGES) for name in asked for argv in asked[name]]
     results = iter(await asyncio.gather(*(read(runner, *want) for want in wanted)))
     drop_old_pages(runner)
     lists = [attempt(next(results), listed, project) for project in projects]
-    taken = {job.id for job in jobs}
+    taken = {job.id for job in jobs} | owns
     owned = [with_agents(project, [replace(p, name=p.path) if p.id in taken else p for p in own or []]) for project, (own, _) in zip(projects, lists)]
     found = [p for own in owned for p in own]
     windows = [(r.stdout, attempt(r, lambda text: calls(found, text, None, grace))[1]) for r in islice(results, 2 if projects else 0)] or [(None, None)] * 2
@@ -163,8 +216,9 @@ async def processes_gate(runner, ctx, config):
     ticked = {name: said for name, (said, _) in tails.items()}
     stores = {at: attempt(next(results), item_value) for at in stored}
     items = {at: value for at, (value, error) in stores.items() if not error}
+    lanes = read_lanes(config, asked, {name: [next(results) for _ in asked[name]] for name in asked}, now) if owns else []
     errors = [e for _, e in lists + windows + probes + traces] + ([sentry_error] if org else [])
-    if all(errors) and not any(ticked.values()):
+    if all(errors) and not any(ticked.values()) and all(r.cells["state"] == "unknown" for r in lanes):
         return errors[0]
     signals = {"calls": calls(found, *(None if e else text for text, e in windows), grace)}
     if org:
@@ -205,9 +259,9 @@ async def processes_gate(runner, ctx, config):
     for project, own, (_, error) in zip(projects, owned, lists):
         rows += [unlisted(project, error)] if error else []
         own = own + [job for job in jobs if job.group == project["name"]]
-        rows += sorted(process_rows(own, signals, now, grace), key=lambda r: ORDER.get(r.cells["state"], 2))
+        rows += sorted(process_rows(own, signals, now, grace), key=by_state) + (lanes if project["name"] == FACTORY else [])
     names = {project["name"] for project in projects}
-    rows += process_rows([job for job in jobs if job.group not in names], signals, now, grace)
+    rows += process_rows([job for job in jobs if job.group not in names], signals, now, grace) + ([] if FACTORY in names else lanes)
     for row in rows:
         gone = [name for name, said in row.raw.get("signals", {}).items() if not said and name != "monitor"]
         gone += ["sentry"] if sentry_error and row.raw.get("monitor") else []
@@ -215,7 +269,7 @@ async def processes_gate(runner, ctx, config):
             row.cells["waits"] = f"no signal: {', '.join(gone)}"
         row.command = "\n".join(shlex.join(argv) for argv, *_ in wanted)
         if row.key:
-            row.raw["reads"] = reads(row.raw)
+            row.raw.setdefault("reads", reads(row.raw))
     return rows
 
 
@@ -239,17 +293,8 @@ def render_processes(rows: list, opts: dict, ctx, width: int) -> Text:
 SOURCES = {
     "processes": Source(
         name="processes",
-        what="each cron's, agent's and tick's state, last run, result and next run, by project",
-        commands=[
-            crons_argv("<project>", "{scope}"),
-            calls_argv(["<project>"], "{scope}", *NEAR),
-            calls_argv(["<project>"], "{scope}", *FAR),
-            monitors_argv("<org>"),
-            health_argv("<host><path>"),
-            runs_argv("<project>", "{scope}"),
-            tail_argv("<file>"),
-            item_argv("<edge_config>", "<item>", "{scope}"),
-        ],
+        what="each cron's, agent's, tick's and factory lane's state, last run, result and next run, by project",
+        commands=commands("<project>"),
         every=EVERY,
         parse=lambda outputs, ctx, opts, config: [],
         render=render_processes,

@@ -445,6 +445,7 @@ def tab_count(app, name):
 def agents_app(*projects):
     cfg = sample_config()
     cfg.projects = [p for p in cfg.projects if p["name"] in projects]
+    cfg.limits = {}
     return FsupApp(cfg)
 
 

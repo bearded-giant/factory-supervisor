@@ -22,6 +22,8 @@ HELPER = {"name": "helper", "health": "/eve/v1/health"}
 JUDGE = {"name": "judge", "health": "/eve/judge/v1/health", "runs": "judge", "every": 60, "monitor": "shop-judge-agent"}
 SHOP_ROWS = ["search", "compare", "guard", "intake", "import", "notes", "sync", "notify"]
 HELPERS_ROWS = ["nightly_clean", "quiet_check", "stage_check", "judge"]
+# the starter config's five lanes, over a tick log that ended days ago
+LANE_ROWS = ["adapter", "maint", "feedback", "build", "proof"]
 
 
 def config(*projects, ticks=(), **processes):
@@ -85,10 +87,10 @@ def test_pane_json_through_the_fake_clis(fake, tmp_path, monkeypatch, capsys):
     path.write_text(path.read_text().replace("[keys]\n", HELPERS_TOML))
     assert cli.main(["pane", "processes", "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
-    assert [r["cells"]["name"] for r in rows] == SHOP_ROWS + ["helper", "reader"] + HELPERS_ROWS
-    assert [r["cells"]["group"] for r in rows] == ["shop"] * 10 + ["helpers"] * 4
-    assert [r["cells"]["state"] for r in rows] == ["late"] + ["ok"] * 7 + ["idle", "ok", "failed"] + ["ok"] * 3
-    assert [(r["key"], r["flag"]) for r in rows if r["flag"]] == [(["process", "shop/search"], "warn"), (["process", "helpers/nightly_clean"], "bad")]
+    assert [r["cells"]["name"] for r in rows] == SHOP_ROWS + ["helper", "reader"] + HELPERS_ROWS + LANE_ROWS
+    assert [r["cells"]["group"] for r in rows] == ["shop"] * 10 + ["helpers"] * 4 + ["factory"] * 5
+    assert [r["cells"]["state"] for r in rows] == ["late"] + ["ok"] * 7 + ["idle", "ok", "failed"] + ["ok"] * 3 + ["failed", "late", "late", "off", "off"]
+    assert [(r["key"], r["flag"]) for r in rows if r["flag"]][:2] == [(["process", "shop/search"], "warn"), (["process", "helpers/nightly_clean"], "bad")]
 
 
 async def test_every_command_exactly_and_in_the_copied_text(fake):

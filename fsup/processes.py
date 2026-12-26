@@ -6,8 +6,10 @@ from datetime import datetime, timedelta
 
 from fsup.model import Row
 from fsup.runner import age
-from fsup.sources.board import documents
-from fsup.sources.ops import dig, epoch
+from fsup.sources.board import documents, held
+from fsup.sources.ops import SILENT_AFTER, dig, epoch, is_closing, message, tick_lines
+from fsup.sources.sandboxes import relative
+from fsup.status import counts
 
 GRACE = 120
 COUNT = "vercel_function_invocation_count_count"
@@ -27,6 +29,8 @@ BAD_RUNS = ("failed", "error")
 NOUN = {"calls": "call", "monitor": "check-in"}
 DAY = 86400
 RESULT_WIDTH = 24
+FACTORY = "factory"
+FACTORY_LIVE = "factory.live"
 
 
 @dataclass
@@ -440,5 +444,100 @@ def process_rows(processes: list, signals: dict, now: float, grace: float = GRAC
         }
         raw = {"id": p.id, **asdict(p), "signals": {name: asdict(s) if s else None for name, s in own.items()}}
         raw |= {"why": why(own, p.every, now, grace), "at": now}
+        rows.append(Row(cells=cells, key=("process", p.id), flag=STATE_FLAG.get(what), flag_key=f"process:{p.id}", raw=raw))
+    return rows
+
+
+def lane_processes(limits: dict) -> list:
+    return [Process(FACTORY, name, "lane") for name in limits.get("lane") or {}]
+
+
+def last_close(text: str) -> float:
+    return max((epoch(data.get("timestamp")) or 0 for data in tick_lines(text) if is_closing(message(data))), default=0)
+
+
+def tick_silence(closed: float | None, now: float) -> float | None:
+    if closed is None or now - closed <= SILENT_AFTER:
+        return None
+    return now - closed if closed else SILENT_AFTER
+
+
+def lane_switches(rows: list, lane: str) -> dict:
+    return {r.cells["path"]: r.cells["on"] for r in rows if r.cells["path"] == FACTORY_LIVE or r.raw["path"][1:2] == [lane]}
+
+
+def lane_off(paths: dict) -> str | None:
+    if paths.get(FACTORY_LIVE) is False:
+        return FACTORY_LIVE
+    # a lane has a switch in each repo, and one that is on keeps it working
+    own = [path for path in paths if path != FACTORY_LIVE]
+    return own[0] if own and not any(paths[path] for path in own) else None
+
+
+def lane_state(off: str | None, stuck: str, quiet: float | None, work: str, lost: list) -> tuple:
+    gone = f"no signal: {', '.join(lost)}" if lost else ""
+    if off:
+        return "off", f"switch {off} off", f"switch {off} is off"
+    if "board" in lost:
+        return "unknown", gone, gone
+    if stuck:
+        return "failed", stuck, f"tasks still stand: {stuck}"
+    if quiet:
+        return "late", f"tick silent {age(quiet)}", f"no tick has closed for {age(quiet)}"
+    if work:
+        return "ok", gone, work
+    if "runs" in lost or "pulls" in lost:
+        return "unknown", gone, gone
+    return "idle", gone, "no live run, no open pull"
+
+
+def lane_rows(limits: dict, got: dict, reads: dict, now: float) -> list:
+    boxes, prs, tasks = (got[name] or [] for name in ("runs", "pulls", "board"))
+    lost, stands, quiet = [name for name, said in got.items() if said is None], held(tasks), tick_silence(got["tick"], now)
+
+    def share(name: str, mine: list, cap) -> str:
+        return f"{'-' if name in lost else len(mine)}/{'-' if cap is None else cap}"
+
+    rows = []
+    for p in lane_processes(limits):
+        caps = limits["lane"][p.name] or {}
+        # one at a time through the rule the limits pane counts by, so its numbers are these lists' lengths
+        live = [b["name"] for b in boxes if counts([b], [], limits)["live"].get(p.name)]
+        pulls = [f"#{pr['number']}" for pr in prs if counts([], [pr], limits)["open"].get(p.name)]
+        starts = [relative(b.get("created") or "") for b in boxes if b["tags"].get("lane") == p.name]
+        started = min((minutes for minutes, _ in filter(None, starts)), default=None)
+        mine = [t for t in tasks if t["id"] in stands and (t["raw"].get("labels") or {}).get("lane") == p.name]
+        states = [(sum(t["state"] == what for t in mine), what) for what in ("blocked", "failed")]
+        work = [(len(live), "live run"), (len(pulls), "open pull")]
+        paths = lane_switches(got["switch"] or [], p.name)
+        what, waits, reason = lane_state(
+            lane_off(paths),
+            ", ".join(f"{n} {name}" for n, name in states if n),
+            quiet,
+            ", ".join(f"{n} {name}{'' if n == 1 else 's'}" for n, name in work if n),
+            lost,
+        )
+        runs, opened = share("runs", live, caps.get("live_runs")), share("pulls", pulls, caps.get("open_pulls"))
+        cells = {
+            "group": p.group,
+            "name": p.name,
+            "kind": p.kind,
+            "state": what,
+            "last": "" if started is None else age(started * 60),
+            "result": f"{runs} runs {opened} pulls",
+            "every": "",
+            "next": "",
+            "cost": None,
+            "waits": waits,
+        }
+        notes = {
+            "runs": " ".join([runs, *live]),
+            "pulls": " ".join([opened, *pulls]),
+            "board": ", ".join(f"{t['name']} {t['state']}" for t in mine) or "no task stands blocked or failed",
+            "switch": "" if paths else "none for this lane",
+            "tick": f"silent {age(quiet)}" if quiet else f"closed {age(now - (got['tick'] or 0))} ago",
+        }
+        raw = {"id": p.id, **asdict(p), "signals": {name: None if name in lost else asdict(Signal(note=note)) for name, note in notes.items()}}
+        raw |= {"reads": {**reads, "switch": {**reads["switch"], "paths": paths}}, "why": reason, "at": now}
         rows.append(Row(cells=cells, key=("process", p.id), flag=STATE_FLAG.get(what), flag_key=f"process:{p.id}", raw=raw))
     return rows

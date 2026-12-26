@@ -22,10 +22,7 @@ from fsup.sources.processes import (
     STATE_COLOR,
     attempt,
     calls_argv,
-    crons_argv,
-    health_argv,
-    item_argv,
-    monitors_argv,
+    commands,
     more_runs,
     processes_gate,
     read,
@@ -83,6 +80,8 @@ async def selected(runner, ctx, config) -> tuple:
 def signal_cells(name: str, said: dict | None, error: str | None, now: float) -> dict:
     if not said:
         return {"field": name, "verdict": "no signal", "value": error}
+    if said["note"]:
+        return {"field": name, "value": said["note"]}
     if said["ok"] is not None:
         verdict = "good" if said["ok"] else "bad"
     else:
@@ -102,7 +101,7 @@ async def process_gate(runner, ctx, config):
         ("state", cells["state"]),
         ("why", raw["why"]),
         ("schedule", raw["schedule"]),
-        ("every", age(every) if every else None if raw["schedule"] else "on request"),
+        ("every", age(every) if every else None if raw["schedule"] or raw["kind"] == "lane" else "on request"),
         ("next", cells["next"]),
         ("path", raw["path"]),
         ("slug", raw["monitor"]),
@@ -119,8 +118,7 @@ async def process_gate(runner, ctx, config):
         block = [{"field": "switch", "verdict": ON[on], "value": entry} for entry, on in (paths or {}).items()]
         block = block or [signal_cells(name if paths is None else "switch", said, got["error"], raw["at"])]
         out += [Row(cells=part, raw=own, command=got["command"]) for part in block]
-        if got["command"]:
-            out.append(Row(cells={"field": "command", "value": got["command"]}, raw=own, command=got["command"]))
+        out += [Row(cells={"field": "command", "value": command}, raw=own, command=command) for command in (got["command"] or "").splitlines()]
     return out
 
 
@@ -221,6 +219,8 @@ async def activity_gate(runner, ctx, config):
     if not row:
         return rows
     raw = row.raw
+    if raw["kind"] == "lane":
+        return note("no calls: the floor window has the lane's work", signal_commands(row))
     if raw["file"]:
         argv = tail_argv(raw["file"])
         got, error = attempt(await read(runner, argv, FRESH), tick_table, shlex.join(argv))
@@ -343,16 +343,7 @@ SOURCES = {
     "process": Source(
         name="process",
         what="the selected process: why its state, signal by signal",
-        commands=[
-            crons_argv(OWN, "{scope}"),
-            calls_argv([OWN], "{scope}", *NEAR),
-            calls_argv([OWN], "{scope}", *FAR),
-            monitors_argv("<org>"),
-            health_argv("<host><path>"),
-            runs_argv(OWN, "{scope}"),
-            tail_argv("<file>"),
-            item_argv("<edge_config>", "<item>", "{scope}"),
-        ],
+        commands=commands(OWN),
         every=EVERY,
         parse=lambda outputs, ctx, opts, config: [],
         render=render_process,

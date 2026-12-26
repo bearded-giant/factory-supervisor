@@ -112,6 +112,21 @@ async def test_enter_on_a_piece_moves_every_pane(fake, tmp_path, monkeypatch):
     await app.runner.close()
 
 
+async def test_a_refresh_keeps_the_cursor_on_the_same_field(fake, tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    app = FsupApp(config(), window="piece", piece="attentive")
+    async with app.run_test(size=(184, 50)) as pilot:
+        pane, feed = app.panes[("piece", "pr")], app.feeds[("piece", "pr")]
+        assert await wait(app, pilot, lambda: feed.rows and not app.busy)
+        app.focus_pane("pr")
+        await pilot.press("j", "j", "j")
+        before = feed.rows
+        await app.poll(("piece", "pr"), force=True)
+        assert feed.rows is not before and pane.rows is feed.rows
+        assert pane.current_row().cells["field"] == "merge" and {r.key for r in pane.rows} == {("pr", "346")}
+    await app.runner.close()
+
+
 async def test_raw_follows_the_cursor_and_piece_flag_resolves(fake, tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
     app = FsupApp(config(), window="runs", piece="klaviyo")

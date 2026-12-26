@@ -100,6 +100,30 @@ async def test_cursor_keeps_its_row_across_refresh():
         assert app.pane.current_row().key == ("task", "t3")
 
 
+@pytest.mark.parametrize(
+    "keys, at, after, want",
+    [
+        ("aaaaa", 3, "aaaaa", 3),
+        ("aaaaa", 4, "aaa", 2),
+        ("aabbb", 3, "aaabbb", 3),
+        ("abbbc", 1, "aaabbbc", 3),
+        ("abbab", 4, "babba", 3),
+        ("abcde", 1, "bacde", 0),
+        ("abcde", 4, "abcd", 3),
+    ],
+)
+async def test_a_shared_key_keeps_the_nearest_row(keys, at, after, want):
+    def fields(names):
+        return Text("\n".join(["HEAD", *names])), [Row(cells={"i": i}, key=("pr", k)) for i, k in enumerate(names)]
+
+    app = Host()
+    async with app.run_test(size=(80, 20)):
+        app.pane.set_content(*fields(keys))
+        app.pane.move(at)
+        app.pane.set_content(*fields(after))
+        assert app.pane.cursor == want
+
+
 async def test_copy_row_without_selection(copied):
     app = Host()
     async with app.run_test(size=(80, 20)):

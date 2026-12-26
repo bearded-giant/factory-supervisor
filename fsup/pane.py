@@ -77,7 +77,7 @@ class Pane(VerticalScroll, can_focus=False):
             self.paint_title()
             return
         self.pending = None
-        key = self.current_row().key if self.current_row() else None
+        key, at = self.current_row().key if self.current_row() else None, self.cursor
         self.text, self.rows, self.note = text, rows, note
         self.argvs = argvs if argvs is not None else self.argvs
         self.header = max(0, (len(text.split("\n")) if text.plain else 0) - len(rows))
@@ -87,7 +87,7 @@ class Pane(VerticalScroll, can_focus=False):
         elif key is not None:
             same = [n for n, i in enumerate(self.shown) if self.rows[i].key == key]
             if same:
-                self.cursor = same[0]
+                self.cursor = min(same, key=lambda n: abs(n - at))
         self.paint()
         if self.follow:
             self.call_after_refresh(self.scroll_end, animate=False)

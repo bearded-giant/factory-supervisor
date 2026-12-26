@@ -79,13 +79,13 @@ def test_cmd_pane_needs_run():
 
 
 def test_unknown_action_in_keys():
-    write(config=CONFIG_TOML.replace("[keys]\n", '[keys]\nnope = "a"\n'))
+    write(config=CONFIG_TOML + 'nope = "a"\n')
     with pytest.raises(ConfigError, match=r"config\.toml: \[keys\] names an action that does not exist: nope"):
         load()
 
 
 def test_key_bound_twice():
-    write(config=CONFIG_TOML.replace("[keys]\n", '[keys]\nwindow_next = "n"\n'))
+    write(config=CONFIG_TOML + 'window_next = "n"\n')
     with pytest.raises(ConfigError, match="key 'n' is bound to both"):
         load()
 

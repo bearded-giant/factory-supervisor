@@ -262,9 +262,6 @@ enabled = false
 # path to apps/factory/scripts/hard_stop.sh in a checkout of the factory
 hard_stop = ""
 
-[keys]
-# action = "key" or ["key", "key"]; "" unbinds. fsup keys lists every action.
-
 # what every process row shares: the sentry org that holds the cron monitors; scope = "..." when it is not the factory's
 [processes]
 sentry = "acme"
@@ -281,6 +278,9 @@ monitors = "shop-"
 [project.cron."/api/cron/guard"]
 name = "guard"
 monitor = "shop-guard"
+
+[keys]
+# action = "key" or ["key", "key"]; "" unbinds. fsup keys lists every action.
 """
 
 

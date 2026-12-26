@@ -71,7 +71,7 @@ def test_sources_lists_every_source(capsys):
 
 def test_keys_marks_config_overrides(home, capsys):
     path = config_dir() / "config.toml"
-    path.write_text(path.read_text().replace("[keys]\n", '[keys]\nquit = "ctrl+q"\npane_zoom = ["z", "m"]\nraw = ""\n'))
+    path.write_text(path.read_text() + 'quit = "ctrl+q"\npane_zoom = ["z", "m"]\nraw = ""\n')
     assert cli.main(["keys"]) == 0
     lines = {line.split()[0]: line for line in capsys.readouterr().out.splitlines()}
     assert lines["quit"].split()[1:] == ["ctrl+q", "config"]
@@ -83,7 +83,7 @@ def test_keys_marks_config_overrides(home, capsys):
 
 def test_keys_conflict_exits_1(home, capsys):
     path = config_dir() / "config.toml"
-    path.write_text(path.read_text().replace("[keys]\n", '[keys]\nwindow_next = "n"\n'))
+    path.write_text(path.read_text() + 'window_next = "n"\n')
     assert cli.main(["keys"]) == 1
     assert "bound to both" in capsys.readouterr().err
 

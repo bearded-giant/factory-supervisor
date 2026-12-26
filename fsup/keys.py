@@ -1,5 +1,5 @@
 ACTIONS = {
-    "window_1": ("1", "Windows", "go to window 1 (window_2 to window_9 follow)"),
+    "window_1": ("1", "Windows", "go to window 1 (window_2 to window_10 follow)"),
     "window_prev": ("[", "Windows", "previous window"),
     "window_next": ("]", "Windows", "next window"),
     "window_new": ("c", "Windows", "new window"),
@@ -61,8 +61,8 @@ ACTIONS = {
 
 def default_keys() -> dict:
     keys = {action: spec[0].split() for action, spec in ACTIONS.items()}
-    for n in range(2, 10):
-        keys[f"window_{n}"] = [str(n)]
+    for n in range(2, 11):
+        keys[f"window_{n}"] = [str(n % 10)]
     return keys
 
 

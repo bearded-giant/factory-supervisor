@@ -123,6 +123,14 @@ title = "past issues"
 [[window]]
 name = "agents"
 layout = "processes:60 | (process:40 / activity:30 / trace)"
+
+[[window]]
+name = "process"
+layout = "flow:30 / (units:45 | (unit:45 / tasks))"
+
+[window.pane.tasks]
+label = "branch={branch}"
+title = "tasks · {piece}"
 """
 
 CONFIG_TOML = """\

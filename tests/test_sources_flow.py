@@ -11,7 +11,7 @@ from fsup import cli
 from fsup.app import FsupApp
 from fsup.config import config_dir, init
 from fsup.keys import resolve_keys
-from fsup.model import Context
+from fsup.model import FACTORY_NAMES, Context
 from fsup.runner import Feed, Runner
 from fsup.sources import registry
 from fsup.theme import P
@@ -108,7 +108,7 @@ async def test_units_lead_with_what_waits_and_end_with_what_is_done(fake):
     lines = shown("units", feed, unit="faults:40").split("\n")
     assert lines[0].plain.split() == ["ID", "STEP", "CLASS", "BOXES", "RULE", "TASK", "PR"] and len(lines) == 7
     assert lines[1].plain.split() == ["!", "41", "held", "wet", "3", "C4:", "a", "wet", "pallet", "-", "-"]
-    assert lines[2].plain.rstrip().endswith("msg_syn-fault-39  #346") and lines[4].plain.startswith("▸ 40")
+    assert lines[2].plain.rstrip().endswith("msg_syn-storefront-pr-346-fix-1_1  #346") and lines[4].plain.startswith("▸ 40")
     assert {s.style for s in lines[5].spans if lines[5].plain[s.start : s.end].strip()} == {P["dim"]}
     bare = await read("units", flowing(task="gone", show=[]), process="shop/guard")
     assert shown("units", bare).split("\n")[0].plain.split() == ["ID", "STEP", "PR"]
@@ -271,6 +271,105 @@ async def test_every_pane_shares_one_read(fake, tmp_path):
     await app.runner.close()
 
 
+FIX = "msg_syn-storefront-pr-346-fix-1_1"
+ATTENTIVE = {"piece": "attentive", "task": FIX, "sandbox": None, "pr": "346", "branch": "factory/build/adapters-v1/attentive-attentive-source"}
+FOLLOWERS = {"tasks": {"label": "branch={branch}", "title": "tasks · {piece}"}}
+
+
+def linking(**changes):
+    def change(data):
+        data["body"]["faults"][1].update(changes)
+        return data
+
+    return change
+
+
+def flow_app(cfg):
+    cfg.keys = resolve_keys({})
+    cfg.windows = [{"name": "list", "layout": "processes / pieces"}, {"name": "work", "layout": "(flow / units) | (unit / tasks / pr)", "pane": FOLLOWERS}]
+    return FsupApp(cfg)
+
+
+async def open_flow(app, pilot):
+    assert await wait(app, pilot, lambda: all(app.feeds[("list", name)].rows for name in ("processes", "pieces")) and not app.busy)
+    await enter_on(app, pilot, "processes", ("process", "shop/guard"))
+    app.go_window("work")
+    assert await wait(app, pilot, lambda: app.feeds[("work", "units")].rows and app.feeds[("work", "flow")].rows and not app.busy)
+
+
+def factory_values(app):
+    return {name: getattr(app.ctx, name) for name in FACTORY_NAMES}
+
+
+def picked_units(app):
+    return [[text.plain.split()[1] for text in app.panes[("work", name)].lines() if text.plain.startswith("▸ ")] for name in ("units", "flow")]
+
+
+async def test_enter_on_a_unit_hands_its_task_to_the_factory_panes(fake):
+    app = flow_app(flowing())
+    async with app.run_test(size=(184, 50)) as pilot:
+        await open_flow(app, pilot)
+        unit, tasks, pull = (app.feeds[("work", name)] for name in ("unit", "tasks", "pr"))
+        assert (unit.waiting, tasks.waiting, pull.waiting) == ("pick a unit", "pick a branch", "pick a pr")
+        await enter_on(app, pilot, "units", ("unit", "faults:39"))
+        assert factory_values(app) == ATTENTIVE and (app.ctx.process, app.ctx.unit) == ("shop/guard", "faults:39")
+        assert app.said == "selected unit faults:39" and app.win == "work" and picked_units(app)[0] == ["39"]
+        assert await wait(app, pilot, lambda: unit.rows and tasks.rows and pull.rows and not app.busy)
+        assert fields(unit)["class"] == "late" and app.panes[("work", "tasks")].current_key() == ("task", FIX)
+        assert "tasks · attentive" in str(app.panes[("work", "tasks")].border_title)
+        assert {r.key for r in pull.rows} == {("pr", "346")}
+
+        await enter_on(app, pilot, "units", ("unit", "faults:42"))
+        assert app.ctx.unit == "faults:42" and factory_values(app) == ATTENTIVE and picked_units(app) == [["42"], ["42"]]
+        assert await wait(app, pilot, lambda: fields(unit)["id"] == "42" and not app.busy)
+
+        app.go_window("list")
+        await enter_on(app, pilot, "pieces", ("piece", "klaviyo"))
+        assert (app.ctx.piece, app.ctx.process, app.ctx.unit) == ("klaviyo", "shop/guard", "faults:42")
+        app.go_window("work")
+        app.focus_pane("flow")
+        app.pane().cursor, app.pane().col = 0, "new"
+        await pilot.press("enter")
+        assert app.ctx.unit == "faults:39" and factory_values(app) == ATTENTIVE
+
+        app.go_window("list")
+        await enter_on(app, pilot, "pieces", ("piece", "klaviyo"))
+        app.go_window("work")
+        assert await wait(app, pilot, lambda: fields(unit)["id"] == "39" and not app.busy)
+        app.focus_pane("unit")
+        await pilot.press("enter")
+        assert app.ctx.unit == "faults:39" and factory_values(app) == ATTENTIVE
+
+        app.go_window("list")
+        await enter_on(app, pilot, "processes", ("process", "shop/guard"))
+        assert app.ctx.unit == "faults:39"
+        await enter_on(app, pilot, "processes", ("process", "shop/sync"))
+        assert (app.ctx.unit, app.ctx.process) == (None, "shop/sync") and factory_values(app) == ATTENTIVE
+    await app.runner.close()
+
+
+@pytest.mark.parametrize(
+    "links, piece, said",
+    [
+        ({"task_id": "msg_gone_1"}, "klaviyo", "selected unit faults:39, but its task msg_gone_1 is not in the board read"),
+        ({"task_id": None, "pr": 357}, "judge_me", "selected unit faults:39"),
+        ({"task_id": None, "pr": "--web"}, "klaviyo", "selected unit faults:39"),
+        ({"task_id": "msg_syn-okendo-plan_1"}, "okendo", "okendo: okendo-plan failed: U reopen, a reply, X cancel"),
+    ],
+)
+async def test_what_a_unit_links_to(fake, answer, links, piece, said):
+    app = flow_app(flowing(read=answer(linking(**links))))
+    async with app.run_test(size=(184, 50)) as pilot:
+        await open_flow(app, pilot)
+        await pilot.press("p", *"klaviyo", "enter")
+        before = factory_values(app)
+        assert (before["piece"], before["task"]) == ("klaviyo", "msg_syn-klaviyo-build_1")
+        await enter_on(app, pilot, "units", ("unit", "faults:39"))
+        assert (app.ctx.piece, app.ctx.unit, app.ctx.process, app.said) == (piece, "faults:39", "shop/guard", said)
+        assert (factory_values(app) == before) is (piece == "klaviyo") and said in app.keys_line(184).plain
+    await app.runner.close()
+
+
 FLOW_TOML = "[flow.faults]\n" + "".join(f"{key} = {json.dumps(value)}\n" for key, value in FAULTS.items()) + "\n"
 
 
@@ -298,7 +397,7 @@ def test_units_as_json(home, capsys):
             "step": "new",
             "kind": "step",
             "show": {"class": "late", "boxes": 4, "rule": "A1: two late vans"},
-            "task": "msg_syn-fault-39",
+            "task": "msg_syn-storefront-pr-346-fix-1_1",
             "pr": 346,
         },
         "key": ["unit", "faults:39"],

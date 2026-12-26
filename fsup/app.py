@@ -149,7 +149,7 @@ def parse_options(text: str) -> dict:
 def help_text(keys: dict) -> Text:
     groups: dict = {}
     for action, (_, group, what) in ACTIONS.items():
-        bound = "1-9" if action == "window_1" else "  ".join(keys[action]) or "unbound"
+        bound = "1-9  0" if action == "window_1" else "  ".join(keys[action]) or "unbound"
         groups.setdefault(group, []).append((bound, action.replace("window_1", "window_N"), what))
     left, right = ["Windows", "Panes", "Act"], ["Move", "Find", "Copy", "Data", "App"]
 
@@ -496,7 +496,7 @@ class FsupApp(App):
         def picked() -> Text:
             return Text("   ").join(Text.assemble((f"{name} ", P["dim"]), (value or "-", style)) for name, value, style in picks) + Text(" ")
 
-        # beside nine tabs four long names do not fit: what is not selected goes first, then the run, the longest
+        # beside ten tabs four long names do not fit: what is not selected goes first, then the run, the longest
         for drop in [p for p in reversed(picks) if not p[1]] + [p for p in picks if p[0] == "run" and p[1]]:
             if t.cell_len + picked().cell_len < width:
                 break
@@ -523,7 +523,7 @@ class FsupApp(App):
 
         pairs = [
             (k("pane_next"), "pane"),
-            ("1-9", "window"),
+            ("1-9 0", "window"),
             (k("select"), "select"),
             (k("find"), "find"),
             (k("copy"), "copy"),
@@ -646,19 +646,21 @@ class FsupApp(App):
 
     async def on_pane_picked(self, event: Pane.Picked) -> None:
         self.focus_of[self.win] = event.pane.pid
-        await self.select(event.pane.current_key())
+        await self.select(event.pane.current_key(), event.pane.current_links())
 
-    async def select(self, key) -> None:
+    async def select(self, key, links: dict | None = None) -> None:
         if not key:
             self.say("nothing to select on this row")
             return
         kind, value = key
-        if kind in ("process", "run"):
+        if kind in ("process", "run", "unit"):
             was, self.ctx = self.ctx, replace(self.ctx, **{kind: value})
             if self.ctx.process != was.process:
-                self.ctx.run = None
-            self.say(f"selected {kind} {value}")
-            await self.context_changed(was)
+                self.ctx.run = self.ctx.unit = None
+            followed = bool(links) and self.follow_link(links)
+            lost = f", but its task {links['task']} is not in the board read" if links and not followed else ""
+            self.say((self.what_now() if followed else "") or f"selected {kind} {value}{lost}")
+            await self.context_changed(None if followed else was)
             return
         self.take_pick(kind, value)
         self.say(self.what_now() or f"selected {kind} {value}")
@@ -667,9 +669,17 @@ class FsupApp(App):
             self.go_window("piece")
         await self.context_changed()
 
+    def follow_link(self, links: dict) -> bool:
+        kind = "task" if "task" in links else "pr"
+        if kind == "task" and links["task"] not in {t["id"] for t in gather(self.runner.cache, self.config)[0]}:
+            return False
+        self.take_pick(kind, links[kind])
+        return True
+
     def take_pick(self, kind: str, value: str) -> None:
         self.gathered = gather(self.runner.cache, self.config)
-        self.ctx = replace(resolve(kind, value, *self.gathered), process=self.ctx.process, run=self.ctx.run)
+        found = resolve(kind, value, *self.gathered)
+        self.ctx = replace(self.ctx, **{name: getattr(found, name) for name in FACTORY_NAMES})
         self.picked = (kind, value)
         self.aimed = set()
 
@@ -703,7 +713,7 @@ class FsupApp(App):
         self.paint_frame()
         for key, feed in self.feeds.items():
             if was and not self.moved(feed, was):
-                if feed.source.name in ("processes", "activity"):
+                if feed.source.name in ("processes", "activity", "flow", "units"):
                     self.paint(key)
                 continue
             self.reread(key)
@@ -728,7 +738,7 @@ class FsupApp(App):
         order = self.pane_order()
         names = [w["name"] for w in self.windows]
         if action.startswith("window_") and action[-1].isdigit():
-            i = int(action[-1]) - 1
+            i = int(action.removeprefix("window_")) - 1
             if i < len(names):
                 self.go_window(names[i])
         elif action in ("window_next", "window_prev"):
@@ -757,7 +767,7 @@ class FsupApp(App):
             pane.page(1 if action == "page_down" else -1)
             self.cursor_moved()
         elif action == "select":
-            await self.select(pane.current_key())
+            await self.select(pane.current_key(), pane.current_links())
             return
         elif action == "pick_piece":
             self.pick_piece()
@@ -848,7 +858,7 @@ class FsupApp(App):
         self.say(said)
 
     def palette(self) -> None:
-        items = [(name, what) for name, (_, _, what) in ACTIONS.items()] + [(f"window_{n}", f"go to window {n}") for n in range(2, 10)]
+        items = [(name, what) for name, (_, _, what) in ACTIONS.items()] + [(f"window_{n}", f"go to window {n}") for n in range(2, 11)]
 
         async def chosen(name):
             if name:

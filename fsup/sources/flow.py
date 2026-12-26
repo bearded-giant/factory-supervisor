@@ -28,6 +28,13 @@ def unit_key(name: str, flow: dict, unit: dict) -> tuple:
     return "unit", f"{name}:{text(unit[flow['id']])}"
 
 
+def unit_links(flow: dict, unit: dict) -> dict | None:
+    links = {name: str(unit.get(flow.get(name)) or "") for name in ("task", "pr")}
+    # a pull ends as a word of a gh command, so nothing but a number may
+    links["pr"] = links["pr"] if links["pr"].isdigit() else ""
+    return {name: value for name, value in links.items() if value} or None
+
+
 async def units_of(runner, config, name: str) -> tuple:
     flow = config.flows[name]
     moving, error = attempt(await read(runner, flow_argv(flow), flow_age(flow)), flow_data, flow)
@@ -72,6 +79,7 @@ async def flow_gate(runner, ctx, config):
                 raw={"flow": name, "columns": heads, "units": here},
                 command=shlex.join(flow_argv(flow)),
                 picks=[(step, cells[step]["unit"], unit_key(name, flow, unit)) for step, unit in here.items()],
+                links={step: unit_links(flow, unit) for step, unit in here.items()},
             )
         )
     return rows
@@ -98,6 +106,7 @@ async def units_gate(runner, ctx, config):
             flag_key=f"process:{flow['process']}",
             raw=unit,
             command=shlex.join(flow_argv(flow)),
+            links=unit_links(flow, unit),
         )
         for step, held in columns
         for unit in held
@@ -123,6 +132,7 @@ async def unit_gate(runner, ctx, config):
             flag_key=f"process:{flow['process']}",
             raw=unit,
             command=command,
+            links=unit_links(flow, unit),
         )
         for field, value in unit.items()
     ]

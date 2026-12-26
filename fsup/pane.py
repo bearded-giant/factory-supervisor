@@ -175,6 +175,12 @@ class Pane(VerticalScroll, can_focus=False):
         row, cell = self.current_row(), self.pick()
         return cell[2] if cell else row.key if row else None
 
+    def current_links(self):
+        row, cell = self.current_row(), self.pick()
+        links = row.links if row else None
+        # a row that holds several units has the links of each under its cell's name
+        return links.get(cell[0]) if links and cell else links
+
     def cell_span(self, line, x: int | None = None) -> tuple:
         cell = self.pick()
         for span in line.spans if cell else []:

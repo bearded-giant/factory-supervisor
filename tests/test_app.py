@@ -58,16 +58,18 @@ async def test_windows_by_number_and_brackets():
         assert app.win == "runs"
         await pilot.press("[", "[")
         assert app.win == "floor"
-        assert [b.display for b in app.query(".window")] == [True] + [False] * 8
+        assert [b.display for b in app.query(".window")] == [True] + [False] * 9
         await pilot.press("9")
         assert app.win == "agents" and app.focus_of["agents"] == "processes"
+        await pilot.press("0")
+        assert app.win == "process" and app.focus_of["process"] == "flow"
         await pilot.press("]")
         assert app.win == "floor"
         await pilot.press("[")
-        assert app.win == "agents"
+        assert app.win == "process"
         await pilot.press("1")
         app.windows = app.windows[:8]
-        await pilot.press("9")
+        await pilot.press("9", "0")
         assert app.win == "floor"
 
 
@@ -221,7 +223,7 @@ async def test_every_default_window_reads_the_fake_factory(fake, tmp_path, monke
     app = FsupApp(cfg)
     async with app.run_test(size=(184, 50)) as pilot:
         for n, win in enumerate(app.windows, 1):
-            await pilot.press(str(n))
+            await pilot.press(str(n % 10))
             for _ in range(80):
                 await pilot.pause(0.05)
                 mine = [(k, f) for k, f in app.feeds.items() if k[0] == win["name"]]
@@ -312,7 +314,7 @@ async def test_last_pane_and_last_window_stay():
         assert app.win == "health" and ("health", "app") in app.feeds and ("health", "app") in app.panes
         await pilot.press("&")
         await settle(pilot)
-        assert app.win == "agents" and all(w["name"] != "health" for w in app.windows) and not any(k[0] == "health" for k in app.feeds)
+        assert app.win == "process" and all(w["name"] != "health" for w in app.windows) and not any(k[0] == "health" for k in app.feeds)
 
 
 async def test_save_then_reload_and_a_bad_file_keeps_state(tmp_path, monkeypatch):
@@ -325,13 +327,13 @@ async def test_save_then_reload_and_a_bad_file_keeps_state(tmp_path, monkeypatch
         await pilot.press("tab", "|", *"prs", "enter")
         await settle(pilot)
         await pilot.press("ctrl+s")
-        assert app.said.startswith("saved 9 windows")
+        assert app.said.startswith("saved 10 windows")
         saved = (config_dir() / "windows.toml").read_text()
         assert 'layout = "stages:22 / ((pieces | prs):58 | (needs-you:28 / replies:44 / feed))"' in saved
         (config_dir() / "windows.toml").write_text(saved.replace("(pieces | prs):58", "(pieces | prs | budgets):58"))
         await pilot.press("ctrl+r")
         await settle(pilot)
-        assert app.said.startswith("reloaded config.toml and 9 windows")
+        assert app.said.startswith("reloaded config.toml and 10 windows")
         assert ("floor", "budgets") in app.feeds and app.panes[("floor", "budgets")].rows
         assert app.win == "floor" and app.focus_of["floor"] == "prs"
         (config_dir() / "windows.toml").write_text(saved.replace('layout = "budgets:26', 'layout = "budgets:26 |'))
@@ -486,8 +488,8 @@ async def test_a_process_pane_left_behind_keeps_no_old_flag_on_the_tab(fake, ove
 def test_a_narrow_tabs_line_drops_what_is_not_selected_then_the_run():
     app = make()
     app.ctx = Context(piece="attentive", sandbox="syn-running-otter-AAAAAA", process="helpers/nightly_clean")
-    assert app.tabs_line(184).plain.endswith("piece attentive   run syn-running-otter-AAAAAA   pull -   proc helpers/nightly_clean ")
-    assert app.tabs_line(166).plain.endswith("piece attentive   run syn-running-otter-AAAAAA   proc helpers/nightly_clean ")
+    assert app.tabs_line(196).plain.endswith("piece attentive   run syn-running-otter-AAAAAA   pull -   proc helpers/nightly_clean ")
+    assert app.tabs_line(184).plain.endswith("piece attentive   run syn-running-otter-AAAAAA   proc helpers/nightly_clean ")
     app.ctx.pr = "346"
     assert app.tabs_line(166).plain.endswith("piece attentive   pull #346   proc helpers/nightly_clean ")
-    assert {app.tabs_line(width).cell_len for width in (166, 150)} == {166, 150}
+    assert {app.tabs_line(width).cell_len for width in (184, 166, 162)} == {184, 166, 162}

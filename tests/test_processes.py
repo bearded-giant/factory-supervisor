@@ -5,7 +5,24 @@ from datetime import datetime, timezone
 
 import pytest
 
-from fsup.processes import COUNT, Process, Signal, calls, cron_processes, crons, health, interval, monitor, process_rows, runs, state, why, with_agents
+from fsup.processes import (
+    COUNT,
+    Process,
+    Signal,
+    calls,
+    cron_processes,
+    crons,
+    health,
+    interval,
+    monitor,
+    process_rows,
+    runs,
+    state,
+    tick_processes,
+    ticks,
+    why,
+    with_agents,
+)
 
 NOW = datetime(2026, 12, 26, 20, 26, tzinfo=timezone.utc).timestamp()
 SHOP = {"name": "shop", "vercel": "storefront", "monitors": "shop-", "cron": {}}
@@ -260,7 +277,15 @@ def test_only_the_newest_run_can_fail_an_agent(newest, older, ok):
 
 @pytest.mark.parametrize(
     "read",
-    [crons, lambda text: calls([], text, None), lambda text: monitor([], text), lambda text: runs([], text), lambda _: runs([], ""), lambda _: health("[]")],
+    [
+        crons,
+        lambda text: calls([], text, None),
+        lambda text: monitor([], text),
+        lambda text: runs([], text),
+        lambda _: runs([], ""),
+        lambda _: health("[]"),
+        lambda text: ticks(NOW, text),
+    ],
 )
 def test_readers_refuse_json_of_another_shape(read):
     with pytest.raises(ValueError):
@@ -395,3 +420,42 @@ def test_an_agent_row_holds_its_run_its_cost_and_its_bad_health(utc):
     assert {k: helper.cells[k] for k in want} == want and set(helper.raw["signals"]) == {"health"}
     down = process_rows(found, {"health": {"shop/judge": DOWN}, "runs": ran}, NOW)[0]
     assert (down.flag, down.cells["state"], down.cells["last"], down.cells["result"]) == ("bad", "failed", "2h 0m", "503")
+
+
+def jsonl(*rows):
+    return "".join(json.dumps({"start": NOW - ago, **rest}, ensure_ascii=False) + "\n" for ago, rest in rows)
+
+
+def test_a_tick_reads_its_newest_row_and_a_day_of_cost():
+    long = {"ok": True, "cost": 1.0, "result": "\ntwo notes read and one of them filed\nprivate"}
+    text = jsonl((90000, {"ok": True, "cost": 8.0}), (86400, {"cost": 0.5}), (300, long), (600, {"ok": False, "cost": 0.25, "result": "older"}))
+    assert ticks(NOW, text) == Signal(last=NOW - 300, ok=True, result="two notes read and one o", cost=1.75)
+
+
+def test_a_tick_row_needs_only_its_start():
+    assert ticks(NOW, jsonl((300, {}))) == Signal(last=NOW - 300)
+    text = "half a row}\n[1]\n" + '{"ok": true}\n{"start": null}\n\n' + jsonl((300, {"ok": True, "result": "a\u2028b"}))
+    assert ticks(NOW, text) == Signal(last=NOW - 300, ok=True, result="a")
+    for nothing in ("", "half a row}\n"):
+        with pytest.raises(ValueError):
+            ticks(NOW, nothing)
+
+
+@pytest.mark.parametrize(
+    "ago, row, every, want, waits",
+    [
+        (300, {"ok": True, "result": "nothing new"}, 900, "ok", ""),
+        (300, {"ok": False, "result": "no list"}, 900, "failed", "ticks no list"),
+        (300, {"ok": False}, 900, "failed", "ticks"),
+        (1921, {"ok": True}, 900, "late", "no run for 32m, every 15m"),
+        (1920, {"ok": True}, 900, "ok", ""),
+        (900000, {"ok": True}, None, "ok", ""),
+        (300, {"ok": True, "result": "missed"}, 900, "ok", ""),
+    ],
+)
+def test_a_tick_is_judged_by_its_rows(ago, row, every, want, waits):
+    spec = {"name": "reader", "group": "shop", "file": "/x", **({"every": every} if every else {})}
+    (found,) = tick_processes([spec])
+    got = process_rows([found], {"calls": {}, "ticks": {found.id: ticks(NOW, jsonl((ago, row)))}}, NOW)[0]
+    assert (got.cells["kind"], got.cells["state"], got.cells["waits"]) == ("tick", want, waits)
+    assert set(got.raw["signals"]) == {"ticks"} and got.key == ("process", "shop/reader")

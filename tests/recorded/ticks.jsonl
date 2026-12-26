@@ -1,0 +1,6 @@
+{"start": 1798192000.5, "secs": 310, "events": ["manual"], "ok": true, "rc": 0, "cost": 2.0, "turns": 40, "result": "four notes filed"}
+{"start": 1798228000.5, "secs": 48, "events": ["timer"], "ok": true, "rc": 0, "cost": 0.5, "turns": 9, "result": "one note filed"}
+{"start": 1798282000.5, "secs": 12, "events": ["timer"], "ok": false, "rc": 1, "cost": 0.25, "turns": 2, "result": "the list did not load"}
+{"start": 1798292800.5}
+{"start": 1798296400.5, "secs": 20, "events": ["timer"], "ok": true, "rc": 0, "cost": 0.1, "turns": 3, "result": "nothing new"}
+{"start": 1798300000.5, "secs": 35, "events": ["timer"], "ok": true, "rc": 0, "cost": 1.34, "turns": 12, "result": "two notes read and one of them filed\nthe other was a copy"}

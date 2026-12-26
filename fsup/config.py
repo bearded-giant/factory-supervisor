@@ -50,6 +50,7 @@ PROCESSES_KEYS = {"sentry": TEXT, "scope": TEXT, "grace": SECONDS}
 PROJECT_KEYS = {"name": TEXT, "vercel": TEXT, "host": TEXT, "edge_config": TEXT, "monitors": TEXT, "hide": TEXTS, "cron": TABLE, "agent": AGENTS}
 CRON_KEYS = {"name": TEXT, "monitor": TEXT, "switch": TEXTS, "every": SECONDS}
 AGENT_KEYS = {**CRON_KEYS, "health": PATH, "runs": TEXT, "kind": TEXT}
+TICK_KEYS = {"name": TEXT, "group": TEXT, "file": TEXT, "every": SECONDS}
 
 WINDOWS_TOML = """\
 [[window]]
@@ -296,6 +297,13 @@ health = "/eve/v1/health"
 name = "guard"
 monitor = "shop-guard"
 
+# a job on this machine that adds one JSON row a run to file; every is how often a row lands, not how often the job starts
+[[tick]]
+name = "reader"
+group = "shop"
+file = "~/.local/state/reader/ticks.jsonl"
+every = 900
+
 [keys]
 # action = "key" or ["key", "key"]; "" unbinds. fsup keys lists every action.
 """
@@ -316,6 +324,7 @@ class Config:
     windows: list = field(default_factory=list)
     processes: dict = field(default_factory=dict)
     projects: list = field(default_factory=list)
+    ticks: list = field(default_factory=list)
     config_path: Path | None = None
     windows_path: Path | None = None
 
@@ -438,6 +447,27 @@ def check_projects(projects: list, where: str) -> list:
     return projects
 
 
+def check_ticks(ticks: list, projects: list, where: str) -> list:
+    if not isinstance(ticks, list) or not all(isinstance(t, dict) for t in ticks):
+        raise ConfigError(f"{where}: tick must be [[tick]] tables")
+    taken = {f"{p['name']}/{a['name']}": "an agent" for p in projects for a in p.get("agent", [])}
+    taken |= {f"{p['name']}/{c['name']}": "a cron" for p in projects for c in p.get("cron", {}).values() if c.get("name")}
+    for i, tick in enumerate(ticks):
+        name = tick.get("name")
+        if not isinstance(name, str) or not name:
+            raise ConfigError(f"{where}: tick {i + 1} has no name")
+        at = f"{where}: tick {name!r}"
+        check_table(tick, TICK_KEYS, at)
+        for key in ("group", "file"):
+            if not tick.get(key):
+                raise ConfigError(f"{at} is missing {key!r}")
+        own = f"{tick['group']}/{name}"
+        if own in taken:
+            raise ConfigError(f"{at}: group {tick['group']!r} has {taken[own]} of that name")
+        taken[own] = "another tick"
+    return ticks
+
+
 def load(config_path: Path | None = None, windows_path: Path | None = None) -> Config:
     config_path = config_path or config_dir() / "config.toml"
     windows_path = windows_path or config_path.parent / "windows.toml"
@@ -467,6 +497,7 @@ def load(config_path: Path | None = None, windows_path: Path | None = None) -> C
         raise ConfigError(f"{config_path}: {e}") from e
     where = str(windows_path) if windows_path.exists() else "default windows"
     windows = _read(windows_path).get("window", []) if windows_path.exists() else tomllib.loads(WINDOWS_TOML)["window"]
+    projects = check_projects(raw.get("project", []), str(config_path))
     return Config(
         factory=factory,
         limits=raw.get("limits", {}),
@@ -476,7 +507,8 @@ def load(config_path: Path | None = None, windows_path: Path | None = None) -> C
         keys=keys,
         windows=check_windows(windows, where),
         processes=check_table(raw.get("processes", {}), PROCESSES_KEYS, f"{config_path}: [processes]"),
-        projects=check_projects(raw.get("project", []), str(config_path)),
+        projects=projects,
+        ticks=check_ticks(raw.get("tick", []), projects, str(config_path)),
         config_path=config_path,
         windows_path=windows_path,
     )

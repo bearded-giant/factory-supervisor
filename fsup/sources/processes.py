@@ -3,12 +3,13 @@ import json
 import re
 import shlex
 import time
+from dataclasses import replace
 from itertools import islice
 
 from rich.text import Text
 
 from fsup.model import Row
-from fsup.processes import GRACE, Signal, calls, cron_processes, crons, health, monitor, no_check_in, process_rows, runs, with_agents
+from fsup.processes import GRACE, Signal, calls, cron_processes, crons, health, monitor, no_check_in, process_rows, runs, tick_processes, ticks, with_agents
 from fsup.runner import first_line
 from fsup.sources.base import Source
 from fsup.sources.spend import money
@@ -22,7 +23,7 @@ RUNS_AGE = 120.0
 RUN_PAGES = 5
 NEAR = ("30m", "1m")
 FAR = ("3d", "1h")
-NO_ROWS = "no [[project]] in config.toml, or none of them has a cron or an agent"
+NO_ROWS = "no [[project]] or [[tick]] in config.toml, or no project has a cron or an agent"
 NO_ORG = "no sentry in [processes]"
 HTTP_ERROR = re.compile(r"returned error: (\d+)")
 COLUMNS = ("group", "name", "kind", "state", "last", "result", "every", "next", "cost", "waits")
@@ -61,6 +62,10 @@ def more_runs(argv: list, stdout: str) -> list | None:
     except (ValueError, KeyError, TypeError):
         return None
     return runs_argv(argv[4], argv[6], cursor) if cursor else None
+
+
+def tail_argv(file: str) -> list:
+    return ["tail", "-n", "50", file]
 
 
 def scope_of(config) -> str:
@@ -105,29 +110,34 @@ def unlisted(project: dict, error: str) -> Row:
 
 
 async def processes_gate(runner, ctx, config):
-    projects, scope, org = config.projects, scope_of(config), config.processes.get("sentry")
-    if not projects:
+    projects, jobs, scope = config.projects, tick_processes(config.ticks), scope_of(config)
+    if not projects and not jobs:
         return []
+    org = config.processes.get("sentry") if projects else None
     grace = config.processes.get("grace", GRACE)
     vercels = [p["vercel"] for p in projects]
     agents = [p for project in projects for p in with_agents(project, [])]
     probed, traced = [p for p in agents if p.health], {p.vercel: [q for q in agents if q.vercel == p.vercel] for p in agents if p.runs}
     wanted = [(crons_argv(name, scope), SLOW) for name in vercels]
-    wanted += [(calls_argv(vercels, scope, *NEAR), FRESH), (calls_argv(vercels, scope, *FAR), SLOW)]
+    wanted += [(calls_argv(vercels, scope, *NEAR), FRESH), (calls_argv(vercels, scope, *FAR), SLOW)] if projects else []
     wanted += [(monitors_argv(org), FRESH)] if org else []
     wanted += [(health_argv(p.health), FRESH) for p in probed] + [(runs_argv(name, scope), RUNS_AGE, more_runs) for name in traced]
+    wanted += [(tail_argv(job.file), FRESH) for job in jobs]
     results = iter(await asyncio.gather(*(read(runner, *want) for want in wanted)))
     drop_old_pages(runner)
     lists = [attempt(next(results), listed, project) for project in projects]
-    owned = [with_agents(project, own or []) for project, (own, _) in zip(projects, lists)]
+    taken = {job.id for job in jobs}
+    owned = [with_agents(project, [replace(p, name=p.path) if p.id in taken else p for p in own or []]) for project, (own, _) in zip(projects, lists)]
     found = [p for own in owned for p in own]
-    windows = [(r.stdout, attempt(r, lambda text: calls(found, text, None, grace))[1]) for r in islice(results, 2)]
+    windows = [(r.stdout, attempt(r, lambda text: calls(found, text, None, grace))[1]) for r in islice(results, 2 if projects else 0)] or [(None, None)] * 2
     monitors = next(results) if org else None
     checked, sentry_error = attempt(monitors, monitor, found) if org else (None, None)
     probes = [probe(next(results)) for _ in probed]
     traces = [attempt(next(results), runs, own) for own in traced.values()]
+    now = time.time()
+    ticked = {job.id: attempt(next(results), ticks, now)[0] for job in jobs}
     errors = [e for _, e in lists + windows + probes + traces] + ([sentry_error] if org else [])
-    if all(errors):
+    if all(errors) and not any(ticked.values()):
         return errors[0]
     signals = {"calls": calls(found, *(None if e else text for text, e in windows), grace)}
     if org:
@@ -154,10 +164,13 @@ async def processes_gate(runner, ctx, config):
             lacks["monitor"] = no_check_in(raw["monitor"], monitors.stdout) if org else NO_ORG
         return {name: {"command": shlex.join(argv) if argv else None, "error": lacks[name]} for name, (argv, _) in out.items()}
 
-    now, rows = time.time(), []
+    signals["ticks"], rows = ticked, []
     for project, own, (_, error) in zip(projects, owned, lists):
         rows += [unlisted(project, error)] if error else []
+        own = own + [job for job in jobs if job.group == project["name"]]
         rows += sorted(process_rows(own, signals, now, grace), key=lambda r: ORDER.get(r.cells["state"], 2))
+    names = {project["name"] for project in projects}
+    rows += process_rows([job for job in jobs if job.group not in names], signals, now, grace)
     for row in rows:
         gone = [name for name, said in row.raw.get("signals", {}).items() if not said and name != "monitor"]
         gone += ["sentry"] if sentry_error and row.raw.get("monitor") else []
@@ -188,7 +201,7 @@ def render_processes(rows: list, opts: dict, ctx, width: int) -> Text:
 SOURCES = {
     "processes": Source(
         name="processes",
-        what="each cron's and agent's state, last run, result and next run, by project",
+        what="each cron's, agent's and tick's state, last run, result and next run, by project",
         commands=[
             crons_argv("<project>", "{scope}"),
             calls_argv(["<project>"], "{scope}", *NEAR),
@@ -196,6 +209,7 @@ SOURCES = {
             monitors_argv("<org>"),
             health_argv("<host><path>"),
             runs_argv("<project>", "{scope}"),
+            tail_argv("<file>"),
         ],
         every=EVERY,
         parse=lambda outputs, ctx, opts, config: [],

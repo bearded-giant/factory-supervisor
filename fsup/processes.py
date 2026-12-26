@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from dataclasses import asdict, dataclass, field, replace
 from datetime import timedelta
@@ -16,12 +17,14 @@ MISSED = "missed"
 CHECK_INS = {"ok": (True, "ok"), "error": (False, "error"), "timeout": (False, "timeout"), "missed_checkin": (None, MISSED)}
 STATE_FLAG = {"failed": "bad", "late": "warn"}
 # the config field that gives a process each signal
-NEEDS = {"calls": "path", "monitor": "monitor", "health": "health", "runs": "runs"}
+NEEDS = {"calls": "path", "monitor": "monitor", "health": "health", "runs": "runs", "ticks": "file"}
 # a scheduled agent makes a run only when it has work, and health is no run: neither can say a schedule was missed
 UNTIMED = ("health", "runs")
 READY = (None, "ready")
 BAD_RUNS = ("failed", "error")
 NOUN = {"calls": "call", "monitor": "check-in"}
+DAY = 86400
+RESULT_WIDTH = 24
 
 
 @dataclass
@@ -37,6 +40,7 @@ class Process:
     schedule: str | None = None
     health: str | None = None
     runs: str | None = None
+    file: str | None = None
 
     @property
     def id(self) -> str:
@@ -142,6 +146,10 @@ def with_agents(project: dict, found: list) -> list:
             )
         ]
     return out
+
+
+def tick_processes(specs: list) -> list:
+    return [Process(t["group"], t["name"], "tick", t.get("every"), file=os.path.expanduser(t["file"])) for t in specs]
 
 
 def window(text: str) -> Window:
@@ -257,9 +265,32 @@ def runs(processes: list, text: str) -> dict:
     return out
 
 
+def ticks(now: float, text: str) -> Signal:
+    rows = []
+    # splitlines would also cut a row at a line separator inside its text
+    for row in text.split("\n"):
+        try:
+            row = json.loads(row)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and isinstance(row.get("start"), (int, float)):
+            rows.append(row)
+    if not rows:
+        raise ValueError("ticks: no row")
+    last = max(rows, key=lambda r: r["start"])
+    said = str(last.get("result") or "").strip().splitlines()
+    spent = sum(r.get("cost") or 0 for r in rows if now - r["start"] <= DAY) if any("cost" in r for r in rows) else None
+    return Signal(last=last["start"], ok=last.get("ok"), result=said[0][:RESULT_WIDTH] if said else "", cost=spent)
+
+
 def silence(timed: list, now: float) -> float:
     last = last_run(timed)
     return now - last if last else max((s.silent or 0 for s in timed), default=0)
+
+
+def missed(signals: dict) -> bool:
+    # only a monitor says so: a tick's result is free text
+    return bool(signals.get("monitor")) and signals["monitor"].result == MISSED
 
 
 def state(signals: dict, every: float | None, now: float, grace: float = GRACE) -> tuple:
@@ -272,10 +303,9 @@ def state(signals: dict, every: float | None, now: float, grace: float = GRACE) 
     name = newest(seen)
     run = seen[name]
     if run.ok is False:
-        return "failed", f"{name} {run.result}"
-    missed = next((name for name, s in seen.items() if s.result == MISSED), None)
-    if missed:
-        return "late", f"{missed} missed a check-in"
+        return "failed", f"{name} {run.result}".rstrip()
+    if missed(seen):
+        return "late", "monitor missed a check-in"
     timed = [s for name, s in seen.items() if name not in UNTIMED]
     if every and not timed:
         return "idle", ""
@@ -294,8 +324,7 @@ def why(signals: dict, every: float | None, now: float, grace: float = GRACE) ->
     name, quiet = newest(seen), silence(list(timed.values()), now)
     run, gap = seen[name], f"no {NOUN.get(newest(timed), 'run')} for {age(quiet)}"
     if what == "late":
-        missed = any(s.result == MISSED for s in seen.values())
-        return (waits if missed else gap) + (f", expected every {age(every)}" if every else "")
+        return (waits if missed(seen) else gap) + (f", expected every {age(every)}" if every else "")
     if what == "idle" and every:
         return f"no call or check-in to time it by, expected every {age(every)}"
     if what == "idle":
@@ -325,7 +354,7 @@ def process_rows(processes: list, signals: dict, now: float, grace: float = GRAC
             "result": run.result,
             "every": age(p.every) if p.every else p.schedule or "on request",
             "next": stamp(due) if due else "",
-            "cost": (own.get("runs") or Signal()).cost,
+            "cost": next((s.cost for s in own.values() if s and s.cost is not None), None),
             "waits": waits,
         }
         raw = {"id": p.id, **asdict(p), "signals": {name: asdict(s) if s else None for name, s in own.items()}}

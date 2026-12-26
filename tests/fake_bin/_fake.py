@@ -2,12 +2,14 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 RECORDED = Path(__file__).resolve().parent.parent / "recorded"
 OK = '{"ok":true}\n'
 ISO = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z")
+START = re.compile(r'(?<="start": )\d+(?:\.\d+)?')
 CALLS = {"30m": "cron_calls.json", "3d": "cron_calls_3d.json"}
 
 
@@ -236,6 +238,16 @@ def sentry(argv: list) -> str:
     return ""
 
 
+def tail(argv: list) -> str:
+    if Path(argv[-1]).name != "ticks.jsonl":
+        sys.stderr.write(f"tail: {argv[-1]}: No such file or directory\n")
+        sys.exit(1)
+    text = recorded("ticks.jsonl")
+    starts = [float(at) for at in START.findall(text)]
+    by = time.time() - 300 - max(starts, default=0)
+    return "".join(START.sub(lambda m: str(float(m[0]) + by), text).splitlines(True)[-int(flag(argv, "-n")) :])
+
+
 def main(prog: str) -> None:
     argv = sys.argv[1:]
     log(prog, argv)
@@ -244,4 +256,4 @@ def main(prog: str) -> None:
     fail = os.environ.get("FSUP_FAKE_FAIL")
     if fail and fail in " ".join(argv):
         die(f"failing on purpose: {fail}", 1)
-    sys.stdout.write({"vercel": vercel, "gh": gh, "curl": curl, "pnpm": pnpm, "sentry": sentry}[prog](argv))
+    sys.stdout.write({"vercel": vercel, "gh": gh, "curl": curl, "pnpm": pnpm, "sentry": sentry, "tail": tail}[prog](argv))

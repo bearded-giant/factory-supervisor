@@ -224,6 +224,14 @@ def test_processes_and_projects_load_as_written():
     ]
 
 
+def test_ticks_load_as_written_with_or_without_projects():
+    ticks = '[[tick]]\nname = "reader"\ngroup = "shop"\nfile = "~/ticks.jsonl"\nevery = 900\n\n[[tick]]\nname = "reader"\ngroup = "home"\nfile = "/x"\n'
+    want = [{"name": "reader", "group": "shop", "file": "~/ticks.jsonl", "every": 900}, {"name": "reader", "group": "home", "file": "/x"}]
+    for text in (BARE + ticks, BARE + PROCESSES + ticks):
+        write(config=text)
+        assert load().ticks == want
+
+
 def test_config_without_process_tables_loads_as_before():
     d = write(config=BARE)
     bare, raw = load(), tomllib.loads(BARE)
@@ -239,7 +247,7 @@ def test_config_without_process_tables_loads_as_before():
         config_path=d / "config.toml",
         windows_path=d / "windows.toml",
     )
-    assert bare.processes == {} and bare.projects == []
+    assert bare.processes == {} and bare.projects == [] and bare.ticks == []
     write(config=BARE + PROCESSES)
     assert replace(load(), processes={}, projects=[]) == bare
 
@@ -259,11 +267,13 @@ def test_starter_holds_a_placeholder_project():
             "cron": {"/api/cron/guard": {"name": "guard", "monitor": "shop-guard"}},
         }
     ]
+    assert cfg.ticks == [{"name": "reader", "group": "shop", "file": "~/.local/state/reader/ticks.jsonl", "every": 900}]
     assert cfg.key_overrides == {}
 
 
 SHOP = '[[project]]\nname = "shop"\nvercel = "storefront"\n'
 AGENT = SHOP + 'host = "https://shop.example.com"\n[[project.agent]]\nname = "judge"\n'
+TICK = '[[tick]]\nname = "reader"\ngroup = "shop"\nfile = "/x"\n'
 CRON = SHOP + 'edge_config = "ecfg_example"\n[project.cron."/api/cron/guard"]\n'
 
 
@@ -320,6 +330,19 @@ CRON = SHOP + 'edge_config = "ecfg_example"\n[project.cron."/api/cron/guard"]\n'
         (AGENT + 'switch = ["shop"]\n', "project 'shop' agent 'judge': switch 'shop' must be \"item:path\""),
         (AGENT + 'switch = ["shop:live"]\n', "project 'shop' agent 'judge': a switch needs the project's edge_config"),
         (SHOP + '[[project.agent]]\nname = "judge"\nhealth = "/health"\n', "project 'shop' agent 'judge': health needs the project's host"),
+        ('tick = "x"\n', "tick must be [[tick]] tables"),
+        ('[tick]\nname = "reader"\n', "tick must be [[tick]] tables"),
+        ('[[tick]]\ngroup = "shop"\n', "tick 1 has no name"),
+        (TICK + "[[tick]]\nname = 2\n", "tick 2 has no name"),
+        ('[[tick]]\nname = "reader"\nfile = "/x"\n', "tick 'reader' is missing 'group'"),
+        ('[[tick]]\nname = "reader"\ngroup = "shop"\n', "tick 'reader' is missing 'file'"),
+        ('[[tick]]\nname = "reader"\ngroup = 1\n', "tick 'reader' group must be a string"),
+        ('[[tick]]\nname = "reader"\nfile = 1\n', "tick 'reader' file must be a string"),
+        (TICK + "every = 0\n", "tick 'reader' every must be whole seconds above 0"),
+        (TICK + 'switch = ["shop:live"]\n', "tick 'reader': unknown option 'switch'"),
+        (TICK + TICK, "tick 'reader': group 'shop' has another tick of that name"),
+        (AGENT.replace("judge", "reader") + TICK, "tick 'reader': group 'shop' has an agent of that name"),
+        (CRON + 'name = "reader"\n' + TICK, "tick 'reader': group 'shop' has a cron of that name"),
     ],
 )
 def test_bad_process_tables_are_refused(text, said):

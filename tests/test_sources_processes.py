@@ -23,8 +23,8 @@ SHOP_ROWS = ["search", "compare", "guard", "intake", "import", "notes", "sync", 
 HELPERS_ROWS = ["nightly_clean", "quiet_check", "stage_check", "judge"]
 
 
-def config(*projects, **processes):
-    return Config(factory=dict(FACTORY), processes={"sentry": "acme", **processes}, projects=list(projects))
+def config(*projects, ticks=(), **processes):
+    return Config(factory=dict(FACTORY), processes={"sentry": "acme", **processes}, projects=list(projects), ticks=list(ticks))
 
 
 def with_agent(project, *specs):
@@ -33,6 +33,10 @@ def with_agent(project, *specs):
 
 def runs_argv(project, *page):
     return ["vercel", "agent-runs", "list", "-p", project, "--scope", "acme", *page, "-n", "100", "--json"]
+
+
+def tick(name, group="shop", file="/state/ticks.jsonl", **more):
+    return {"name": name, "group": group, "file": file, **more}
 
 
 def feed_of(cfg):
@@ -71,9 +75,9 @@ def test_pane_json_through_the_fake_clis(fake, tmp_path, monkeypatch, capsys):
     path.write_text(path.read_text().replace("[keys]\n", HELPERS_TOML))
     assert cli.main(["pane", "processes", "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
-    assert [r["cells"]["name"] for r in rows] == SHOP_ROWS + ["helper"] + HELPERS_ROWS
-    assert [r["cells"]["group"] for r in rows] == ["shop"] * 9 + ["helpers"] * 4
-    assert [r["cells"]["state"] for r in rows] == ["late"] + ["ok"] * 7 + ["idle", "failed"] + ["ok"] * 3
+    assert [r["cells"]["name"] for r in rows] == SHOP_ROWS + ["helper", "reader"] + HELPERS_ROWS
+    assert [r["cells"]["group"] for r in rows] == ["shop"] * 10 + ["helpers"] * 4
+    assert [r["cells"]["state"] for r in rows] == ["late"] + ["ok"] * 7 + ["idle", "ok", "failed"] + ["ok"] * 3
     assert [(r["key"], r["flag"]) for r in rows if r["flag"]] == [(["process", "shop/search"], "warn"), (["process", "helpers/nightly_clean"], "bad")]
 
 
@@ -292,6 +296,59 @@ async def test_an_agent_keeps_its_row_without_the_cron_list(fake, monkeypatch):
 def test_the_fake_refuses_since_beside_next(fake):
     got = subprocess.run(runs_argv("storefront", "--since", "24h", "--next", "PAGE_2"), capture_output=True, text=True, check=False)
     assert got.returncode == 1 and "--since" in got.stderr
+
+
+async def test_ticks_sit_under_their_project_or_after_them_all(fake, monkeypatch):
+    monkeypatch.setenv("HOME", "/home/user")
+    ticks = [tick("porter", "home", "/x/~/ticks.jsonl"), tick("reader", file="~/state/ticks.jsonl", every=900), tick("clerk", "attic")]
+    feed = await read(config(with_agent(SHOP, HELPER), HELPERS, ticks=ticks))
+    assert [r.cells["name"] for r in feed.rows] == SHOP_ROWS + ["helper", "reader"] + HELPERS_ROWS + ["porter", "clerk"]
+    names = ("kind", "state", "last", "result", "every", "waits")
+    assert cells(feed, *names)[("shop", "reader")] == ("tick", "ok", "5m", "two notes read and one o", "15m", "")
+    assert cells(feed, "cost")[("shop", "reader")][0] == pytest.approx(0.5 + 0.25 + 0.1 + 1.34)
+    asked = sorted(a for a in fake.argvs() if a[0] == "tail")
+    assert asked == [["tail", "-n", "50", file] for file in ("/home/user/state/ticks.jsonl", "/state/ticks.jsonl", "/x/~/ticks.jsonl")]
+    assert "tail -n 50 /home/user/state/ticks.jsonl" in feed.rows[0].command.split("\n")
+
+
+async def test_a_config_with_ticks_alone_reads_only_its_files(fake):
+    feed = await read(config(ticks=[tick("reader"), tick("gone", file="/state/gone.jsonl", every=60)]))
+    assert feed.error is None and {a[0] for a in fake.argvs()} == {"tail"} and len(fake.argvs()) == 2
+    assert cells(feed, "state", "waits") == {("shop", "reader"): ("ok", ""), ("shop", "gone"): ("unknown", "no signal: ticks")}
+    feed = await read(config(ticks=[tick("gone", file="/state/gone.jsonl")]))
+    assert feed.error is None and [r.cells["state"] for r in feed.rows] == ["unknown"]
+
+
+async def test_a_missing_tick_file_leaves_the_other_rows_alone(fake):
+    plain, more = await read(config(SHOP, HELPERS)), await read(config(SHOP, HELPERS, ticks=[tick("gone", file="/state/gone.jsonl")]))
+    assert cells(more, "state", "result", "waits").pop(("shop", "gone")) == ("unknown", "", "no signal: ticks")
+    assert [r.cells for r in more.rows if r.cells["name"] != "gone"] == [r.cells for r in plain.rows]
+
+
+@pytest.mark.parametrize("text", ["", "half a row}\n"])
+async def test_a_tick_file_without_a_row_is_no_signal(fake, override, text):
+    override("ticks.jsonl", text)
+    assert cells(await read(config(ticks=[tick("reader")])), "state", "waits") == {("shop", "reader"): ("unknown", "no signal: ticks")}
+
+
+async def test_a_failed_tick_leads_its_project(fake, override):
+    override("ticks.jsonl", '{"start": 1.5, "ok": true}\n{"start": 9.5, "ok": false, "rc": 1, "result": "no list"}\n')
+    feed = await read(config(SHOP, ticks=[tick("reader")]))
+    assert [r.cells["name"] for r in feed.rows[:2]] == ["reader", "search"]
+    assert (feed.rows[0].cells["state"], feed.rows[0].flag, feed.rows[0].cells["waits"]) == ("failed", "bad", "ticks no list")
+
+
+async def test_a_tick_keeps_its_row_when_every_other_command_fails(fake, monkeypatch):
+    monkeypatch.setenv("FSUP_FAKE_FAIL", "--json")
+    feed = await read(config(SHOP, ticks=[tick("reader")]))
+    assert feed.error is None and [(r.cells["name"], r.cells["state"]) for r in feed.rows] == [("", "unknown"), ("reader", "ok")]
+    assert (await read(config(SHOP, ticks=[tick("gone", file="/state/gone.jsonl")]))).error == "fake: failing on purpose: --json"
+
+
+async def test_a_found_cron_gives_its_name_to_a_tick(fake):
+    feed = await read(config(SHOP, ticks=[tick("sync")]))
+    keys = [r.key[1] for r in feed.rows]
+    assert len(set(keys)) == len(keys) == 9 and {"shop/sync", "shop//api/cron/sync"} <= set(keys)
 
 
 async def test_no_project_is_one_line_and_no_command(fake):

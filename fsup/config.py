@@ -652,8 +652,8 @@ def windows_toml(windows: list) -> str:
         out += ["[[window]]", f"name = {toml_value(win['name'])}", f"layout = {toml_value(win['layout'])}", ""]
         pids = set(pane_ids(parse_layout(win["layout"])))
         for pid, opts in (win.get("pane") or {}).items():
-            # the source dialog can leave a pin that check_windows refuses, and the next start has to load this file
-            if "process" in opts and pin_error(opts.get("source", pid), opts["process"]):
+            # the source dialog carries a pin over to a source that has no use for it
+            if opts.get("source", pid) not in PINNED:
                 opts = {k: v for k, v in opts.items() if k != "process"}
             if pid in pids and opts:
                 out.append(f"[window.pane.{pid}]")
@@ -663,9 +663,12 @@ def windows_toml(windows: list) -> str:
 
 
 def save_windows(windows: list, path: Path) -> Path:
+    text = windows_toml(windows)
+    # what the next start would refuse is never written
+    check_windows(tomllib.loads(text)["window"], path.name)
     path = path.resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".toml.tmp")
-    tmp.write_text(windows_toml(windows))
+    tmp.write_text(text)
     tmp.replace(path)
     return path

@@ -1056,7 +1056,7 @@ class FsupApp(App):
         path = self.config.windows_path or config_dir() / "windows.toml"
         try:
             save_windows(self.windows, path)
-        except OSError as e:
+        except (OSError, ValueError) as e:
             return f"could not save: {e}"
         self.config.windows_path = path
         return f"saved {len(self.windows)} windows to {path}"

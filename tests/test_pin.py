@@ -224,11 +224,31 @@ async def test_a_pinned_pane_changes_its_source_and_keeps_no_default_title(home,
         assert await pick_source(pilot, "s", "process", "process=guard") == "process=shop/guard"
         assert await wait(app, pilot, lambda: app.feeds[("guard", "process")].rows and not app.busy)
         assert app.pane().text.plain == "no process guard"
-        saved = load().windows
+        path = config_dir() / "windows.toml"
+        saved = path.read_text()
         await pilot.press("ctrl+s")
         await pilot.pause()
-    assert saved[1]["pane"]["process"] == {"source": "budgets"} and "process" not in load().windows[1]["pane"]
+        assert app.said == "could not save: windows.toml: window 'guard' pane 'process': process 'guard' must be \"<group>/<name>\""
+        assert path.read_text() == saved and load().windows[1]["pane"]["process"] == {"source": "budgets"}
     await app.runner.close()
+
+
+async def test_a_save_the_next_start_would_refuse_keeps_the_file(home, fake):  # noqa: F811
+    path = config_dir() / "windows.toml"
+    path.write_text(GUARD_TOML)
+    app = FsupApp(load(), poll=False)
+    async with app.run_test(size=(184, 50)) as pilot:
+        await pick_source(pilot, "|", "cmd", "")
+        await pilot.press("ctrl+s")
+        await pilot.pause()
+        assert app.said == """could not save: windows.toml: window 'agents' pane 'cmd': a cmd pane needs run = "...\""""
+        assert path.read_text() == GUARD_TOML and list(path.parent.glob("*.tmp")) == []
+        assert app.pane_order() == ["processes", "cmd", "process"]
+        await pick_source(pilot, "s", "cmd", "'run=echo hello'")
+        await pilot.press("ctrl+s")
+        await pilot.pause()
+        assert app.said.startswith("saved 2 windows")
+    assert load().windows[0]["pane"] == {"cmd": {"run": "echo hello"}}
 
 
 def test_the_cli_takes_the_pin_as_an_option(home, capsys):  # noqa: F811

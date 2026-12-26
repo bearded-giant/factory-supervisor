@@ -31,7 +31,7 @@ def test_xdg_honored(home):
 def test_starter_loads_with_default_windows():
     write()
     cfg = load()
-    assert [w["name"] for w in cfg.windows] == ["floor", "piece", "runs", "review", "tick", "spend", "plan", "history"]
+    assert [w["name"] for w in cfg.windows] == ["floor", "piece", "runs", "review", "tick", "spend", "plan", "history", "agents"]
     assert cfg.factory["channels"] == ["storefront/work", "factory/proof"]
     assert cfg.limits["job"]["adapter-build"]["minutes"] == 90 and cfg.limits["lane"]["adapter"]["live_runs"] == 4
     assert cfg.actions_on is False
@@ -137,13 +137,14 @@ def test_starter_limits_copy_the_factory_jobs():
     assert all(tuple(jobs[j][k] for k in keys) == (5, 120, 25, 2, 2) for j in MAINT_JOBS)
 
 
-def test_default_windows_hold_the_plan_window_and_end_with_history():
+def test_default_windows_hold_the_plan_and_history_windows_and_end_with_agents():
     import tomllib
 
     windows = tomllib.loads(WINDOWS_TOML)["window"]
-    assert [w["name"] for w in windows] == ["floor", "piece", "runs", "review", "tick", "spend", "plan", "history"]
-    assert windows[-2]["layout"] == "status"
-    assert windows[-1]["pane"]["issues"] == {"source": "tasks", "state": "blocked,failed", "past": True, "title": "past issues"}
+    assert [w["name"] for w in windows] == ["floor", "piece", "runs", "review", "tick", "spend", "plan", "history", "agents"]
+    assert windows[-3]["layout"] == "status"
+    assert windows[-2]["pane"]["issues"] == {"source": "tasks", "state": "blocked,failed", "past": True, "title": "past issues"}
+    assert windows[-1]["layout"] == "processes:60 | (process:45 / activity)" and "pane" not in windows[-1]
     assert tomllib.loads(CONFIG_TOML)["source"]["status"] == {}
 
 

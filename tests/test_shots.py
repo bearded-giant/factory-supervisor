@@ -21,6 +21,7 @@ NAMES = [
     "15-confirm-reply",
     "16-confirm-cancel",
     "17-history",
+    "18-agents",
 ]
 
 
@@ -42,6 +43,7 @@ async def test_shots_render_every_window(tmp_path, monkeypatch):
     assert "reply&#160;on&#160;gorgias-plan" in text["15-confirm-reply"] and "stdin" in text["15-confirm-reply"]
     assert "cancel&#160;okendo-plan" in text["16-confirm-cancel"] and "superseded" in text["16-confirm-cancel"]
     assert "l1-budget" in text["17-history"] and "nothing&#160;waits&#160;on&#160;it" in text["17-history"]
+    assert "helpers/nightly_clean" in text["18-agents"] and "503" in text["18-agents"] and "!2" in text["18-agents"]
     assert not (tmp_path / "state").exists() or not list((tmp_path / "state").rglob("actions.log"))
 
 

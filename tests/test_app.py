@@ -5,15 +5,18 @@ import tomllib
 import pytest
 from conftest import FACTORY, recorded
 from rich.text import Text
+from test_selection import enter_on, wait
+from test_sources_processes import override  # noqa: F401  pylint: disable=unused-import
 from textual.widgets import Input
 
 from fsup.app import FsupApp, Overlay, Picker, help_overlay
 from fsup.config import CONFIG_TOML, SOURCE_NAMES, WINDOWS_TOML, Config, check_windows, config_dir, init, load
 from fsup.keys import resolve_keys
-from fsup.model import Row
+from fsup.model import Context, Row
 from fsup.runner import Result, Runner
 from fsup.shots import sample_config
 from fsup.sources.base import Source
+from fsup.theme import P
 
 PIECES = ["attentive", "judge_me", "omnisend"]
 
@@ -55,9 +58,17 @@ async def test_windows_by_number_and_brackets():
         assert app.win == "runs"
         await pilot.press("[", "[")
         assert app.win == "floor"
+        assert [b.display for b in app.query(".window")] == [True] + [False] * 8
+        await pilot.press("9")
+        assert app.win == "agents" and app.focus_of["agents"] == "processes"
+        await pilot.press("]")
+        assert app.win == "floor"
+        await pilot.press("[")
+        assert app.win == "agents"
+        await pilot.press("1")
+        app.windows = app.windows[:8]
         await pilot.press("9")
         assert app.win == "floor"
-        assert [b.display for b in app.query(".window")] == [True] + [False] * 7
 
 
 async def test_tab_cycles_and_hjkl_by_geometry():
@@ -205,6 +216,7 @@ async def test_every_default_window_reads_the_fake_factory(fake, tmp_path, monke
         windows=check_windows(tomllib.loads(WINDOWS_TOML)["window"], "test"),
         source={"budgets": {"keys": ["factory-storefront-build"]}},
         limits=tomllib.loads(CONFIG_TOML)["limits"],
+        projects=tomllib.loads(CONFIG_TOML)["project"],
     )
     app = FsupApp(cfg)
     async with app.run_test(size=(184, 50)) as pilot:
@@ -300,7 +312,7 @@ async def test_last_pane_and_last_window_stay():
         assert app.win == "health" and ("health", "app") in app.feeds and ("health", "app") in app.panes
         await pilot.press("&")
         await settle(pilot)
-        assert app.win == "history" and all(w["name"] != "health" for w in app.windows) and not any(k[0] == "health" for k in app.feeds)
+        assert app.win == "agents" and all(w["name"] != "health" for w in app.windows) and not any(k[0] == "health" for k in app.feeds)
 
 
 async def test_save_then_reload_and_a_bad_file_keeps_state(tmp_path, monkeypatch):
@@ -313,13 +325,13 @@ async def test_save_then_reload_and_a_bad_file_keeps_state(tmp_path, monkeypatch
         await pilot.press("tab", "|", *"prs", "enter")
         await settle(pilot)
         await pilot.press("ctrl+s")
-        assert app.said.startswith("saved 8 windows")
+        assert app.said.startswith("saved 9 windows")
         saved = (config_dir() / "windows.toml").read_text()
         assert 'layout = "stages:22 / ((pieces | prs):58 | (needs-you:28 / replies:44 / feed))"' in saved
         (config_dir() / "windows.toml").write_text(saved.replace("(pieces | prs):58", "(pieces | prs | budgets):58"))
         await pilot.press("ctrl+r")
         await settle(pilot)
-        assert app.said.startswith("reloaded config.toml and 8 windows")
+        assert app.said.startswith("reloaded config.toml and 9 windows")
         assert ("floor", "budgets") in app.feeds and app.panes[("floor", "budgets")].rows
         assert app.win == "floor" and app.focus_of["floor"] == "prs"
         (config_dir() / "windows.toml").write_text(saved.replace('layout = "budgets:26', 'layout = "budgets:26 |'))
@@ -422,3 +434,59 @@ async def test_a_window_with_only_yellow_flags_counts_in_yellow():
         assert app.panes[("floor", "pieces")].worst == "warn"
         spans = [s for s in app.query_one("#tabs").render().spans if "!1" == app.query_one("#tabs").render().plain[s.start : s.end].strip()]
         assert spans and "rgb(249,226,175)" in str(spans[0].style)
+
+
+def tab_count(app, name):
+    line = app.tabs_line(184)
+    start, end = next(s[:2] for s in app.tab_spans if s[2] == name)
+    return next(((line.plain[s.start : s.end].strip(), s.style) for s in line.spans if start < s.start < end), None)
+
+
+def agents_app(*projects):
+    cfg = sample_config()
+    cfg.projects = [p for p in cfg.projects if p["name"] in projects]
+    return FsupApp(cfg)
+
+
+@pytest.mark.parametrize("project, process, color", [("helpers", "helpers/nightly_clean", "red"), ("shop", "shop/search", "yellow")])
+async def test_the_agents_tab_counts_a_failed_process_in_red_and_a_late_one_in_yellow_once(fake, project, process, color):
+    app = agents_app(project)
+    listed, why, calls = (app.feeds[("agents", name)] for name in ("processes", "process", "activity"))
+    async with app.run_test(size=(184, 50)) as pilot:
+        assert await wait(app, pilot, lambda: listed.rows)
+        assert app.win == "floor" and tab_count(app, "agents") == ("!1", f"bold {P[color]}")
+        await pilot.press("9")
+        assert await wait(app, pilot, lambda: why.waiting and calls.waiting)
+        assert app.pane().pid == "processes" and app.pane().cursor == 0 and app.ctx.process is None
+        assert all(app.panes[("agents", name)].body.render().plain.endswith("\npick a process") for name in ("process", "activity"))
+        await enter_on(app, pilot, "processes", ("process", process))
+        assert await wait(app, pilot, lambda: why.rows and calls.rows)
+        assert app.panes[("agents", "process")].flags == 1 and tab_count(app, "agents") == ("!1", f"bold {P[color]}")
+    await app.runner.close()
+
+
+async def test_a_process_pane_left_behind_keeps_no_old_flag_on_the_tab(fake, override):  # noqa: F811
+    app = agents_app("helpers")
+    listed, why = (app.feeds[("agents", name)] for name in ("processes", "process"))
+    async with app.run_test(size=(184, 50)) as pilot:
+        await pilot.press("9")
+        assert await wait(app, pilot, lambda: listed.rows)
+        await enter_on(app, pilot, "processes", ("process", "helpers/nightly_clean"))
+        assert await wait(app, pilot, lambda: why.rows and not app.busy)
+        await pilot.press("1")
+        override("cron_calls_3d.json", recorded("cron_calls_3d.json").replace('"503"', '"200"'))
+        app.runner.cache.clear()
+        await app.poll(("agents", "processes"))
+        assert [r.flag for r in listed.rows] == [None] * 4 and any(r.flag for r in why.rows)
+        assert tab_count(app, "agents") is None
+    await app.runner.close()
+
+
+def test_a_narrow_tabs_line_drops_what_is_not_selected_then_the_run():
+    app = make()
+    app.ctx = Context(piece="attentive", sandbox="syn-running-otter-AAAAAA", process="helpers/nightly_clean")
+    assert app.tabs_line(184).plain.endswith("piece attentive   run syn-running-otter-AAAAAA   pull -   proc helpers/nightly_clean ")
+    assert app.tabs_line(166).plain.endswith("piece attentive   run syn-running-otter-AAAAAA   proc helpers/nightly_clean ")
+    app.ctx.pr = "346"
+    assert app.tabs_line(166).plain.endswith("piece attentive   pull #346   proc helpers/nightly_clean ")
+    assert {app.tabs_line(width).cell_len for width in (166, 150)} == {166, 150}

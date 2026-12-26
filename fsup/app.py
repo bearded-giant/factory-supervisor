@@ -454,16 +454,17 @@ class FsupApp(App):
         if key not in self.aimed and not pane.holding() and pane.seek({("task", self.ctx.task), ("piece", self.ctx.piece)} - {("task", None), ("piece", None)}):
             self.aimed.add(key)
 
+    def flagged(self, name: str) -> list:
+        feeds = [(pid, self.feeds[(name, pid)]) for pid in self.pane_order(name)]
+        # a pane that follows a process is not read off screen, so its flag can outlive the one in the list
+        rows = [(f"{pid}:{i}", row) for pid, feed in feeds if "process" not in feed.source.follows for i, row in enumerate(feed.rows)]
+        return [(row.flag_key or at, row.flag) for at, row in rows if row.flag]
+
     def flag_count(self, name: str) -> int:
-        seen = set()
-        for pid in self.pane_order(name):
-            for i, row in enumerate(self.feeds[(name, pid)].rows):
-                if row.flag:
-                    seen.add(row.flag_key or f"{pid}:{i}")
-        return len(seen)
+        return len({key for key, _ in self.flagged(name)})
 
     def flag_level(self, name: str) -> str:
-        return "bad" if any(r.flag == "bad" for pid in self.pane_order(name) for r in self.feeds[(name, pid)].rows) else "warn"
+        return "bad" if any(flag == "bad" for _, flag in self.flagged(name)) else "warn"
 
     def paint_frame(self) -> None:
         if not self.tabs_bar.is_mounted:
@@ -485,17 +486,22 @@ class FsupApp(App):
                 t.append(f"!{flags} ", style=f"bold {FLAG_COLOR[self.flag_level(win['name'])]}")
             self.tab_spans.append((start, t.cell_len, win["name"]))
         c = self.ctx
-        right = Text.assemble(
-            ("piece ", P["dim"]),
-            (c.piece or "-", f"bold {P['mauve']}"),
-            ("   run ", P["dim"]),
-            (c.sandbox or "-", P["text"]),
-            ("   pull ", P["dim"]),
-            (f"#{c.pr}" if c.pr else "-", P["blue"]),
-            ("   proc ", P["dim"]),
-            (c.process or "-", P["teal"]),
-            (" ", None),
-        )
+        picks = [
+            ("piece", c.piece, f"bold {P['mauve']}"),
+            ("run", c.sandbox, P["text"]),
+            ("pull", f"#{c.pr}" if c.pr else None, P["blue"]),
+            ("proc", c.process, P["teal"]),
+        ]
+
+        def picked() -> Text:
+            return Text("   ").join(Text.assemble((f"{name} ", P["dim"]), (value or "-", style)) for name, value, style in picks) + Text(" ")
+
+        # beside nine tabs four long names do not fit: what is not selected goes first, then the run, the longest
+        for drop in [p for p in reversed(picks) if not p[1]] + [p for p in picks if p[0] == "run" and p[1]]:
+            if t.cell_len + picked().cell_len < width:
+                break
+            picks.remove(drop)
+        right = picked()
         t.pad_right(max(1, width - t.cell_len - right.cell_len))
         return t + right
 

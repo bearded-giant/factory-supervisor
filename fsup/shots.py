@@ -8,7 +8,7 @@ from textual.geometry import Offset
 from textual.selection import Selection
 
 from fsup.app import FsupApp, help_overlay
-from fsup.config import CONFIG_TOML, WINDOWS_TOML, Config, check_windows
+from fsup.config import CONFIG_TOML, WINDOWS_TOML, Config, check_projects, check_windows
 from fsup.dialog import Confirm
 from fsup.keys import resolve_keys
 
@@ -38,6 +38,8 @@ def sample_config() -> Config:
         actions={"enabled": True, "hard_stop": STOP_SHOWN},
         keys=resolve_keys({}),
         windows=check_windows(tomllib.loads(WINDOWS_TOML)["window"], "default windows"),
+        processes=starter["processes"],
+        projects=check_projects([*starter["project"], {"name": "helpers", "vercel": "helpers"}], "starter config"),
     )
 
 
@@ -184,5 +186,12 @@ async def shoot_in(out: Path, written: list, piece: str) -> list:
         )
         await window("history", "issues")
         await snap("17-history")
+        await window("agents", "processes")
+        at = row_index(app, "agents", "processes", "process", "helpers/nightly_clean")
+        if at is not None:
+            app.pane().cursor = at
+            await app.select(app.pane().current_key())
+            await settle(app, pilot)
+        await snap("18-agents")
     await app.runner.close()
     return written

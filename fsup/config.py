@@ -108,6 +108,10 @@ source = "tasks"
 state = "blocked,failed"
 past = true
 title = "past issues"
+
+[[window]]
+name = "agents"
+layout = "processes:60 | (process:45 / activity)"
 """
 
 CONFIG_TOML = """\

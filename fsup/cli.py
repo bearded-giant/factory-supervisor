@@ -34,7 +34,7 @@ def parser() -> argparse.ArgumentParser:
     pane = sub.add_parser("pane", help="read one source once and print it")
     pane.add_argument("source")
     pane.add_argument("--json", action="store_true", help="print the rows as JSON")
-    pane.add_argument("-o", "--opt", action="append", default=[], metavar="KEY=VALUE", help="a pane option: state, label, run, every")
+    pane.add_argument("-o", "--opt", action="append", default=[], metavar="KEY=VALUE", help="a pane option: state, label, run, every, process")
     for name in CONTEXT_NAMES:
         pane.add_argument(f"--{name}", help=f"the selected {name}")
     shots = sub.add_parser("shots", help="render every default window to SVG on recorded data")

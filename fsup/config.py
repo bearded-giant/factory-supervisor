@@ -40,7 +40,9 @@ SOURCE_NAMES = (
     "unit",
 )
 FACTORY_KEYS = ("scope", "board", "channels", "project", "tag", "repo", "branch_prefix", "edge_config", "healthz")
-PANE_OPTIONS = {"source", "title", "every", "state", "label", "run", "wrap", "follow", "past"}
+PANE_OPTIONS = {"source", "title", "every", "state", "label", "run", "wrap", "follow", "past", "process"}
+# the sources a pane can pin to one process
+PINNED = ("process", "activity", "flow", "units")
 TEXT, TEXTS, SECONDS, TABLE = "a string", "a list of strings", "whole seconds above 0", "a table"
 AGENTS, PATH = "[[project.agent]] tables", "a path that starts with /"
 VALUE_CHECKS = {
@@ -388,7 +390,21 @@ def _read(path: Path) -> dict:
 def pane_opts(win: dict, pid: str) -> dict:
     opts = dict(win.get("pane", {}).get(pid, {}))
     opts.setdefault("source", pid)
+    if isinstance(opts.get("process"), str):
+        title = opts.get("title", f"{opts['source']} · {opts['process'].partition('/')[2]}")
+        # the app fills a title from the selection, and this pane's process is not that one
+        opts["title"] = str(title).replace("{process}", opts["process"])
     return opts
+
+
+def check_pin(source: str, opts: dict, where: str) -> None:
+    if "process" not in opts:
+        return
+    if source not in PINNED:
+        raise ConfigError(f"{where}: source {source!r} takes no process; {', '.join(PINNED)} do")
+    group, _, name = opts["process"].partition("/") if isinstance(opts["process"], str) else ("", "", "")
+    if not group or not name:
+        raise ConfigError(f'{where}: process {opts["process"]!r} must be "<group>/<name>"')
 
 
 def check_windows(windows: list, where: str) -> list:
@@ -415,6 +431,7 @@ def check_windows(windows: list, where: str) -> list:
                 raise ConfigError(f"{where}: window {name!r} pane {pid!r}: unknown option {sorted(unknown)[0]!r}")
             if opts["source"] not in SOURCE_NAMES:
                 raise ConfigError(f"{where}: window {name!r} pane {pid!r}: no source named {opts['source']!r}")
+            check_pin(opts["source"], opts, f"{where}: window {name!r} pane {pid!r}")
             if opts["source"] == "cmd" and not opts.get("run"):
                 raise ConfigError(f'{where}: window {name!r} pane {pid!r}: a cmd pane needs run = "..."')
     return windows
@@ -567,9 +584,10 @@ def load(config_path: Path | None = None, windows_path: Path | None = None) -> C
         factory["channels"] = [factory["channels"]]
     if not factory["channels"] or not all(isinstance(c, str) for c in factory["channels"]):
         raise ConfigError(f"{config_path}: [factory] channels must be a list of channel names")
-    for name in raw.get("source", {}):
+    for name, opts in raw.get("source", {}).items():
         if name not in SOURCE_NAMES:
             raise ConfigError(f"{config_path}: [source.{name}] names no source")
+        check_pin(name, opts, f"{config_path}: [source.{name}]")
     actions = raw.get("actions", {})
     if "enabled" in actions and not isinstance(actions["enabled"], bool):
         raise ConfigError(f"{config_path}: [actions] enabled must be true or false")

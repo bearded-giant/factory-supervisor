@@ -7,7 +7,7 @@ from collections import deque
 from dataclasses import dataclass
 
 from fsup.model import Context
-from fsup.sources.base import Source, argvs, fill_opts
+from fsup.sources.base import Source, argvs, fill_opts, pin
 
 TIMEOUT = 45.0
 PAGES = 10
@@ -214,6 +214,7 @@ class Runner:
 class Feed:
     def __init__(self, source: Source, opts: dict, runner: Runner, config):
         self.source, self.opts, self.runner, self.config = source, opts, runner, config
+        self.source = pin(source, self.options)
         self.rows: list = []
         self.argvs: list = []
         self.waiting: str | None = None

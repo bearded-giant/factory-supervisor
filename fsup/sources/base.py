@@ -1,7 +1,7 @@
 import json
 import re
 import string
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable
 
 from fsup.model import CONTEXT_NAMES, Context
@@ -42,6 +42,22 @@ class Source:
 
     def templates(self, opts: dict) -> list:
         return self.commands(opts) if callable(self.commands) else self.commands
+
+
+def pinned(opts: dict, ctx: Context) -> Context:
+    return replace(ctx, process=opts["process"]) if opts.get("process") else ctx
+
+
+def pin(source: Source, opts: dict) -> Source:
+    if not opts.get("process") or "process" not in source.follows:
+        return source
+    # without the follow, the app polls, flags and keeps the pane as it does one that follows no selection
+    return replace(
+        source,
+        follows=tuple(name for name in source.follows if name != "process"),
+        gate=source.gate and (lambda runner, ctx, config: source.gate(runner, pinned(opts, ctx), config)),
+        render=lambda rows, shown, ctx, width: source.render(rows, shown, pinned(opts, ctx), width),
+    )
 
 
 def fields(text: str) -> list:
@@ -113,6 +129,7 @@ def fill_opts(opts: dict, ctx: Context, factory: dict) -> dict:
 
 
 def argvs(source: Source, opts: dict, ctx: Context, factory: dict) -> list | str:
+    ctx = pinned(opts, ctx)
     values = template_values(ctx, factory)
     opts = fill_opts(opts, ctx, factory)
     templates = source.templates(opts)

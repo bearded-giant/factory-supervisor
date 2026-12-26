@@ -21,6 +21,7 @@ NEEDS = {"calls": "path", "monitor": "monitor", "health": "health", "runs": "run
 UNTIMED = ("health", "runs")
 READY = (None, "ready")
 BAD_RUNS = ("failed", "error")
+NOUN = {"calls": "call", "monitor": "check-in"}
 
 
 @dataclass
@@ -152,13 +153,18 @@ def window(text: str) -> Window:
     return Window(span, timedelta(**query["granularity"]).total_seconds(), [c for c in data["data"] if c[COUNT]])
 
 
-def call_signal(p: Process, seen: Window, listed: set) -> Signal:
-    own, tail = (p.vercel, bare(p.path)), (p.vercel, last_part(p.path))
+def own_calls(vercel: str, path: str, seen: Window, listed: set) -> list:
+    own, tail = (vercel, bare(path)), (vercel, last_part(path))
     mine = []
     for c in seen.calls:
         at = (c["projectName"], c["requestPath"])
         if at == own or (at not in listed and (at[0], last_part(at[1])) == tail):
             mine.append(c)
+    return mine
+
+
+def call_signal(p: Process, seen: Window, listed: set) -> Signal:
+    mine = own_calls(p.vercel, p.path, seen, listed)
     if not mine:
         return Signal(silent=seen.span)
     last = max(c["timestamp"] for c in mine)
@@ -215,6 +221,13 @@ def monitor(processes: list, text: str) -> dict:
     return out
 
 
+def no_check_in(slug: str, text: str) -> str:
+    found = {str(m.get("status")) for m in json.loads(text) if m["slug"] == slug}
+    if not found:
+        return "no monitor with this slug"
+    return "no check-in from production" if "active" in found else f"{min(found)} in sentry"
+
+
 def health(text: str) -> Signal:
     data = json.loads(text)
     if not isinstance(data, dict):
@@ -244,6 +257,11 @@ def runs(processes: list, text: str) -> dict:
     return out
 
 
+def silence(timed: list, now: float) -> float:
+    last = last_run(timed)
+    return now - last if last else max((s.silent or 0 for s in timed), default=0)
+
+
 def state(signals: dict, every: float | None, now: float, grace: float = GRACE) -> tuple:
     seen = {name: s for name, s in signals.items() if s}
     switched = next((s for s in seen.values() if s.off), None)
@@ -261,11 +279,33 @@ def state(signals: dict, every: float | None, now: float, grace: float = GRACE) 
     timed = [s for name, s in seen.items() if name not in UNTIMED]
     if every and not timed:
         return "idle", ""
-    last = last_run(timed)
-    quiet = now - last if last else max((s.silent or 0 for s in timed), default=0)
+    quiet = silence(timed, now)
     if every and quiet > 2 * every + grace:
         return "late", f"no run for {age(quiet)}, every {age(every)}"
     return ("idle" if not every and not run.last else "ok"), ""
+
+
+def why(signals: dict, every: float | None, now: float, grace: float = GRACE) -> str:
+    what, waits = state(signals, every, now, grace)
+    if what in ("off", "unknown"):
+        return waits
+    seen = {name: s for name, s in signals.items() if s}
+    timed = {name: s for name, s in seen.items() if name not in UNTIMED}
+    name, quiet = newest(seen), silence(list(timed.values()), now)
+    run, gap = seen[name], f"no {NOUN.get(newest(timed), 'run')} for {age(quiet)}"
+    if what == "late":
+        missed = any(s.result == MISSED for s in seen.values())
+        return (waits if missed else gap) + (f", expected every {age(every)}" if every else "")
+    if what == "idle" and every:
+        return f"no call or check-in to time it by, expected every {age(every)}"
+    if what == "idle":
+        return f"{gap if quiet else 'no run seen'}, no interval set"
+    if what == "ok" and run.silent:
+        return f"{gap}, in time for every {age(every)}"
+    # what a runs signal says is how many there are, not how the newest one ended
+    result = ("failed" if run.ok is False else "ok") if name == "runs" else run.result or "with no status"
+    lead = "answered" if name == "calls" and what == "ok" else name if name == "health" else f"last {NOUN.get(name, 'run')}"
+    return f"{lead} {result}" + (f", {age(now - run.last)} ago" if run.last else "")
 
 
 def process_rows(processes: list, signals: dict, now: float, grace: float = GRACE) -> list:
@@ -289,5 +329,6 @@ def process_rows(processes: list, signals: dict, now: float, grace: float = GRAC
             "waits": waits,
         }
         raw = {"id": p.id, **asdict(p), "signals": {name: asdict(s) if s else None for name, s in own.items()}}
+        raw |= {"why": why(own, p.every, now, grace), "at": now}
         rows.append(Row(cells=cells, key=("process", p.id), flag=STATE_FLAG.get(what), flag_key=f"process:{p.id}", raw=raw))
     return rows

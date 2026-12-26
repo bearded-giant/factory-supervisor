@@ -8,7 +8,7 @@ from itertools import islice
 from rich.text import Text
 
 from fsup.model import Row
-from fsup.processes import GRACE, Signal, calls, cron_processes, crons, health, monitor, process_rows, runs, with_agents
+from fsup.processes import GRACE, Signal, calls, cron_processes, crons, health, monitor, no_check_in, process_rows, runs, with_agents
 from fsup.runner import first_line
 from fsup.sources.base import Source
 from fsup.sources.spend import money
@@ -23,6 +23,7 @@ RUN_PAGES = 5
 NEAR = ("30m", "1m")
 FAR = ("3d", "1h")
 NO_ROWS = "no [[project]] in config.toml, or none of them has a cron or an agent"
+NO_ORG = "no sentry in [processes]"
 HTTP_ERROR = re.compile(r"returned error: (\d+)")
 COLUMNS = ("group", "name", "kind", "state", "last", "result", "every", "next", "cost", "waits")
 ORDER = {"failed": 0, "late": 1}
@@ -121,7 +122,8 @@ async def processes_gate(runner, ctx, config):
     owned = [with_agents(project, own or []) for project, (own, _) in zip(projects, lists)]
     found = [p for own in owned for p in own]
     windows = [(r.stdout, attempt(r, lambda text: calls(found, text, None, grace))[1]) for r in islice(results, 2)]
-    checked, sentry_error = attempt(next(results), monitor, found) if org else (None, None)
+    monitors = next(results) if org else None
+    checked, sentry_error = attempt(monitors, monitor, found) if org else (None, None)
     probes = [probe(next(results)) for _ in probed]
     traces = [attempt(next(results), runs, own) for own in traced.values()]
     errors = [e for _, e in lists + windows + probes + traces] + ([sentry_error] if org else [])
@@ -132,6 +134,26 @@ async def processes_gate(runner, ctx, config):
         signals["monitor"] = checked or {}
     signals["health"] = {p.id: said for p, (said, _) in zip(probed, probes)}
     signals["runs"] = {name: said for got, _ in traces for name, said in (got or {}).items()}
+    (near, near_error), (_, far_error) = windows
+    by_near = calls(found, None if near_error else near, None, grace)
+    health_errors, runs_errors = {p.id: e for p, (_, e) in zip(probed, probes)}, {name: e for name, (_, e) in zip(traced, traces)}
+
+    def reads(raw: dict) -> dict:
+        got, out = raw["signals"], {}
+        if raw["path"]:
+            short = raw["id"] in by_near or (near_error and not got["calls"])
+            out["calls"] = calls_argv(vercels, scope, *(NEAR if short else FAR)), near_error if short else far_error
+        if raw["monitor"]:
+            out["monitor"] = (monitors_argv(org), sentry_error) if org else (None, None)
+        if raw["health"]:
+            out["health"] = health_argv(raw["health"]), health_errors[raw["id"]]
+        if raw["runs"]:
+            out["runs"] = runs_argv(raw["vercel"], scope), runs_errors[raw["vercel"]]
+        lacks = {name: f"read failed: {error}" if error else None for name, (_, error) in out.items()}
+        if raw["monitor"] and not got.get("monitor") and not sentry_error:
+            lacks["monitor"] = no_check_in(raw["monitor"], monitors.stdout) if org else NO_ORG
+        return {name: {"command": shlex.join(argv) if argv else None, "error": lacks[name]} for name, (argv, _) in out.items()}
+
     now, rows = time.time(), []
     for project, own, (_, error) in zip(projects, owned, lists):
         rows += [unlisted(project, error)] if error else []
@@ -142,6 +164,8 @@ async def processes_gate(runner, ctx, config):
         if gone and not row.cells["waits"]:
             row.cells["waits"] = f"no signal: {', '.join(gone)}"
         row.command = "\n".join(shlex.join(argv) for argv, *_ in wanted)
+        if row.key:
+            row.raw["reads"] = reads(row.raw)
     return rows
 
 
@@ -156,6 +180,7 @@ def render_processes(rows: list, opts: dict, ctx, width: int) -> Text:
         color = STATE_COLOR[r.cells["state"]]
         styles = [P["sub"], f"bold {P['text']}", P["dim"], color, P["text"], P["sub"], P["sub"], P["sub"], P["teal"], FLAG_COLOR.get(r.flag, P["dim"])]
         mark = ("!", 2, FLAG_COLOR[r.flag]) if r.flag else ("", 2, None)
+        mark = ("▸", 2, P["mauve"]) if ctx.process and r.key == ("process", ctx.process) else mark
         out.append(line(mark, *zip(cells, widths, styles)))
     return Text("\n").join(out)
 

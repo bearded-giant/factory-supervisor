@@ -1,10 +1,11 @@
 import json
+import re
 import time
 from datetime import datetime, timezone
 
 import pytest
 
-from fsup.processes import COUNT, Process, Signal, calls, cron_processes, crons, health, interval, monitor, process_rows, runs, state, with_agents
+from fsup.processes import COUNT, Process, Signal, calls, cron_processes, crons, health, interval, monitor, process_rows, runs, state, why, with_agents
 
 NOW = datetime(2026, 12, 26, 20, 26, tzinfo=timezone.utc).timestamp()
 SHOP = {"name": "shop", "vercel": "storefront", "monitors": "shop-", "cron": {}}
@@ -307,6 +308,43 @@ RAN, NO_RUNS = Signal(last=NOW - 40000, ok=True, result="1 run", cost=0.1), Sign
 )
 def test_state_first_match_wins(signals, every, want, waits):
     assert state(signals, every, NOW) == (want, waits)
+
+
+SAYS = {
+    "off": r"switch \S+ off$",
+    "unknown": r"no signal",
+    "failed": r"(health|last (call|check-in|run)) (?!ok|ready|2\d\d)",
+    "late": r"(no (call|check-in|run) for .+|monitor missed a check-in), expected every ",
+    "idle": r"no call or check-in to time it by, |no .+, no interval set$",
+    "ok": r"(answered|last (check-in|run)) (2\d\d|ok), .+ ago$|.+, in time for every ",
+}
+
+
+@pytest.mark.parametrize("signals, every, want, waits", test_state_first_match_wins.pytestmark[0].args[1])
+def test_why_says_the_state_and_no_other(signals, every, want, waits):
+    said = why(signals, every, NOW)
+    assert [name for name, pattern in SAYS.items() if re.match(pattern, said)] == [want], said
+
+
+@pytest.mark.parametrize(
+    "signals, every, said",
+    [
+        ({"calls": Signal(last=NOW - 42840, ok=False, result="503")}, 86400, "last call 503, 11h 54m ago"),
+        ({"calls": Signal(last=NOW - 840, ok=True, result="200")}, 300, "no call for 14m, expected every 5m"),
+        ({"calls": CALL}, 60, "answered 200, 1m ago"),
+        ({"calls": Signal(last=NOW - 60)}, 60, "answered with no status, 1m ago"),
+        ({"calls": SILENT}, None, "no call for 31m, no interval set"),
+        ({"calls": Signal(silent=FAR)}, 172800, "no call for 73h 0m, in time for every 48h 0m"),
+        ({"calls": CALL, "monitor": Signal(last=NOW - 30, ok=False, result="error")}, 60, "last check-in error, 30s ago"),
+        ({"calls": None, "monitor": Signal(last=NOW - 900, ok=True, result="ok")}, 60, "no check-in for 15m, expected every 1m"),
+        ({"monitor": Signal(last=NOW - 900, result="missed")}, None, "monitor missed a check-in"),
+        ({"health": UP, "runs": Signal(last=NOW - 60, ok=False, result="3 runs")}, None, "last run failed, 1m ago"),
+        ({"health": UP, "runs": RAN}, None, "last run ok, 11h 6m ago"),
+        ({"health": UP, "runs": RAN}, 60, "no call or check-in to time it by, expected every 1m"),
+    ],
+)
+def test_why_holds_the_numbers_of_the_rule(signals, every, said):
+    assert why(signals, every, NOW) == said
 
 
 def test_grace_moves_the_late_line():

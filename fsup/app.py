@@ -443,8 +443,6 @@ class FsupApp(App):
         except Exception as e:  # pylint: disable=broad-exception-caught
             text, feed.error = Text(""), f"render: {e}"
         rows = feed.rows if text.plain else []
-        if feed.source.name == "processes":
-            text = self.mark_process(text, rows)
         pane.flags = len({r.flag_key or f"{key}:{i}" for i, r in enumerate(feed.rows) if r.flag})
         pane.worst = "bad" if any(r.flag == "bad" for r in feed.rows) else "warn"
         pane.subtitle = every_label(feed)
@@ -455,15 +453,6 @@ class FsupApp(App):
         pane.set_content(text, rows, feed.argvs, note=feed.waiting or feed.stale() or "")
         if key not in self.aimed and not pane.holding() and pane.seek({("task", self.ctx.task), ("piece", self.ctx.piece)} - {("task", None), ("piece", None)}):
             self.aimed.add(key)
-
-    def mark_process(self, text: Text, rows: list) -> Text:
-        at = next((i for i, r in enumerate(rows) if r.key == ("process", self.ctx.process)), None)
-        if at is None:
-            return text
-        lines = text.split("\n")
-        n = len(lines) - len(rows) + at
-        lines[n] = Text.assemble(("▸ ", P["mauve"]), lines[n][2:])
-        return Text("\n").join(lines)
 
     def flag_count(self, name: str) -> int:
         seen = set()

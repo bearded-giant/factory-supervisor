@@ -642,6 +642,13 @@ def test_a_fix_task_takes_its_tries_from_its_lanes_job():
     assert got == [1, 3, 4]
 
 
+def test_the_feedback_lanes_steps_take_their_tries_from_its_two_jobs():
+    limits = Config(factory=dict(FACTORY), limits={"job": {"pr-fix": {"tries": 3}, "feedback": {"tries": 1}, "feedback-fix": {"tries": 4}}})
+    on = {"labels": {"lane": "feedback"}}
+    tasks = json.loads(piece_tasks(("feedback", "ready", on), ("finding", "ready", on), ("fix", "ready", on)))
+    assert [t["tries"] for t in load_tasks([json.dumps(tasks)], limits)] == [1, 1, 4]
+
+
 def park_blocked(text):
     data = json.loads(text)
     for t in data["tasks"]:

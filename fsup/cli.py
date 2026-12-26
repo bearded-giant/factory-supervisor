@@ -37,6 +37,14 @@ def parser() -> argparse.ArgumentParser:
     pane.add_argument("-o", "--opt", action="append", default=[], metavar="KEY=VALUE", help="a pane option: state, label, run, every, process")
     for name in CONTEXT_NAMES:
         pane.add_argument(f"--{name}", help=f"the selected {name}")
+    fetch = sub.add_parser("fetch", help="read a JSON URL with a machine token and print the answer")
+    fetch.add_argument("url")
+    fetch.add_argument("--token-url", required=True, help="where the client credentials grant gets its token")
+    fetch.add_argument("--audience", required=True, help="the audience the token is for")
+    fetch.add_argument("--client", required=True, help="the client id")
+    fetch.add_argument("--keychain", required=True, metavar="SERVICE", help="the macOS Keychain item with the secret, its account the client id")
+    # a flow's pane shows the first line of stderr, and argparse starts with its usage
+    fetch.error = lambda said: fetch.exit(2, f"fsup fetch: {said}\n")
     shots = sub.add_parser("shots", help="render every default window to SVG on recorded data")
     shots.add_argument("--out", default="shots", help="directory for the SVGs (default: shots)")
     return ap
@@ -53,6 +61,8 @@ def main(argv: list | None = None) -> int:
         return shots(args)
     if args.command == "pane":
         return asyncio.run(pane(args))
+    if args.command == "fetch":
+        return fetch(args)
     if args.command == "sources":
         return sources()
     if args.command == "keys":
@@ -236,6 +246,18 @@ async def pane(args) -> int:
     if feed.error:
         print(f"fsup: {args.source}: {feed.error}", file=sys.stderr)
         return 1
+    return 0
+
+
+def fetch(args) -> int:
+    from fsup.fetch import FetchError, get  # pylint: disable=import-outside-toplevel
+
+    try:
+        body = get(args.url, args.token_url, args.audience, args.client, args.keychain)
+    except FetchError as e:
+        print(e, file=sys.stderr)
+        return 1
+    sys.stdout.buffer.write(body)
     return 0
 
 

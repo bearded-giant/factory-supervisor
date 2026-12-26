@@ -8,7 +8,7 @@
 
 ## Install
 
-You need Python 3.11 or newer, [uv](https://docs.astral.sh/uv/), and the `vercel` and `gh` CLIs logged in. The `sentry` CLI, logged in, is optional: with it a cron or an agent that checks in with a Sentry monitor shows what the monitor says. fsup has no API client of its own; every read goes through those CLIs under your login, with `curl` for health pages and `tail` for files on your machine.
+You need Python 3.11 or newer, [uv](https://docs.astral.sh/uv/), and the `vercel` and `gh` CLIs logged in. The `sentry` CLI, logged in, is optional: with it a cron or an agent that checks in with a Sentry monitor shows what the monitor says. Every read goes through those CLIs under your login, with `curl` for health pages and `tail` for files on your machine. The one HTTP client fsup has of its own is `fsup fetch`, a command a flow can use, covered under Flows below.
 
 1. From the checkout, run `uv tool install -e .` (or `pipx install -e .`). `fsup` lands on your PATH and follows the checkout, so a `git pull` is an upgrade.
 2. Run `fsup init`. It writes a starter `config.toml` and `windows.toml` to `~/.config/factory-supervisor/` (or `$XDG_CONFIG_HOME/factory-supervisor/`) and never overwrites a file that's already there.
@@ -252,6 +252,14 @@ And this is what `shop-orders --json` prints for it:
 
 The first seven are required, up to `steps`. Three panes show a flow: `flow` has a column a step, `units` has a row a unit with the ones that need you first, and `unit` has the selected unit field by field.
 
+When the answer sits behind a URL that wants a machine token, `fsup fetch` can be the `read`:
+
+```toml
+read = "fsup fetch https://app.example.com/api/state --token-url https://auth.example.com/oauth/token --audience https://app.example.com --client acme-reader --keychain acme-orders"
+```
+
+It gets a token with the OAuth client credentials grant, calls the URL with it and prints the JSON that comes back. The client's secret stays in the macOS Keychain: put it there once with `security add-generic-password -s acme-orders -a acme-reader -w`, which asks for it, where `-s` is what you pass as `--keychain` and `-a` is the client id. Both URLs have to be `https`, unless they're on `localhost` or `127.0.0.1`, and a redirect counts as a failure, so the token never travels to another host. When something goes wrong the pane says which step it was, say `token: HTTP 401 invalid_client` or `fetch: HTTP 403`.
+
 The `process` window (`0`) puts the three together with the tasks on the selected branch. Enter on a process with a flow opens it. Enter on a unit selects the unit, and its task or pull request when it names one, so `tasks`, `replies`, `pr` and the other factory panes follow it from there. A unit that names neither leaves the factory's selection alone. Enter on a lane opens the `floor` window, where its work is.
 
 ### Pinned windows
@@ -328,11 +336,12 @@ hard_stop = "<your factory checkout>/apps/factory/scripts/hard_stop.sh"
 | `fsup keys` | Prints every action, its keys, and whether each is a default or yours |
 | `fsup sources` | Lists every source with its command and interval |
 | `fsup pane <source>` | Reads one source once and prints it. `--json` prints the rows, `--piece`, `--sandbox`, `--pr`, `--process`, `--run`, `--unit` and friends set the selection, and `-o state=blocked` sets a pane option |
+| `fsup fetch <url>` | Gets a machine token, reads a JSON URL with it and prints the answer, for a flow's `read`. Needs `--token-url`, `--audience`, `--client` and `--keychain` |
 | `fsup shots --out DIR` | Renders the default windows and dialogs to SVG on the recorded data |
 
 ## Development
 
-`make test` runs the suite and `make lint` runs black, isort and pylint at the versions pinned in the `dev` extra; CI runs both on every push to `main` and every pull request. The tests never touch a real factory: `tests/fake_bin/` holds stand-in `vercel`, `gh`, `curl`, `pnpm`, `sentry` and `tail` scripts that replay the recordings in `tests/recorded/` and log every call they get, and the action tests assert on that log. For the process rows they answer the cron lists, the call counts, the monitors, the health pages, the agent runs and one trace, the Edge Config items and a tick file. A process's state depends on the clock, so they move the recorded times of the calls, check-ins, runs and ticks up to the last few minutes. The recordings are scrubbed copies of real output, made with `scripts/scrub_recorded.py <raw dir> tests/recorded --renames <file>`, which swaps the names listed in the renames file for the example factory's, replaces review text with short made-up text, and adds the hand-made rows (ids starting `msg_syn`) that every flag rule needs. `make shots` renders every default window and dialog to SVG on the recorded data. `make demo` records `docs/demo.gif` and `docs/demo.mp4` with [vhs](https://github.com/charmbracelet/vhs) from `docs/demo.tape`, in a throwaway config with the fake CLIs first on `PATH`.
+`make test` runs the suite and `make lint` runs black, isort and pylint at the versions pinned in the `dev` extra; CI runs both on every push to `main` and every pull request. The tests never touch a real factory: `tests/fake_bin/` holds stand-in `vercel`, `gh`, `curl`, `pnpm`, `sentry`, `security` and `tail` scripts that replay the recordings in `tests/recorded/`, or a made-up secret, and log every call they get, and the action tests assert on that log. For the process rows they answer the cron lists, the call counts, the monitors, the health pages, the agent runs and one trace, the Edge Config items and a tick file. A process's state depends on the clock, so they move the recorded times of the calls, check-ins, runs and ticks up to the last few minutes. The recordings are scrubbed copies of real output, made with `scripts/scrub_recorded.py <raw dir> tests/recorded --renames <file>`, which swaps the names listed in the renames file for the example factory's, replaces review text with short made-up text, and adds the hand-made rows (ids starting `msg_syn`) that every flag rule needs. `make shots` renders every default window and dialog to SVG on the recorded data. `make demo` records `docs/demo.gif` and `docs/demo.mp4` with [vhs](https://github.com/charmbracelet/vhs) from `docs/demo.tape`, in a throwaway config with the fake CLIs first on `PATH`.
 
 ## License
 

@@ -358,17 +358,24 @@ class FsupApp(App):
                 self.run_worker(self.poll(key), group="poll")
 
     async def poll(self, key: tuple, force: bool = False) -> None:
+        feed = self.feeds[key]
         try:
-            changed = await self.feeds[key].refresh(self.ctx, force)
+            changed = await feed.refresh(self.ctx, force)
         finally:
             self.busy.discard(key)
-            self.polled[key] = time.time()
+            # the pane can be closed, or its window renamed, while it reads
+            key = next((k for k, f in self.feeds.items() if f is feed), None)
+            self.busy.discard(key)
+            if key:
+                self.polled[key] = time.time()
+        if not key:
+            return
         if changed or force:
             self.paint(key)
             self.paint_frame()
-        if changed and self.feeds[key].source.name in FILLS:
+        if changed and feed.source.name in FILLS:
             await self.data_landed()
-        if changed and self.feeds[key].source.name == "feed" and self.tail_moved(self.feeds[key]):
+        if changed and feed.source.name == "feed" and self.tail_moved(feed):
             self.board_moved()
 
     def tail_moved(self, feed: Feed) -> bool:

@@ -1,3 +1,4 @@
+import asyncio
 import json
 import tomllib
 from dataclasses import asdict
@@ -290,4 +291,26 @@ async def test_a_pane_that_follows_the_process_through_a_gate_reads_again(fake):
         assert await wait(app, pilot, lambda: len(app.polled) == len(app.feeds) and not app.busy)
         await enter_on(app, pilot, "processes", ("process", "shop/search"))
         assert await wait(app, pilot, lambda: [r.cells["line"] for r in app.feeds[("agents", "process")].rows] == ["shop/search"])
+    await app.runner.close()
+
+
+@pytest.mark.parametrize("keys,left", [(("x",), None), ((",", *"desk", "enter"), ("desk", "task"))])
+async def test_a_pane_closed_or_renamed_while_it_reads(fake, keys, left):
+    go = asyncio.Event()
+
+    async def gate(_runner, _ctx, _config):
+        await go.wait()
+        return [Row(cells={"line": "read"})]
+
+    cfg = agents_config()
+    cfg.windows = [{"name": "agents", "layout": "task / pieces"}]
+    app = FsupApp(cfg, sources={**registry(), "task": gated("task", gate)})
+    async with app.run_test(size=(184, 50)) as pilot:
+        assert await wait(app, pilot, lambda: ("agents", "task") in app.busy)
+        await pilot.press(*keys)
+        assert await wait(app, pilot, lambda: ("agents", "task") not in app.feeds)
+        go.set()
+        assert await wait(app, pilot, lambda: not app.busy, rounds=40)
+        assert {k for k in app.polled if k[1] == "task"} == ({left} if left else set())
+        assert not left or app.panes[left].rows
     await app.runner.close()

@@ -646,15 +646,18 @@ class FsupApp(App):
             self.say(f"selected process {value}")
             await self.context_changed(was)
             return
-        self.gathered = gather(self.runner.cache, self.config)
-        self.ctx = replace(resolve(kind, value, *self.gathered), process=self.ctx.process)
-        self.picked = (kind, value)
-        self.aimed = set()
+        self.take_pick(kind, value)
         self.say(self.what_now() or f"selected {kind} {value}")
         # Enter on a piece goes into it: the window named piece holds its tasks, thread, run log and pull request
         if kind == "piece" and self.win != "piece" and any(w["name"] == "piece" for w in self.windows):
             self.go_window("piece")
         await self.context_changed()
+
+    def take_pick(self, kind: str, value: str) -> None:
+        self.gathered = gather(self.runner.cache, self.config)
+        self.ctx = replace(resolve(kind, value, *self.gathered), process=self.ctx.process)
+        self.picked = (kind, value)
+        self.aimed = set()
 
     def what_now(self) -> str:
         c, (tasks, _, prs) = self.ctx, self.gathered
@@ -675,10 +678,17 @@ class FsupApp(App):
             return f"{lead} is blocked, but #{c.pr} merged: {k('task_cancel')} cancels the leftover"
         return f"{lead} is blocked: {k('task_unblock')} unblock, {k('task_reply')} reply, {k('task_cancel')} cancel"
 
+    def moved(self, feed: Feed, was: Context) -> bool:
+        # a source that reads through a gate can follow a value its commands never name
+        if any(getattr(was, k) != getattr(self.ctx, k) for k in feed.source.follows):
+            return True
+        then, now = (argvs(feed.source, feed.options, ctx, self.config.factory) for ctx in (was, self.ctx))
+        return then != now
+
     async def context_changed(self, was: Context | None = None) -> None:
         self.paint_frame()
         for key, feed in self.feeds.items():
-            if was and argvs(feed.source, feed.options, was, self.config.factory) == argvs(feed.source, feed.options, self.ctx, self.config.factory):
+            if was and not self.moved(feed, was):
                 if feed.source.name == "processes":
                     self.paint(key)
                 continue
@@ -854,7 +864,7 @@ class FsupApp(App):
 
         async def chosen(name):
             if name:
-                self.ctx.piece = name
+                self.take_pick("piece", name)
                 self.say(f"selected piece {name}")
                 await self.context_changed()
 

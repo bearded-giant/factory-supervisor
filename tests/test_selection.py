@@ -4,13 +4,15 @@ from dataclasses import asdict
 
 import pytest
 from conftest import FACTORY, recorded
+from rich.text import Text
 
 from fsup.app import FsupApp
 from fsup.config import CONFIG_TOML, WINDOWS_TOML, Config, check_windows
 from fsup.keys import resolve_keys
-from fsup.model import Context
+from fsup.model import Context, Row
 from fsup.runner import Result
 from fsup.selection import gather, resolve
+from fsup.sources import registry
 from fsup.sources.base import Source, argvs
 
 
@@ -247,3 +249,45 @@ def test_a_source_that_follows_the_process_asks_for_one(cfg):
     source = Source(name="lanes", what="", commands=[["lanes", "{process}"]], every=None, parse=None, render=None, follows=("process",))
     assert argvs(source, {}, Context(piece="attentive"), cfg.factory) == "pick a process"
     assert argvs(source, {}, Context(process="shop/search"), cfg.factory) == [["lanes", "shop/search"]]
+
+
+async def test_p_selects_a_piece_as_enter_does_and_stays_on_the_window(fake):
+    app = FsupApp(agents_config())
+    async with app.run_test(size=(184, 50)) as pilot:
+        assert await wait(app, pilot, lambda: len(app.polled) == len(app.feeds) and not app.busy)
+        await enter_on(app, pilot, "processes", ("process", "shop/search"))
+        await enter_on(app, pilot, "pieces", ("piece", "attentive"))
+        await pilot.press("1", "p", *"klaviyo", "enter")
+        assert await wait(app, pilot, lambda: app.ctx.piece == "klaviyo" and not app.busy)
+        assert (app.win, app.said) == ("agents", "selected piece klaviyo")
+        by_p = (app.ctx, app.picked)
+        await enter_on(app, pilot, "pieces", ("piece", "klaviyo"))
+        assert by_p == (app.ctx, app.picked) and app.ctx.task == "msg_syn-klaviyo-build_1" and app.ctx.process == "shop/search"
+    await app.runner.close()
+
+
+def gated(name, gate):
+    return Source(
+        name=name,
+        what="",
+        commands=[["true"]],
+        every=None,
+        parse=None,
+        render=lambda rows, *_: Text("\n".join(str(r.cells["line"]) for r in rows)),
+        follows=(name,),
+        gate=gate,
+    )
+
+
+async def test_a_pane_that_follows_the_process_through_a_gate_reads_again(fake):
+    async def gate(_runner, ctx, _config):
+        return [Row(cells={"line": ctx.process})]
+
+    cfg = agents_config()
+    cfg.windows = [{"name": "agents", "layout": "processes / process"}]
+    app = FsupApp(cfg, sources={**registry(), "process": gated("process", gate)})
+    async with app.run_test(size=(184, 50)) as pilot:
+        assert await wait(app, pilot, lambda: len(app.polled) == len(app.feeds) and not app.busy)
+        await enter_on(app, pilot, "processes", ("process", "shop/search"))
+        assert await wait(app, pilot, lambda: [r.cells["line"] for r in app.feeds[("agents", "process")].rows] == ["shop/search"])
+    await app.runner.close()

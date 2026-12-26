@@ -195,7 +195,7 @@ tries = 2
 [limits.job.feedback]
 dollars = 5
 turns = 120
-minutes = 25
+minutes = 50
 runs_a_day = 2
 tries = 2
 
@@ -213,6 +213,11 @@ branches = "factory/build/"
 live_runs = 2
 open_pulls = 5
 branches = "factory/maint/"
+
+[limits.lane.feedback]
+live_runs = 2
+open_pulls = 5
+branches = ["factory/maint/feedback/", "factory/maint/ask/", "factory/maint/finding/"]
 
 [limits.lane.proof]
 live_runs = 2

@@ -118,7 +118,7 @@ def test_windows_toml_round_trips():
     assert load().windows == back and path.exists()
 
 
-MAINT_JOBS = ("ci-health", "runtime-errors", "engine-failures", "agents-failures", "ci-main", "sync-health", "release-smoke", "feedback")
+MAINT_JOBS = ("ci-health", "runtime-errors", "engine-failures", "agents-failures", "ci-main", "sync-health", "release-smoke")
 
 
 def test_starter_limits_copy_the_factory_jobs():
@@ -127,9 +127,10 @@ def test_starter_limits_copy_the_factory_jobs():
     from fsup.config import CONFIG_TOML  # pylint: disable=import-outside-toplevel
 
     jobs = tomllib.loads(CONFIG_TOML)["limits"]["job"]
-    assert set(jobs) == {"adapter-plan", "adapter-build", "pr-fix", "build", "proof", *MAINT_JOBS}
+    assert set(jobs) == {"adapter-plan", "adapter-build", "pr-fix", "build", "proof", "feedback", *MAINT_JOBS}
     keys = ("dollars", "turns", "minutes", "runs_a_day", "tries")
     assert tuple(jobs["proof"][k] for k in keys) == (20, 300, 50, 12, 2)
+    assert tuple(jobs["feedback"][k] for k in keys) == (5, 120, 50, 2, 2)
     assert all(tuple(jobs[j][k] for k in keys) == (5, 120, 25, 2, 2) for j in MAINT_JOBS)
 
 

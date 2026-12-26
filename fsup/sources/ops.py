@@ -406,12 +406,13 @@ def render_limits(rows: list, opts: dict, ctx, width: int) -> Text:
                 )
             )
         else:
+            branches = c["branches"] or "-"
             lines.append(
                 line(
                     (c["name"], 16, f"bold {P['text']}"),
                     (of_cap(c["live"], c["live_runs"]), 12, count_color(c["live"], c["live_runs"])),
                     (of_cap(c["open"], c["open_pulls"]), 10, count_color(c["open"], c["open_pulls"])),
-                    (c["branches"] or "-", 0, P["dim"]),
+                    (branches if isinstance(branches, str) else ", ".join(branches), 0, P["dim"]),
                 )
             )
     return Text("\n").join(lines)

@@ -11,11 +11,12 @@ TICK_COLOR = {"done": "green", "off": "sub", "busy": "yellow"}
 
 
 def lane_of(branch: str, lanes: dict) -> str | None:
-    best = None
+    best, longest = None, 0
     for lane, spec in lanes.items():
-        prefix = (spec or {}).get("branches")
-        if prefix and branch.startswith(prefix) and (best is None or len(prefix) > len(lanes[best]["branches"])):
-            best = lane
+        branches = (spec or {}).get("branches") or []
+        for prefix in [branches] if isinstance(branches, str) else branches:
+            if branch.startswith(prefix) and len(prefix) > longest:
+                best, longest = lane, len(prefix)
     return best
 
 

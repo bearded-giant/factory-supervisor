@@ -16,6 +16,7 @@ def test_lane_by_longest_branch_prefix():
     assert lane_of("factory/build/q1-proof/a", lanes) == "build"
     assert lane_of("factory/proof/x", lanes) == "proof"
     assert lane_of("feature/x", lanes) is None
+    assert [lane_of(f"factory/maint/{job}/x", lanes) for job in ("feedback", "ask", "finding", "ci-health")] == ["feedback"] * 3 + ["maint"]
 
 
 def test_counts_live_sandboxes_and_open_pulls():
@@ -26,8 +27,8 @@ def test_counts_live_sandboxes_and_open_pulls():
     ]
     prs = [{"state": "OPEN", "headRefName": "factory/build/adapters-v1/a"}, {"state": "MERGED", "headRefName": "factory/build/adapters-v1/b"}]
     got = counts(boxes, prs, LIMITS)
-    assert got["live"] == {"adapter": 1, "build": 0, "maint": 0, "proof": 1}
-    assert got["open"] == {"adapter": 1, "build": 0, "maint": 0, "proof": 0}
+    assert got["live"] == {"adapter": 1, "build": 0, "maint": 0, "feedback": 0, "proof": 1}
+    assert got["open"] == {"adapter": 1, "build": 0, "maint": 0, "feedback": 0, "proof": 0}
 
 
 async def test_status_strip_and_limits_counts_from_the_fake_factory(fake, tmp_path, monkeypatch):
@@ -70,8 +71,10 @@ def test_open_pull_counts_take_bot_opened_ones_only():
         {"state": "OPEN", "headRefName": "factory/proof/a", "author": bot},
         {"state": "OPEN", "headRefName": "factory/proof/b", "author": person},
         {"state": "OPEN", "headRefName": "factory/maint/p2/c", "author": bot},
+        {"state": "OPEN", "headRefName": "factory/maint/ask/d", "author": bot},
+        {"state": "OPEN", "headRefName": "factory/maint/finding/e", "author": bot},
     ]
-    assert counts([], prs, LIMITS)["open"] | {} == {"adapter": 0, "build": 0, "maint": 1, "proof": 1}
+    assert counts([], prs, LIMITS)["open"] | {} == {"adapter": 0, "build": 0, "maint": 1, "feedback": 2, "proof": 1}
 
 
 def test_strip_tick_status_colors_follow_the_tick_flags():

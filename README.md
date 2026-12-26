@@ -33,7 +33,7 @@ The parts of `config.toml`:
 | --- | --- |
 | `[factory]` | `scope`, `board`, `channels` (a list; one read a channel, rows merged), `project`, `tag`, `repo`, `branch_prefix`, `edge_config`, `healthz`. All nine are required |
 | `[limits.job.<job>]` | `dollars`, `turns`, `minutes`, `runs_a_day`, `tries`. A copy of the factory's own limits, kept by hand; the `limits` pane and the try-limit flag read it |
-| `[limits.lane.<lane>]` | `live_runs`, `open_pulls`, and `branches`, the branch prefix that puts a pull request in that lane (longest prefix wins) |
+| `[limits.lane.<lane>]` | `live_runs`, `open_pulls`, and `branches`, the branch prefix, or a list of them, that puts a pull request in that lane (longest prefix wins) |
 | `[source.<name>]` | defaults for one source, such as `every = 5` for `runlog`, `keys = [...]` for the gateway API keys whose budgets `budgets` shows, or `checkout` (and an optional `channel`) for `status` |
 | `[actions]` | `enabled` and `hard_stop`, covered under Actions below |
 | `[keys]` | rebinds, covered under Keys below |

@@ -414,6 +414,7 @@ def test_limits_rows_without_counts(cfg):
         ("lane", "adapter"),
         ("lane", "build"),
         ("lane", "maint"),
+        ("lane", "feedback"),
         ("lane", "proof"),
     ]
     assert rows[0].cells == {"kind": "job", "name": "adapter-plan", "dollars": 10, "turns": 150, "minutes": 40, "runs_a_day": 12, "tries": 2}
@@ -425,6 +426,7 @@ def test_limits_rows_without_counts(cfg):
     assert len(out) == 1 + len(rows) and out[0].split() == ["JOB", "A", "RUN", "TURNS", "MINUTES", "RUNS/DAY", "TRIES"]
     assert out[1].split() == ["adapter-plan", "$10", "150", "40", "12", "2"] and out[14].split() == ["LANE", "LIVE", "RUNS", "OPEN", "PRS", "BRANCHES"]
     assert out[15].split() == ["adapter", "-", "of", "4", "-", "of", "8", "factory/build/adapters-"]
+    assert out[18].split() == ["feedback", "-", "of", "2", "-", "of", "5", "factory/maint/feedback/,", "factory/maint/ask/,", "factory/maint/finding/"]
 
 
 def test_limits_counts_and_at_cap_flag(cfg):
@@ -432,7 +434,7 @@ def test_limits_counts_and_at_cap_flag(cfg):
     counts = {"live": {"adapter": 4, "build": 1, "maint": 3}, "open": {"adapter": 3, "proof": 3, "build": 0}}
     rows, text = run("limits", [], cfg, _counts=counts)
     lanes = {r.cells["name"]: r for r in rows if r.cells["kind"] == "lane"}
-    assert {k: v.flag for k, v in lanes.items()} == {"adapter": "bad", "build": None, "maint": "bad", "proof": "bad"}
+    assert {k: v.flag for k, v in lanes.items()} == {"adapter": "bad", "build": None, "maint": "bad", "feedback": None, "proof": "bad"}
     assert lanes["adapter"].flag_key == "limit:adapter" and lanes["adapter"].cells["live"] == 4 and lanes["adapter"].cells["open"] == 3
     assert lanes["build"].cells["live"] == 1 and lanes["maint"].cells["open"] is None
     assert [r.flag for r in rows if r.cells["kind"] != "lane"] == [None] * 14
@@ -457,8 +459,8 @@ def test_limits_missing_config_says_so_with_no_rows(cfg):
 def test_limits_lanes_only_use_the_lane_header(cfg):
     cfg.limits = {"lane": LIMITS["lane"]}
     rows, text = run("limits", [], cfg)
-    assert [r.cells["kind"] for r in rows] == ["lane"] * 4
-    assert text.split("\n")[0].split()[0] == "LANE" and len(text.split("\n")) == 5
+    assert [r.cells["kind"] for r in rows] == ["lane"] * 5
+    assert text.split("\n")[0].split()[0] == "LANE" and len(text.split("\n")) == 6
 
 
 def test_limits_has_no_command_and_no_timer():
@@ -511,7 +513,7 @@ async def test_limits_through_the_feed_makes_no_call(cfg, fake):
     cfg.limits = LIMITS
     feed = Feed(SOURCES["limits"], {"_counts": {"live": {"proof": 2}}}, Runner(), cfg)
     await feed.refresh(Context())
-    assert feed.error is None and fake.argvs() == [] and len(feed.rows) == 18
+    assert feed.error is None and fake.argvs() == [] and len(feed.rows) == 19
     assert [r.cells["name"] for r in feed.rows if r.flag] == ["proof"]
 
 

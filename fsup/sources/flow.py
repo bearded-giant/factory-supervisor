@@ -28,11 +28,11 @@ def unit_key(name: str, flow: dict, unit: dict) -> tuple:
     return "unit", f"{name}:{text(unit[flow['id']])}"
 
 
-def unit_links(flow: dict, unit: dict) -> dict | None:
+def unit_links(flow: dict, unit: dict) -> dict:
     links = {name: str(unit.get(flow.get(name)) or "") for name in ("task", "pr")}
     # a pull ends as a word of a gh command, so nothing but a number may
     links["pr"] = links["pr"] if links["pr"].isdigit() else ""
-    return {name: value for name, value in links.items() if value} or None
+    return {"process": flow["process"], **{name: value for name, value in links.items() if value}}
 
 
 async def units_of(runner, config, name: str) -> tuple:

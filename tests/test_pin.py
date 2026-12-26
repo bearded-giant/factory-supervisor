@@ -138,6 +138,20 @@ async def test_enter_on_a_run_of_a_pinned_pane_selects_its_process_too(fake):
     await app.runner.close()
 
 
+@pytest.mark.parametrize("name", ["units", "flow"])
+async def test_enter_on_a_unit_of_a_pinned_pane_selects_its_process_too(fake, name):
+    app = guard_app()
+    async with app.run_test(size=(184, 50)) as pilot:
+        assert await wait(app, pilot, lambda: len(app.polled) == len(app.feeds) and not app.busy)
+        await enter_on(app, pilot, "processes", ("process", "shop/sync"))
+        app.ctx.run = "wrun_syn041"
+        await pilot.press("2")
+        await enter_on(app, pilot, name, ("unit", "faults:41" if name == "flow" else "faults:40"))
+        assert (app.ctx.process, app.ctx.unit, app.ctx.run) == ("shop/guard", "faults:41" if name == "flow" else "faults:40", None)
+        assert app.tabs_line(184).plain.endswith("proc shop/guard ")
+    await app.runner.close()
+
+
 def test_only_what_follows_the_process_alone_can_be_pinned():
     assert set(PINNED) == {name for name, source in registry().items() if source.follows == ("process",)}
 

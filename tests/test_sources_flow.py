@@ -236,7 +236,7 @@ async def test_the_last_mark_drives_late(fake, answer, form):
     project = with_agent(SHOP, {"name": "judge", "health": JUDGE["health"], "every": 60, "monitor": "shop-gone"})
     options = {"process": "shop/judge", "last": "read_through"}
     late = await read("processes", flowing(project, read=answer(marking(read_through=form(900))), **options))
-    assert cells(late, "state", "last", "waits")[("shop", "judge")] == ("late", "15m", "no run for 15m, every 1m")
+    assert cells(late, "state", "last", "waits")[("shop", "judge")] == ("late", "15m", "no run for 15m")
     fresh = flowing(project, read=answer(marking(read_through=form(70))), **options)
     assert cells(await read("processes", fresh), "state", "last", "waits")[("shop", "judge")] == ("ok", "1m", "")
     assert fields(await read("process", fresh, process="shop/judge"))["why"] == "last mark 1m ago"

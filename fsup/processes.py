@@ -400,7 +400,7 @@ def state(signals: dict, every: float | None, now: float, grace: float = GRACE) 
         return "idle", ""
     quiet = silence(clocks, now)
     if every and quiet > 2 * every + grace:
-        return "late", f"no run for {age(quiet)}, every {age(every)}"
+        return "late", f"no run for {age(quiet)}"
     return ("idle" if not every and not last_run(seen.values()) else "ok"), ""
 
 

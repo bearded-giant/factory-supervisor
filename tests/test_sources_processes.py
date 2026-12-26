@@ -128,7 +128,7 @@ async def test_a_failed_sentry_leaves_every_row_with_its_note(fake, monkeypatch)
     feed = await read(cfg)
     assert feed.error is None and cells(feed, "state") == good
     waits = {k: v[0] for k, v in cells(feed, "waits").items()}
-    assert waits.pop(("shop", "search")) == waits.pop(("bare", "search")) == "no run for 31m, every 5m"
+    assert waits.pop(("shop", "search")) == waits.pop(("bare", "search")) == "no run for 31m"
     assert waits.pop(("helpers", "nightly_clean")) == "calls 503"
     assert {k[0]: v for k, v in waits.items()} == {"shop": "no signal: sentry", "helpers": "no signal: sentry", "bare": ""}
 
@@ -402,7 +402,7 @@ async def test_a_switch_that_is_on_or_not_found_keeps_the_state(fake):
     entries = {"cron__sync": ["shop:judges.live"], "cron__notes": ["shop:gone.live"], "cron__intake": ["shop:judges"], "cron__search": ["shop:gone.live"]}
     got = cells(await read(config(with_switch(SHOP, **entries))), "state", "waits")
     assert got.pop(("shop", "notes")) == ("ok", "switch shop:gone.live not found") and got.pop(("shop", "intake")) == ("ok", "switch shop:judges not found")
-    assert got[("shop", "search")] == ("late", "no run for 31m, every 5m") and got.items() <= before.items()
+    assert got[("shop", "search")] == ("late", "no run for 31m") and got.items() <= before.items()
 
 
 @pytest.mark.parametrize("broken", [False, True])
@@ -412,7 +412,7 @@ async def test_a_failed_switch_read_is_never_off(fake, override, monkeypatch, br
     else:
         monkeypatch.setenv("FSUP_FAKE_FAIL", "edge-config")
     got = cells(await read(config(with_switch(SHOP, cron__sync=["shop:imports.live"], cron__search=["shop:imports.live"]))), "state", "waits")
-    assert got[("shop", "sync")] == ("ok", "no signal: switch") and got[("shop", "search")] == ("late", "no run for 31m, every 5m")
+    assert got[("shop", "sync")] == ("ok", "no signal: switch") and got[("shop", "search")] == ("late", "no run for 31m")
 
 
 async def test_one_read_for_each_store_and_item_and_never_a_write(fake):
@@ -436,7 +436,7 @@ async def test_render_has_one_line_a_row(fake):
     rows = (await read(config(SHOP, HELPERS))).rows
     lines = SOURCES["processes"].render(rows, {}, Context(), 60).plain.split("\n")
     assert lines[0].split() == ["GROUP", "NAME", "KIND", "STATE", "LAST", "RESULT", "EVERY", "NEXT", "COST", "WAITS"] and len(lines) == 1 + len(rows)
-    assert lines[1].split()[:5] == ["!", "shop", "search", "cron", "late"] and lines[1].endswith("no run for 31m, every 5m")
+    assert lines[1].split()[:5] == ["!", "shop", "search", "cron", "late"] and lines[1].endswith("no run for 31m")
     assert lines[9].split()[:7] == ["!", "helpers", "nightly_clean", "cron", "failed", "1m", "503"]
 
 

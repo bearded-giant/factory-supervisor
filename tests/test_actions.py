@@ -431,8 +431,8 @@ async def test_cancel_refuses_a_finished_task_and_a_state_that_moved(cfg_on, fak
 async def test_a_replies_from_a_task_row_and_needs_text(cfg_on, fake):
     app = FsupApp(cfg_on, window="floor")
     async with app.run_test(size=(184, 50)) as pilot:
-        needs = app.panes[("floor", "needs-you")]
-        assert await settle(pilot, app, lambda: needs.rows and app.gathered[0])
+        needs, pieces = app.panes[("floor", "needs-you")], app.panes[("floor", "pieces")]
+        assert await settle(pilot, app, lambda: needs.rows and pieces.rows and app.gathered[0])
         app.focus_pane("pieces")
         await pilot.press("a")
         assert not isinstance(app.screen, Confirm) and "waits on you: a works on a task row" in app.said

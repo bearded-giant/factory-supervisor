@@ -14,10 +14,13 @@ from fsup.processes import (
     crons,
     health,
     interval,
+    item_value,
     monitor,
     process_rows,
     runs,
     state,
+    switch_items,
+    switches,
     tick_processes,
     ticks,
     why,
@@ -285,6 +288,8 @@ def test_only_the_newest_run_can_fail_an_agent(newest, older, ok):
         lambda _: runs([], ""),
         lambda _: health("[]"),
         lambda text: ticks(NOW, text),
+        item_value,
+        lambda _: item_value("[]"),
     ],
 )
 def test_readers_refuse_json_of_another_shape(read):
@@ -329,6 +334,11 @@ RAN, NO_RUNS = Signal(last=NOW - 40000, ok=True, result="1 run", cost=0.1), Sign
         ({"monitor": Signal(last=NOW - 900, result="missed"), "health": UP, "runs": RAN}, 60, "late", "monitor missed a check-in"),
         ({"calls": SILENT, "health": UP, "runs": Signal(last=NOW - 60, ok=True, result="1 run")}, 60, "late", "no run for 31m, every 1m"),
         ({"health": None, "runs": None}, None, "unknown", "no signal: health, runs"),
+        ({"calls": None, "switch": OFF}, 60, "off", "switch shop:guards.live off"),
+        ({"calls": None, "monitor": None, "switch": Signal()}, 60, "unknown", "no signal: calls, monitor"),
+        ({"calls": None, "switch": None}, 60, "unknown", "no signal: calls, switch"),
+        ({"switch": Signal()}, None, "unknown", "no signal"),
+        ({"calls": SILENT, "switch": Signal()}, 60, "late", "no run for 31m, every 1m"),
     ],
 )
 def test_state_first_match_wins(signals, every, want, waits):
@@ -459,3 +469,38 @@ def test_a_tick_is_judged_by_its_rows(ago, row, every, want, waits):
     got = process_rows([found], {"calls": {}, "ticks": {found.id: ticks(NOW, jsonl((ago, row)))}}, NOW)[0]
     assert (got.cells["kind"], got.cells["state"], got.cells["waits"]) == ("tick", want, waits)
     assert set(got.raw["signals"]) == {"ticks"} and got.key == ("process", "shop/reader")
+
+
+ITEM = {"judges": {"live": True, "acts": {"live": False}}, "imports": {"live": False}, "notes": {"live": "later"}, "live": True}
+
+
+@pytest.mark.parametrize(
+    "entries, want",
+    [
+        (["shop:judges.live"], Signal()),
+        (["shop:live", "shop:judges.live"], Signal()),
+        (["shop:judges.live", "shop:judges.acts.live", "shop:imports.live"], Signal(off=True, note="switch shop:judges.acts.live off")),
+        (["shop:gone.live"], Signal(note="switch shop:gone.live not found")),
+        (["shop:judges"], Signal(note="switch shop:judges not found")),
+        (["shop:notes.live.deep", "shop:notes.live"], Signal(note="switch shop:notes.live.deep not found")),
+        (["shop:gone.live", "shop:imports.live"], Signal(off=True, note="switch shop:imports.live off")),
+        (["lost:live", "shop:imports.live"], Signal(off=True, note="switch shop:imports.live off")),
+        (["lost:live", "shop:judges.live"], None),
+        (["lost:live", "shop:gone.live"], None),
+        (["bare:live"], Signal(note="switch bare:live not found")),
+    ],
+)
+def test_every_switch_must_read_true(entries, want):
+    p = Process("shop", "sync", "cron", switch=entries, store="ecfg_a")
+    assert switches([p], {("ecfg_a", "shop"): ITEM, ("ecfg_a", "bare"): None, ("ecfg_b", "lost"): {"live": False}}).get("shop/sync") == want
+
+
+def test_a_process_reads_its_projects_store_and_its_own_switches():
+    cron = {"/eve/judge/v1/cron/TOKEN_A": {"switch": ["shop:cron.live"]}, "/api/cron/sync": {"switch": ["shop:sync.live", "flags:sync"]}}
+    project = {**SHOP, "edge_config": "ecfg_a", "cron": cron, "agent": [{"name": "judge", "switch": ["shop:judges.live"]}, {"name": "helper"}]}
+    found = cron_processes([project], {"storefront": crons(listing(("/eve/judge/v1/cron/TOKEN_A", "* * * * *"), ("/api/cron/sync", "* * * * *")))})
+    got = {p.name: (p.store, p.switch) for p in with_agents(project, found)}
+    assert got == {"judge": ("ecfg_a", ["shop:judges.live"]), "sync": ("ecfg_a", ["shop:sync.live", "flags:sync"]), "helper": ("ecfg_a", [])}
+    assert with_agents({**project, "agent": [{"name": "judge"}]}, found)[0].switch == ["shop:cron.live"]
+    other = {"name": "other", "vercel": "other", "edge_config": "ecfg_b", "agent": [{"name": "x", "switch": ["shop:x"]}]}
+    assert switch_items([project, SHOP, other]) == [("ecfg_a", "shop"), ("ecfg_a", "flags"), ("ecfg_b", "shop")]

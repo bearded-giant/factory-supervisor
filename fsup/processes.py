@@ -7,7 +7,7 @@ from datetime import timedelta
 from fsup.model import Row
 from fsup.runner import age
 from fsup.sources.board import documents
-from fsup.sources.ops import epoch, stamp
+from fsup.sources.ops import dig, epoch, stamp
 
 GRACE = 120
 COUNT = "vercel_function_invocation_count_count"
@@ -17,7 +17,7 @@ MISSED = "missed"
 CHECK_INS = {"ok": (True, "ok"), "error": (False, "error"), "timeout": (False, "timeout"), "missed_checkin": (None, MISSED)}
 STATE_FLAG = {"failed": "bad", "late": "warn"}
 # the config field that gives a process each signal
-NEEDS = {"calls": "path", "monitor": "monitor", "health": "health", "runs": "runs", "ticks": "file"}
+NEEDS = {"calls": "path", "monitor": "monitor", "health": "health", "runs": "runs", "ticks": "file", "switch": "switch"}
 # a scheduled agent makes a run only when it has work, and health is no run: neither can say a schedule was missed
 UNTIMED = ("health", "runs")
 READY = (None, "ready")
@@ -41,6 +41,7 @@ class Process:
     health: str | None = None
     runs: str | None = None
     file: str | None = None
+    store: str | None = None
 
     @property
     def id(self) -> str:
@@ -124,6 +125,7 @@ def cron_processes(projects: list, found: dict) -> list:
                     monitor=spec.get("monitor") or (project["monitors"] + last_part(path) if project.get("monitors") else None),
                     switch=spec.get("switch", []),
                     schedule=schedule,
+                    store=project.get("edge_config"),
                 )
             )
     return out
@@ -133,7 +135,7 @@ def with_agents(project: dict, found: list) -> list:
     out = list(found)
     for agent in project.get("agent", []):
         at = next((i for i, p in enumerate(out) if p.name == agent["name"]), len(out))
-        cron = out[at] if at < len(out) else Process(project["name"], agent["name"], "agent", vercel=project["vercel"])
+        cron = out[at] if at < len(out) else Process(project["name"], agent["name"], "agent", vercel=project["vercel"], store=project.get("edge_config"))
         out[at : at + 1] = [
             replace(
                 cron,
@@ -283,6 +285,38 @@ def ticks(now: float, text: str) -> Signal:
     return Signal(last=last["start"], ok=last.get("ok"), result=said[0][:RESULT_WIDTH] if said else "", cost=spent)
 
 
+def switch_items(projects: list) -> list:
+    tables = [(project, table) for project in projects for table in [*project.get("cron", {}).values(), *project.get("agent", [])]]
+    return list(dict.fromkeys((project["edge_config"], entry.partition(":")[0]) for project, table in tables for entry in table.get("switch", [])))
+
+
+def item_value(text: str):
+    item = json.loads(text)
+    if not isinstance(item, dict) or "value" not in item:
+        raise ValueError("edge config item has no value")
+    return item["value"]
+
+
+def switches(processes: list, items: dict) -> dict:
+    out = {}
+    for p in processes:
+        said = {}
+        for entry in p.switch:
+            item, _, path = entry.partition(":")
+            if (p.store, item) in items:
+                try:
+                    said[entry] = dig(items[p.store, item], path.split("."))
+                except (KeyError, TypeError):
+                    said[entry] = None
+        off = next((entry for entry, on in said.items() if on is False), None)
+        lost = next((entry for entry, on in said.items() if on is not True), None)
+        if off:
+            out[p.id] = Signal(off=True, note=f"switch {off} off")
+        elif all(entry in said for entry in p.switch):
+            out[p.id] = Signal(note=f"switch {lost} not found" if lost else "")
+    return out
+
+
 def silence(timed: list, now: float) -> float:
     last = last_run(timed)
     return now - last if last else max((s.silent or 0 for s in timed), default=0)
@@ -293,13 +327,19 @@ def missed(signals: dict) -> bool:
     return bool(signals.get("monitor")) and signals["monitor"].result == MISSED
 
 
+def answers(signals: dict) -> dict:
+    # a switch that is on says nothing about a run
+    return {name: s for name, s in signals.items() if s and name != "switch"}
+
+
 def state(signals: dict, every: float | None, now: float, grace: float = GRACE) -> tuple:
-    seen = {name: s for name, s in signals.items() if s}
-    switched = next((s for s in seen.values() if s.off), None)
-    if switched:
-        return "off", switched.note
+    switch = signals.get("switch")
+    if switch and switch.off:
+        return "off", switch.note
+    seen = answers(signals)
     if not seen:
-        return "unknown", f"no signal: {', '.join(signals)}" if signals else "no signal"
+        gone = [name for name, s in signals.items() if not s]
+        return "unknown", f"no signal: {', '.join(gone)}" if gone else "no signal"
     name = newest(seen)
     run = seen[name]
     if run.ok is False:
@@ -319,7 +359,7 @@ def why(signals: dict, every: float | None, now: float, grace: float = GRACE) ->
     what, waits = state(signals, every, now, grace)
     if what in ("off", "unknown"):
         return waits
-    seen = {name: s for name, s in signals.items() if s}
+    seen = answers(signals)
     timed = {name: s for name, s in seen.items() if name not in UNTIMED}
     name, quiet = newest(seen), silence(list(timed.values()), now)
     run, gap = seen[name], f"no {NOUN.get(newest(timed), 'run')} for {age(quiet)}"
@@ -355,7 +395,7 @@ def process_rows(processes: list, signals: dict, now: float, grace: float = GRAC
             "every": age(p.every) if p.every else p.schedule or "on request",
             "next": stamp(due) if due else "",
             "cost": next((s.cost for s in own.values() if s and s.cost is not None), None),
-            "waits": waits,
+            "waits": waits or (own.get("switch") or Signal()).note,
         }
         raw = {"id": p.id, **asdict(p), "signals": {name: asdict(s) if s else None for name, s in own.items()}}
         raw |= {"why": why(own, p.every, now, grace), "at": now}

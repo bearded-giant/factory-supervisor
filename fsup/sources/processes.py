@@ -9,7 +9,24 @@ from itertools import islice
 from rich.text import Text
 
 from fsup.model import Row
-from fsup.processes import GRACE, Signal, calls, cron_processes, crons, health, monitor, no_check_in, process_rows, runs, tick_processes, ticks, with_agents
+from fsup.processes import (
+    GRACE,
+    Signal,
+    calls,
+    cron_processes,
+    crons,
+    health,
+    item_value,
+    monitor,
+    no_check_in,
+    process_rows,
+    runs,
+    switch_items,
+    switches,
+    tick_processes,
+    ticks,
+    with_agents,
+)
 from fsup.runner import first_line
 from fsup.sources.base import Source
 from fsup.sources.spend import money
@@ -27,7 +44,7 @@ NO_ROWS = "no [[project]] or [[tick]] in config.toml, or no project has a cron o
 NO_ORG = "no sentry in [processes]"
 HTTP_ERROR = re.compile(r"returned error: (\d+)")
 COLUMNS = ("group", "name", "kind", "state", "last", "result", "every", "next", "cost", "waits")
-ORDER = {"failed": 0, "late": 1}
+ORDER = {"failed": 0, "late": 1, "off": 3}
 STATE_COLOR = {"failed": P["red"], "late": P["yellow"], "ok": P["green"], "idle": P["sub"], "off": P["dim"], "unknown": P["peach"]}
 
 
@@ -66,6 +83,10 @@ def more_runs(argv: list, stdout: str) -> list | None:
 
 def tail_argv(file: str) -> list:
     return ["tail", "-n", "50", file]
+
+
+def item_argv(store: str, item: str, scope: str) -> list:
+    return ["vercel", "api", f"/v1/edge-config/{store}/item/{item}", "--raw", "--scope", scope]
 
 
 def scope_of(config) -> str:
@@ -118,11 +139,13 @@ async def processes_gate(runner, ctx, config):
     vercels = [p["vercel"] for p in projects]
     agents = [p for project in projects for p in with_agents(project, [])]
     probed, traced = [p for p in agents if p.health], {p.vercel: [q for q in agents if q.vercel == p.vercel] for p in agents if p.runs}
+    stored = switch_items(projects)
     wanted = [(crons_argv(name, scope), SLOW) for name in vercels]
     wanted += [(calls_argv(vercels, scope, *NEAR), FRESH), (calls_argv(vercels, scope, *FAR), SLOW)] if projects else []
     wanted += [(monitors_argv(org), FRESH)] if org else []
     wanted += [(health_argv(p.health), FRESH) for p in probed] + [(runs_argv(name, scope), RUNS_AGE, more_runs) for name in traced]
     wanted += [(tail_argv(job.file), FRESH) for job in jobs]
+    wanted += [(item_argv(store, item, scope), FRESH) for store, item in stored]
     results = iter(await asyncio.gather(*(read(runner, *want) for want in wanted)))
     drop_old_pages(runner)
     lists = [attempt(next(results), listed, project) for project in projects]
@@ -136,6 +159,7 @@ async def processes_gate(runner, ctx, config):
     traces = [attempt(next(results), runs, own) for own in traced.values()]
     now = time.time()
     ticked = {job.id: attempt(next(results), ticks, now)[0] for job in jobs}
+    items = {at: value for at in stored for value, error in [attempt(next(results), item_value)] if not error}
     errors = [e for _, e in lists + windows + probes + traces] + ([sentry_error] if org else [])
     if all(errors) and not any(ticked.values()):
         return errors[0]
@@ -164,7 +188,7 @@ async def processes_gate(runner, ctx, config):
             lacks["monitor"] = no_check_in(raw["monitor"], monitors.stdout) if org else NO_ORG
         return {name: {"command": shlex.join(argv) if argv else None, "error": lacks[name]} for name, (argv, _) in out.items()}
 
-    signals["ticks"], rows = ticked, []
+    signals["ticks"], signals["switch"], rows = ticked, switches(found, items), []
     for project, own, (_, error) in zip(projects, owned, lists):
         rows += [unlisted(project, error)] if error else []
         own = own + [job for job in jobs if job.group == project["name"]]
@@ -192,6 +216,7 @@ def render_processes(rows: list, opts: dict, ctx, width: int) -> Text:
     for r, cells in zip(rows, body):
         color = STATE_COLOR[r.cells["state"]]
         styles = [P["sub"], f"bold {P['text']}", P["dim"], color, P["text"], P["sub"], P["sub"], P["sub"], P["teal"], FLAG_COLOR.get(r.flag, P["dim"])]
+        styles = [P["dim"]] * len(COLUMNS) if r.cells["state"] == "off" else styles
         mark = ("!", 2, FLAG_COLOR[r.flag]) if r.flag else ("", 2, None)
         mark = ("▸", 2, P["mauve"]) if ctx.process and r.key == ("process", ctx.process) else mark
         out.append(line(mark, *zip(cells, widths, styles)))
@@ -210,6 +235,7 @@ SOURCES = {
             health_argv("<host><path>"),
             runs_argv("<project>", "{scope}"),
             tail_argv("<file>"),
+            item_argv("<edge_config>", "<item>", "{scope}"),
         ],
         every=EVERY,
         parse=lambda outputs, ctx, opts, config: [],

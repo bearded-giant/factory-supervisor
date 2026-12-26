@@ -1,0 +1,20 @@
+{
+  "createdAt": 1797217343945,
+  "key": "shop",
+  "value": {
+    "judges": {
+      "live": true,
+      "acts": {
+        "live": false
+      }
+    },
+    "imports": {
+      "live": false
+    },
+    "notes": {
+      "live": "later"
+    }
+  },
+  "edgeConfigId": "ecfg_X",
+  "updatedAt": 1797617731589
+}

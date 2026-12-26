@@ -292,10 +292,12 @@ monitors = "shop-"
 name = "helper"
 health = "/eve/v1/health"
 
-# a cron of the project above, by its path: the row's name and the sentry monitor that watches it
+# a cron of the project above, by its path: the row's name, the sentry monitor that watches it, and its switches,
+# "<item>:<path>" in the edge_config store; the row reads off when one of them is false
 [project.cron."/api/cron/guard"]
 name = "guard"
 monitor = "shop-guard"
+switch = ["shop:judges.live"]
 
 # a job on this machine that adds one JSON row a run to file; every is how often a row lands, not how often the job starts
 [[tick]]

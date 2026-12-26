@@ -167,8 +167,8 @@ def vercel(argv: list) -> str:
         return recorded(name)
     if a[:1] == ["logs"]:
         return recorded("tick_logs.jsonl")
-    if a[:1] == ["api"] and re.fullmatch(r"/v1/edge-config/[^/]+/item/factory", a[1]):
-        return recorded("edge_item_factory.json")
+    if a[:1] == ["api"] and re.fullmatch(r"/v1/edge-config/[^/]+/item/(factory|shop)", a[1]):
+        return recorded(f"edge_item_{a[1].rsplit('/', 1)[1]}.json")
     if a[:1] == ["api"] and re.fullmatch(r"/v1/edge-config/[^/]+/items", a[1]) and flag(a, "-X") == "PATCH":
         return '{"status":"ok"}\n'
     if a[:3] == ["ai-gateway", "budgets", "inspect"]:

@@ -12,6 +12,7 @@ from fsup.keys import resolve_keys
 from fsup.model import Context
 from fsup.runner import Feed, Runner
 from fsup.sources.processes import NO_ROWS, SOURCES
+from fsup.theme import P
 
 SHOP = {"name": "shop", "vercel": "storefront", "monitors": "shop-"}
 HELPERS = {"name": "helpers", "vercel": "helpers", "monitors": "helpers-", "cron": {"/eve/judge/v1/cron/TOKEN_A": {"monitor": "shop-judge-agent"}}}
@@ -33,6 +34,15 @@ def with_agent(project, *specs):
 
 def runs_argv(project, *page):
     return ["vercel", "agent-runs", "list", "-p", project, "--scope", "acme", *page, "-n", "100", "--json"]
+
+
+def with_switch(project, **entries):
+    cron = {**project.get("cron", {}), **{f"/api/{path.replace('__', '/')}": {"switch": switch} for path, switch in entries.items()}}
+    return {**project, "edge_config": "ecfg_X", "cron": cron}
+
+
+def item_argv(item, store="ecfg_X", scope="acme"):
+    return ["vercel", "api", f"/v1/edge-config/{store}/item/{item}", "--raw", "--scope", scope]
 
 
 def tick(name, group="shop", file="/state/ticks.jsonl", **more):
@@ -351,6 +361,53 @@ async def test_a_found_cron_gives_its_name_to_a_tick(fake):
     feed = await read(config(SHOP, ticks=[tick("sync")]))
     keys = [r.key[1] for r in feed.rows]
     assert len(set(keys)) == len(keys) == 9 and {"shop/sync", "shop//api/cron/sync"} <= set(keys)
+
+
+async def test_a_false_switch_turns_a_row_off_whatever_its_cron_answers(fake):
+    before = await read(config(SHOP, HELPERS))
+    feed = await read(
+        config(with_switch(SHOP, cron__compare=["shop:imports.live"]), with_switch(HELPERS, nightly_clean=["shop:judges.live", "shop:imports.live"])),
+        before.runner,
+    )
+    assert [r.cells["name"] for r in feed.rows] == [n for n in SHOP_ROWS if n != "compare"] + ["compare"] + HELPERS_ROWS[1:] + ["nightly_clean"]
+    names = ("last", "result", "every", "next")
+    for row, code in ((("shop", "compare"), "200"), (("helpers", "nightly_clean"), "503")):
+        assert cells(feed, "state", "waits", "result")[row] == ("off", "switch shop:imports.live off", code)
+        assert cells(feed, *names)[row] == cells(before, *names)[row]
+    assert [r.flag for r in feed.rows if r.cells["state"] == "off"] == [None, None]
+    assert cells(before, "state")[("helpers", "nightly_clean")] == ("failed",)
+    shown = SOURCES["processes"].render(feed.rows, {}, Context(), 100)
+    off = next(at for at, text in enumerate(shown.plain.split("\n")) if " compare " in text)
+    assert {str(span.style) for span in shown.split("\n")[off].spans} == {P["dim"]}
+
+
+async def test_a_switch_that_is_on_or_not_found_keeps_the_state(fake):
+    before = cells(await read(config(SHOP)), "state", "waits")
+    entries = {"cron__sync": ["shop:judges.live"], "cron__notes": ["shop:gone.live"], "cron__intake": ["shop:judges"], "cron__search": ["shop:gone.live"]}
+    got = cells(await read(config(with_switch(SHOP, **entries))), "state", "waits")
+    assert got.pop(("shop", "notes")) == ("ok", "switch shop:gone.live not found") and got.pop(("shop", "intake")) == ("ok", "switch shop:judges not found")
+    assert got[("shop", "search")] == ("late", "no run for 31m, every 5m") and got.items() <= before.items()
+
+
+@pytest.mark.parametrize("broken", [False, True])
+async def test_a_failed_switch_read_is_never_off(fake, override, monkeypatch, broken):
+    if broken:
+        override("edge_item_shop.json", '{"error": {"code": "forbidden"}}')
+    else:
+        monkeypatch.setenv("FSUP_FAKE_FAIL", "edge-config")
+    got = cells(await read(config(with_switch(SHOP, cron__sync=["shop:imports.live"], cron__search=["shop:imports.live"]))), "state", "waits")
+    assert got[("shop", "sync")] == ("ok", "no signal: switch") and got[("shop", "search")] == ("late", "no run for 31m, every 5m")
+
+
+async def test_one_read_for_each_store_and_item_and_never_a_write(fake):
+    judge = {**JUDGE, "switch": ["shop:imports.live"]}
+    shop = with_agent(with_switch(SHOP, cron__sync=["shop:judges.live"], cron__notes=["shop:imports.live", "shop:judges.live"]), judge)
+    feed = await read(config(shop, {**with_switch(HELPERS, stage_check=["shop:judges.live"]), "edge_config": "ecfg_other"}, scope="apps"))
+    asked = [a for a in fake.argvs() if a[1] == "api"]
+    assert sorted(asked) == [item_argv("shop", scope="apps"), item_argv("shop", "ecfg_other", "apps")]
+    assert not {"-X", "--method", "PATCH", "--input", "-F", "-f"} & {word for a in fake.argvs() for word in a}
+    assert {name for (_, name), (what,) in cells(feed, "state").items() if what == "off"} == {"notes", "judge"}
+    assert "vercel api /v1/edge-config/ecfg_X/item/shop --raw --scope apps" in feed.rows[0].command.split("\n")
 
 
 async def test_no_project_is_one_line_and_no_command(fake):

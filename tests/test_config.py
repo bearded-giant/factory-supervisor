@@ -264,7 +264,7 @@ def test_starter_holds_a_placeholder_project():
             "edge_config": "ecfg_example",
             "monitors": "shop-",
             "agent": [{"name": "helper", "health": "/eve/v1/health"}],
-            "cron": {"/api/cron/guard": {"name": "guard", "monitor": "shop-guard"}},
+            "cron": {"/api/cron/guard": {"name": "guard", "monitor": "shop-guard", "switch": ["shop:judges.live"]}},
         }
     ]
     assert cfg.ticks == [{"name": "reader", "group": "shop", "file": "~/.local/state/reader/ticks.jsonl", "every": 900}]

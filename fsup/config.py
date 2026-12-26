@@ -206,6 +206,13 @@ minutes = 50
 runs_a_day = 4
 tries = 2
 
+[limits.job.data-warden]
+dollars = 5
+turns = 120
+minutes = 50
+runs_a_day = 6
+tries = 2
+
 [limits.lane.adapter]
 live_runs = 4
 open_pulls = 8

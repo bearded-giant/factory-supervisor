@@ -153,7 +153,7 @@ def count(value) -> int:
 def job_of(lane, step: str) -> str:
     if step == "fix":
         return {"proof": "proof", "feedback": "feedback-fix"}.get(lane, "pr-fix")
-    return "feedback" if step == "finding" else step
+    return {"finding": "feedback", "data-warden-fix": "data-warden"}.get(step, step)
 
 
 def task(m: dict, config, item: dict | None = None) -> dict:

@@ -1,5 +1,6 @@
 import json
 import tomllib
+from dataclasses import asdict
 
 import pytest
 from conftest import FACTORY, recorded
@@ -7,8 +8,10 @@ from conftest import FACTORY, recorded
 from fsup.app import FsupApp
 from fsup.config import CONFIG_TOML, WINDOWS_TOML, Config, check_windows
 from fsup.keys import resolve_keys
+from fsup.model import Context
 from fsup.runner import Result
 from fsup.selection import gather, resolve
+from fsup.sources.base import Source, argvs
 
 
 @pytest.fixture
@@ -170,3 +173,77 @@ def test_a_piece_that_needs_you_resolves_to_the_task_that_waits(data):
     assert resolve("piece", "attentive", tasks, boxes, prs).task != oldest["id"]
     oldest.update(state="blocked", blocked={"kind": "needs_input", "reason": "which host?"})
     assert resolve("piece", "attentive", tasks, boxes, prs).task == oldest["id"]
+
+
+AGENTS_TOML = """
+[[window]]
+name = "agents"
+layout = "processes / (pieces | follower)"
+
+[window.pane.follower]
+source = "cmd"
+run = "echo {process}"
+
+[[window]]
+name = "piece"
+layout = "tasks"
+"""
+
+
+def agents_config():
+    starter, cfg = tomllib.loads(CONFIG_TOML), config()
+    cfg.processes, cfg.projects = starter["processes"], starter["project"]
+    cfg.windows = check_windows(tomllib.loads(AGENTS_TOML)["window"], "test")
+    return cfg
+
+
+async def enter_on(app, pilot, pid, key):
+    app.focus_pane(pid)
+    pane = app.pane()
+    pane.cursor = next(n for n, i in enumerate(pane.shown) if pane.rows[i].key == key)
+    await pilot.press("enter")
+
+
+async def test_enter_on_a_process_keeps_the_piece_and_a_piece_keeps_the_process(fake):
+    app = FsupApp(agents_config())
+    async with app.run_test(size=(184, 50)) as pilot:
+        pane = app.panes[("agents", "processes")]
+        follower = app.feeds[("agents", "follower")]
+        assert await wait(app, pilot, lambda: len(app.polled) == len(app.feeds) and not app.busy)
+        assert follower.waiting == "pick a process" and app.tabs_line(184).plain.endswith("pull -   proc - ")
+        await enter_on(app, pilot, "pieces", ("piece", "attentive"))
+        assert app.win == "piece" and (app.ctx.piece, app.ctx.pr, app.ctx.process) == ("attentive", "346", None)
+        await pilot.press("1")
+        assert await wait(app, pilot, lambda: not app.busy)
+
+        before, read = asdict(app.ctx), len(fake.argvs())
+        for result in app.runner.cache.values():
+            result.at = 0.0
+        await enter_on(app, pilot, "processes", ("process", "shop/compare"))
+        assert app.win == "agents" and asdict(app.ctx) == {**before, "process": "shop/compare"}
+        assert app.said == "selected process shop/compare" and app.tabs_line(184).plain.endswith("pull #346   proc shop/compare ")
+        assert [line.plain.split()[2] for line in pane.lines() if line.plain.startswith("▸ ")] == ["compare"]
+        assert await wait(app, pilot, lambda: [r.cells["line"] for r in follower.rows] == ["shop/compare"])
+        assert await wait(app, pilot, lambda: not app.busy) and fake.argvs()[read:] == []
+
+        await enter_on(app, pilot, "processes", ("process", "shop/search"))
+        assert [line.plain.split()[2] for line in pane.lines() if line.plain.startswith("▸ ")] == ["search"]
+        await enter_on(app, pilot, "pieces", ("piece", "klaviyo"))
+        assert (app.win, app.ctx.piece, app.ctx.process) == ("piece", "klaviyo", "shop/search")
+        assert app.ctx.sandbox != before["sandbox"] or app.ctx.task != before["task"]
+    await app.runner.close()
+
+
+async def test_a_narrow_screen_cuts_the_process_before_the_pull(fake):
+    app = FsupApp(agents_config(), poll=False)
+    app.ctx = Context(piece="attentive", pr="346", process="shop/search")
+    async with app.run_test(size=(70, 50)) as pilot:
+        await pilot.pause()
+        shown = app.tabs_bar.render_line(0).text
+        assert "piece attentive" in shown and "pull #346" in shown and "shop/search" not in shown
+
+
+def test_a_source_that_follows_the_process_asks_for_one(cfg):
+    source = Source(name="lanes", what="", commands=[["lanes", "{process}"]], every=None, parse=None, render=None, follows=("process",))
+    assert argvs(source, {}, Context(piece="attentive"), cfg.factory) == "pick a process"
+    assert argvs(source, {}, Context(process="shop/search"), cfg.factory) == [["lanes", "shop/search"]]

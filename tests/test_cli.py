@@ -38,6 +38,13 @@ def test_pane_waits_for_context_then_reads_it(home, capsys):
     assert "task #msg_syn-klaviyo-build_1" in capsys.readouterr().out
 
 
+def test_pane_takes_the_selected_process(home, capsys):
+    assert cli.main(["pane", "cmd", "-o", "run=echo {process}"]) == 0
+    assert "pick a process (--process NAME)" in capsys.readouterr().err
+    assert cli.main(["pane", "cmd", "-o", "run=echo {process}", "--process", "shop/search"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["$ echo shop/search", "shop/search"]
+
+
 def test_pane_runlog_on_a_stopped_sandbox_goes_through_the_gate(home, capsys):
     assert cli.main(["pane", "runlog", "--sandbox", "copper-allied-kingfisher-7LPoMQ"]) == 0
     assert "run ended: log gone with the sandbox" in capsys.readouterr().out

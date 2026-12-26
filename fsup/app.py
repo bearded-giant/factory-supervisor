@@ -1,6 +1,6 @@
 import shlex
 import time
-from dataclasses import asdict, astuple
+from dataclasses import asdict, replace
 from datetime import datetime, timezone
 
 from rich.text import Text
@@ -16,11 +16,11 @@ from fsup.config import Config, ConfigError, config_dir, load, pane_opts, save_w
 from fsup.dialog import Confirm
 from fsup.keys import ACTIONS, key_map
 from fsup.layout import close, pane_ids, parse_layout, resize, shares, split, to_expr
-from fsup.model import Context
+from fsup.model import CONTEXT_NAMES, FACTORY_NAMES, Context
 from fsup.pane import Pane
 from fsup.runner import Feed, Runner
 from fsup.selection import created, gather, piece_of, resolve, waiting
-from fsup.sources.base import fill_opts, template_values
+from fsup.sources.base import argvs, fill_opts, template_values
 from fsup.sources.board import PARKS, held, standing
 from fsup.status import counts, strip
 from fsup.theme import CSS, FLAG_COLOR, P
@@ -215,7 +215,7 @@ def every_label(feed: Feed) -> str:
 
 def safe_title(text: str, values: dict) -> str:
     try:
-        return text.format_map({**values, **{k: values.get(k, "-") for k in ("piece", "task", "sandbox", "pr", "branch")}})
+        return text.format_map({**values, **{k: values.get(k, "-") for k in CONTEXT_NAMES}})
     except (KeyError, ValueError, IndexError):
         return text
 
@@ -406,7 +406,7 @@ class FsupApp(App):
                     feed.opts["_counts"] = lane_counts
                     self.run_worker(self.poll(key, force=True), group="poll")
         self.paint_frame()
-        if self.picked and None in astuple(self.ctx):
+        if self.picked and None in (getattr(self.ctx, k) for k in FACTORY_NAMES):
             fresh = resolve(*self.picked, *self.gathered)
             gaps = {k: v for k, v in asdict(fresh).items() if v and getattr(self.ctx, k) is None}
             if gaps:
@@ -426,6 +426,8 @@ class FsupApp(App):
         except Exception as e:  # pylint: disable=broad-exception-caught
             text, feed.error = Text(""), f"render: {e}"
         rows = feed.rows if text.plain else []
+        if feed.source.name == "processes":
+            text = self.mark_process(text, rows)
         pane.flags = len({r.flag_key or f"{key}:{i}" for i, r in enumerate(feed.rows) if r.flag})
         pane.worst = "bad" if any(r.flag == "bad" for r in feed.rows) else "warn"
         pane.subtitle = every_label(feed)
@@ -436,6 +438,15 @@ class FsupApp(App):
         pane.set_content(text, rows, feed.argvs, note=feed.waiting or feed.stale() or "")
         if key not in self.aimed and not pane.holding() and pane.seek({("task", self.ctx.task), ("piece", self.ctx.piece)} - {("task", None), ("piece", None)}):
             self.aimed.add(key)
+
+    def mark_process(self, text: Text, rows: list) -> Text:
+        at = next((i for i, r in enumerate(rows) if r.key == ("process", self.ctx.process)), None)
+        if at is None:
+            return text
+        lines = text.split("\n")
+        n = len(lines) - len(rows) + at
+        lines[n] = Text.assemble(("▸ ", P["mauve"]), lines[n][2:])
+        return Text("\n").join(lines)
 
     def flag_count(self, name: str) -> int:
         seen = set()
@@ -475,6 +486,8 @@ class FsupApp(App):
             (c.sandbox or "-", P["text"]),
             ("   pull ", P["dim"]),
             (f"#{c.pr}" if c.pr else "-", P["blue"]),
+            ("   proc ", P["dim"]),
+            (c.process or "-", P["teal"]),
             (" ", None),
         )
         t.pad_right(max(1, width - t.cell_len - right.cell_len))
@@ -628,8 +641,13 @@ class FsupApp(App):
             self.say("nothing to select on this row")
             return
         kind, value = key
+        if kind == "process":
+            was, self.ctx = self.ctx, replace(self.ctx, process=value)
+            self.say(f"selected process {value}")
+            await self.context_changed(was)
+            return
         self.gathered = gather(self.runner.cache, self.config)
-        self.ctx = resolve(kind, value, *self.gathered)
+        self.ctx = replace(resolve(kind, value, *self.gathered), process=self.ctx.process)
         self.picked = (kind, value)
         self.aimed = set()
         self.say(self.what_now() or f"selected {kind} {value}")
@@ -657,9 +675,13 @@ class FsupApp(App):
             return f"{lead} is blocked, but #{c.pr} merged: {k('task_cancel')} cancels the leftover"
         return f"{lead} is blocked: {k('task_unblock')} unblock, {k('task_reply')} reply, {k('task_cancel')} cancel"
 
-    async def context_changed(self) -> None:
+    async def context_changed(self, was: Context | None = None) -> None:
         self.paint_frame()
         for key, feed in self.feeds.items():
+            if was and argvs(feed.source, feed.options, was, self.config.factory) == argvs(feed.source, feed.options, self.ctx, self.config.factory):
+                if feed.source.name == "processes":
+                    self.paint(key)
+                continue
             if key in self.busy:
                 continue
             if key[0] == self.win or not feed.source.follows:

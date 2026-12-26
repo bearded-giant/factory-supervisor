@@ -1,7 +1,8 @@
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-CONTEXT_NAMES = ("piece", "task", "sandbox", "pr", "branch")
+FACTORY_NAMES = ("piece", "task", "sandbox", "pr", "branch")
+CONTEXT_NAMES = (*FACTORY_NAMES, "process")
 
 
 @dataclass
@@ -26,6 +27,7 @@ class Context:
     sandbox: str | None = None
     pr: str | None = None
     branch: str | None = None
+    process: str | None = None
 
     def values(self) -> dict:
         return {k: v for k, v in asdict(self).items() if v is not None}

@@ -92,8 +92,9 @@ class Picker(ModalScreen):
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input is not self.finder:
             return
-        words = event.value.lower().split()
-        self.matches = [it for it in self.items if all(w in f"{it[0]} {it[1]}".lower() for w in words)]
+        text = event.value.lower().strip()
+        found = [it for it in self.items if all(w in f"{it[0]} {it[1]}".lower() for w in text.split())]
+        self.matches = sorted(found, key=lambda it: (it[0].lower() != text, not it[0].lower().startswith(text)))
         self.at = 0
         self.query_one(".picklist", Static).update(self.listing())
 

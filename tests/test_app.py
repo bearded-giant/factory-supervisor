@@ -264,6 +264,37 @@ async def test_split_picks_a_source_with_options_then_close():
         assert win["layout"] == "stages:22 / ((pieces | prs):58 | (needs-you:28 / replies:44 / feed))" and ("floor", "sandboxes") not in app.feeds
 
 
+@pytest.mark.parametrize(
+    "text, want",
+    [
+        ("process", ["process", "processes", "process-log-of", "activity", "flow"]),
+        ("PROCESS ", ["process", "processes", "process-log-of", "activity", "flow"]),
+        ("proc", ["processes", "process", "process-log-of", "activity", "flow"]),
+        ("run", ["activity", "trace"]),
+        ("of the", ["activity", "flow"]),
+        ("the process", ["activity", "flow"]),
+        ("", ["activity", "flow", "processes", "process", "trace", "process-log-of"]),
+        ("nope", []),
+    ],
+)
+async def test_the_picker_puts_an_exact_name_first_then_a_name_that_starts_so(text, want):
+    app, items = make(), [
+        ("activity", "runs of the process"),
+        ("flow", "steps of the process"),
+        ("processes", "every row"),
+        ("process", "why its state"),
+        ("trace", "one run"),
+        ("process-log-of", "lines"),
+    ]
+    async with app.run_test(size=(184, 50)) as pilot:
+        app.push_screen(Picker("pick", items), lambda _: None)
+        await pilot.pause()
+        app.screen.finder.value = text
+        await pilot.pause()
+        assert [name for name, _ in app.screen.matches] == want
+        assert app.screen.choice() == (want[0] if want else None)
+
+
 async def test_bad_option_says_why():
     app = make()
     async with app.run_test(size=(184, 50)) as pilot:

@@ -189,7 +189,6 @@ async def pick_source(pilot, key, source, options=None):
     if options is not None:
         picker.extra.value = options
     await pilot.pause()
-    picker.at = [name for name, _ in picker.matches].index(source)
     await pilot.press("enter")
     await pilot.pause()
     return prefill

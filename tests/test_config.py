@@ -179,6 +179,18 @@ monitor = "shop-guard"
 switch = ["shop:jobs.live", "shop:guard.live"]
 every = 300
 
+[[project.agent]]
+name = "judge"
+health = "/eve/judge/v1/health"
+runs = "judge"
+every = 60
+monitor = "shop-judge"
+switch = ["shop:judge.live"]
+kind = "app"
+
+[[project.agent]]
+name = "helper"
+
 [project.cron."/api/cron/sweep"]
 
 [[project]]
@@ -195,6 +207,7 @@ def test_processes_and_projects_load_as_written():
     cfg = load()
     assert cfg.processes == {"sentry": "acme", "scope": "acme-apps", "grace": 240}
     guard = {"name": "guard", "monitor": "shop-guard", "switch": ["shop:jobs.live", "shop:guard.live"], "every": 300}
+    judge = {"name": "judge", "health": "/eve/judge/v1/health", "runs": "judge", "every": 60, "monitor": "shop-judge", "switch": ["shop:judge.live"]}
     assert cfg.projects == [
         {
             "name": "shop",
@@ -203,6 +216,7 @@ def test_processes_and_projects_load_as_written():
             "edge_config": "ecfg_example",
             "monitors": "shop-",
             "hide": ["/api/cron/old"],
+            "agent": [{**judge, "kind": "app"}, {"name": "helper"}],
             "cron": {"/api/cron/guard": guard, "/api/cron/sweep": {}},
         },
         {"name": "acme", "vercel": "acme", "cron": {"/api/cron/guard": {"name": "guard"}}},
@@ -240,6 +254,7 @@ def test_starter_holds_a_placeholder_project():
             "host": "https://shop.example.com",
             "edge_config": "ecfg_example",
             "monitors": "shop-",
+            "agent": [{"name": "helper", "health": "/eve/v1/health"}],
             "cron": {"/api/cron/guard": {"name": "guard", "monitor": "shop-guard"}},
         }
     ]
@@ -247,6 +262,7 @@ def test_starter_holds_a_placeholder_project():
 
 
 SHOP = '[[project]]\nname = "shop"\nvercel = "storefront"\n'
+AGENT = SHOP + 'host = "https://shop.example.com"\n[[project.agent]]\nname = "judge"\n'
 CRON = SHOP + 'edge_config = "ecfg_example"\n[project.cron."/api/cron/guard"]\n'
 
 
@@ -288,6 +304,21 @@ CRON = SHOP + 'edge_config = "ecfg_example"\n[project.cron."/api/cron/guard"]\n'
             "project 'shop' cron '/api/cron/guard': a switch needs the project's edge_config",
         ),
         (CRON + 'name = "guard"\n[project.cron."/api/cron/b"]\nname = "guard"\n', "project 'shop': two crons are named 'guard'"),
+        (SHOP + 'agent = "x"\n', "project 'shop' agent must be [[project.agent]] tables"),
+        (SHOP + '[project.agent]\nname = "judge"\n', "project 'shop' agent must be [[project.agent]] tables"),
+        (SHOP + '[[project.agent]]\nruns = "judge"\n', "project 'shop': agent 1 has no name"),
+        (AGENT + "[[project.agent]]\nname = 2\n", "project 'shop': agent 2 has no name"),
+        (AGENT + '[[project.agent]]\nname = "judge"\n', "project 'shop': two agents are named 'judge'"),
+        (AGENT + 'path = "x"\n', "project 'shop' agent 'judge': unknown option 'path'"),
+        (AGENT + 'health = "eve/v1/health"\n', "project 'shop' agent 'judge' health must be a path that starts with /"),
+        (AGENT + "health = 1\n", "project 'shop' agent 'judge' health must be a path that starts with /"),
+        (AGENT + "runs = 1\n", "project 'shop' agent 'judge' runs must be a string"),
+        (AGENT + "every = 0\n", "project 'shop' agent 'judge' every must be whole seconds above 0"),
+        (AGENT + "monitor = 1\n", "project 'shop' agent 'judge' monitor must be a string"),
+        (AGENT + "kind = 1\n", "project 'shop' agent 'judge' kind must be a string"),
+        (AGENT + 'switch = ["shop"]\n', "project 'shop' agent 'judge': switch 'shop' must be \"item:path\""),
+        (AGENT + 'switch = ["shop:live"]\n', "project 'shop' agent 'judge': a switch needs the project's edge_config"),
+        (SHOP + '[[project.agent]]\nname = "judge"\nhealth = "/health"\n', "project 'shop' agent 'judge': health needs the project's host"),
     ],
 )
 def test_bad_process_tables_are_refused(text, said):

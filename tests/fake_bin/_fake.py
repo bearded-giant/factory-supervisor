@@ -93,6 +93,16 @@ def cron_calls(since: str) -> str:
     return shifted(text, [r["timestamp"] for r in json.loads(text)["data"] if r["vercel_function_invocation_count_count"]])
 
 
+def agent_runs(argv: list) -> str:
+    cursor = flag(argv, "--next")
+    if cursor and "--since" in argv:
+        die("--since cannot be used with --next", 1)
+    first = f"runs_{flag(argv, '-p')}.json"
+    text = recorded(first.replace(".json", f"{cursor.removeprefix('PAGE')}.json") if cursor else first)
+    # every page moves by the first one's newest run, so the pages keep their order
+    return shifted(text, [r["updatedAt"] for r in json.loads(recorded(first))["runs"]])
+
+
 def channel_of(line: str) -> str | None:
     obj = json.loads(line)
     for part in ("message", "payload"):
@@ -167,6 +177,8 @@ def vercel(argv: list) -> str:
         return recorded(f"crons_{flag(a, '-p')}.json")
     if a[:2] == ["metrics", "vercel.function_invocation.count"] and flag(a, "--since") in CALLS:
         return cron_calls(flag(a, "--since"))
+    if a[:2] == ["agent-runs", "list"]:
+        return agent_runs(a)
     if a[:1] == ["whoami"]:
         return "USER\n"
     die("no recording for vercel " + " ".join(a))
@@ -199,6 +211,11 @@ def gh(argv: list) -> str:
 def curl(argv: list) -> str:
     if argv and argv[-1].endswith("/healthz"):
         return recorded("healthz.json")
+    if argv and argv[-1].endswith("/down/v1/health"):
+        sys.stderr.write("curl: (22) The requested URL returned error: 503\n")
+        sys.exit(22)
+    if argv and argv[-1].endswith("/health"):
+        return recorded("health_agent.json")
     die("no recording for curl " + " ".join(argv))
     return ""
 

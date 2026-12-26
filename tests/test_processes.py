@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from fsup.processes import COUNT, Process, Signal, calls, cron_processes, crons, interval, monitor, process_rows, state
+from fsup.processes import COUNT, Process, Signal, calls, cron_processes, crons, health, interval, monitor, process_rows, runs, state, with_agents
 
 NOW = datetime(2026, 12, 26, 20, 26, tzinfo=timezone.utc).timestamp()
 SHOP = {"name": "shop", "vercel": "storefront", "monitors": "shop-", "cron": {}}
@@ -31,6 +31,26 @@ def listing(*entries):
 
 def shop(*entries, **project):
     return cron_processes([{**SHOP, **project}], {"storefront": crons(listing(*entries))})
+
+
+def agents(*specs, found=()):
+    return with_agents({**SHOP, "host": "https://shop.example.com/", "agent": list(specs)}, list(found))
+
+
+def trace(*entries, next_page=None):
+    keys = ("id", "label", "ago", "cost", "status")
+    made = [dict(zip(keys, entry)) for entry in entries]
+    listed = [
+        {
+            "id": r["id"],
+            "status": r.get("status", "waiting"),
+            "trigger": {"type": "unknown", "label": r["label"]} if r["label"] else None,
+            "updatedAt": iso(r["ago"]),
+            "usage": None if r["cost"] is None else {"costUsd": r["cost"]},
+        }
+        for r in made
+    ]
+    return json.dumps({"runs": listed, "pagination": {"next": next_page}}, indent=1)
 
 
 def monitors(*entries):
@@ -191,7 +211,56 @@ def test_a_disabled_or_empty_monitor_changes_nothing():
         assert process_rows(found, {"calls": got, "monitor": said}, NOW) == alone
 
 
-@pytest.mark.parametrize("read", [crons, lambda text: calls([], text, None), lambda text: monitor([], text)])
+def test_an_agent_and_its_cron_are_one_process():
+    found = shop(("/api/cron/sync", "* * * * *"), ("/eve/judge/v1/cron/TOKEN_A", "*/5 * * * *"), ("/api/cron/notes", "* * * * *"))
+    judge = {"name": "judge", "health": "/eve/judge/v1/health", "runs": "judge", "monitor": "shop-judge-agent", "switch": ["shop:judges.live"]}
+    got = agents(judge, {"name": "door", "kind": "app"}, found=found)
+    assert [(p.name, p.kind) for p in got] == [("sync", "cron"), ("judge", "agent"), ("notes", "cron"), ("door", "app")]
+    path, url = "/eve/judge/v1/cron/TOKEN_A", "https://shop.example.com/eve/judge/v1/health"
+    assert got[1] == Process("shop", "judge", "agent", 300, "storefront", path, "shop-judge-agent", ["shop:judges.live"], "*/5 * * * *", url, "judge")
+    assert got[3] == Process("shop", "door", "app", vercel="storefront")
+    assert agents({"name": "judge", "every": 60}, found=found)[1].every == 60
+    assert agents(found=found) == found
+
+
+@pytest.mark.parametrize(
+    "said, ok, result",
+    [
+        ({"ok": True}, True, "ok"),
+        ({"ok": True, "status": "ready"}, True, "ready"),
+        ({"ok": True, "status": "starting"}, False, "starting"),
+        ({"ok": False, "status": "ready"}, False, "not ok"),
+        ({"ok": "yes"}, False, "not ok"),
+        ({}, False, "not ok"),
+    ],
+)
+def test_health_is_ok_and_ready_and_never_a_run(said, ok, result):
+    assert health(json.dumps(said)) == Signal(ok=ok, result=result)
+
+
+def test_runs_add_up_by_label_over_every_page():
+    found = agents({"name": "judge", "runs": "judge"}, {"name": "helper", "runs": "nightly"}, {"name": "door"})
+    first = trace(("a", None, 10, 5.0), ("b", "judge", 600, 0.25), next_page="PAGE_2")
+    second = trace(("b", "judge", 900, 0.25), ("c", "judge", 7200, 0.5), ("d", "judge", 9000, None), ("e", "other", 30, 2.0))
+    assert runs(found, first + "\n" + second) == {
+        "shop/judge": Signal(last=NOW - 600, ok=True, result="3 runs", cost=0.75),
+        "shop/helper": Signal(result="0 runs", cost=0),
+        "shop/door": Signal(result="0 runs", cost=0),
+    }
+
+
+@pytest.mark.parametrize(
+    "newest, older, ok", [("failed", "waiting", False), ("error", "waiting", False), ("waiting", "failed", True), ("running", "error", True)]
+)
+def test_only_the_newest_run_can_fail_an_agent(newest, older, ok):
+    text = trace(("a", "judge", 7200, 0.1, older), ("b", "judge", 60, 0.1, newest))
+    assert runs(agents({"name": "judge", "runs": "judge"}), text)["shop/judge"].ok is ok
+
+
+@pytest.mark.parametrize(
+    "read",
+    [crons, lambda text: calls([], text, None), lambda text: monitor([], text), lambda text: runs([], text), lambda _: runs([], ""), lambda _: health("[]")],
+)
 def test_readers_refuse_json_of_another_shape(read):
     with pytest.raises(ValueError):
         read('{"error": {"code": "forbidden"}}')
@@ -199,6 +268,8 @@ def test_readers_refuse_json_of_another_shape(read):
 
 CALL, SILENT = Signal(last=NOW - 60, ok=True, result="200"), Signal(silent=NEAR)
 OFF = Signal(off=True, note="switch shop:guards.live off")
+UP, DOWN = Signal(ok=True, result="ready"), Signal(ok=False, result="503")
+RAN, NO_RUNS = Signal(last=NOW - 40000, ok=True, result="1 run", cost=0.1), Signal(result="0 runs", cost=0)
 
 
 @pytest.mark.parametrize(
@@ -219,6 +290,19 @@ OFF = Signal(off=True, note="switch shop:guards.live off")
         ({"calls": SILENT}, None, "idle", ""),
         ({"calls": Signal(last=NOW - 90000, ok=True, result="200")}, None, "ok", ""),
         ({"calls": CALL}, 60, "ok", ""),
+        ({"health": UP}, None, "idle", ""),
+        ({"health": UP, "runs": NO_RUNS}, None, "idle", ""),
+        ({"health": UP, "runs": RAN}, None, "ok", ""),
+        ({"health": DOWN, "runs": RAN}, None, "failed", "health 503"),
+        ({"calls": CALL, "monitor": Signal(last=NOW, ok=True, result="ok"), "health": DOWN}, 60, "failed", "health 503"),
+        ({"health": UP, "runs": Signal(last=NOW - 60, ok=False, result="1 run")}, None, "failed", "runs 1 run"),
+        ({"health": UP, "runs": NO_RUNS}, 60, "idle", ""),
+        ({"health": UP, "runs": RAN}, 60, "idle", ""),
+        ({"monitor": None, "health": UP, "runs": RAN}, 60, "idle", ""),
+        ({"monitor": Signal(last=NOW - 60, ok=True, result="ok"), "health": UP, "runs": RAN}, 60, "ok", ""),
+        ({"monitor": Signal(last=NOW - 900, result="missed"), "health": UP, "runs": RAN}, 60, "late", "monitor missed a check-in"),
+        ({"calls": SILENT, "health": UP, "runs": Signal(last=NOW - 60, ok=True, result="1 run")}, 60, "late", "no run for 31m, every 1m"),
+        ({"health": None, "runs": None}, None, "unknown", "no signal: health, runs"),
     ],
 )
 def test_state_first_match_wins(signals, every, want, waits):
@@ -261,3 +345,15 @@ def test_rows_hold_every_cell_and_flag(utc):
     assert weekly.cells["waits"] == "no signal: calls"
     late = process_rows(found[:1], {"calls": {"shop/sync": SILENT}}, NOW)[0]
     assert (late.flag, late.cells["last"], late.cells["result"]) == ("warn", "", "")
+
+
+def test_an_agent_row_holds_its_run_its_cost_and_its_bad_health(utc):
+    found = agents({"name": "judge", "runs": "judge", "health": "/health", "every": 60, "monitor": "shop-judge"}, {"name": "helper", "health": "/health"})
+    ran = runs(found, trace(("a", "judge", 7200, 0.25), ("b", "judge", 9000, 0.5)))
+    judge, helper = process_rows(found, {"calls": {}, "monitor": {}, "health": {"shop/judge": UP, "shop/helper": UP}, "runs": ran}, NOW)
+    want = {"kind": "agent", "state": "idle", "last": "2h 0m", "result": "2 runs", "every": "1m", "next": "", "cost": 0.75, "waits": ""}
+    assert {k: judge.cells[k] for k in want} == want and set(judge.raw["signals"]) == {"monitor", "health", "runs"}
+    want = {"state": "idle", "last": "", "result": "ready", "every": "on request", "next": "", "cost": None, "waits": ""}
+    assert {k: helper.cells[k] for k in want} == want and set(helper.raw["signals"]) == {"health"}
+    down = process_rows(found, {"health": {"shop/judge": DOWN}, "runs": ran}, NOW)[0]
+    assert (down.flag, down.cells["state"], down.cells["last"], down.cells["result"]) == ("bad", "failed", "2h 0m", "503")

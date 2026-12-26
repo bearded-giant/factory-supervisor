@@ -1,4 +1,6 @@
 import json
+import subprocess
+from dataclasses import replace
 
 import pytest
 from conftest import FACTORY, recorded
@@ -15,12 +17,22 @@ SHOP = {"name": "shop", "vercel": "storefront", "monitors": "shop-"}
 HELPERS = {"name": "helpers", "vercel": "helpers", "monitors": "helpers-", "cron": {"/eve/judge/v1/cron/TOKEN_A": {"monitor": "shop-judge-agent"}}}
 HELPERS_TOML = '[[project]]\nname = "helpers"\nvercel = "helpers"\n\n[keys]\n'
 COUNT = "vercel_function_invocation_count_count"
+HELPER = {"name": "helper", "health": "/eve/v1/health"}
+JUDGE = {"name": "judge", "health": "/eve/judge/v1/health", "runs": "judge", "every": 60, "monitor": "shop-judge-agent"}
 SHOP_ROWS = ["search", "compare", "guard", "intake", "import", "notes", "sync", "notify"]
 HELPERS_ROWS = ["nightly_clean", "quiet_check", "stage_check", "judge"]
 
 
 def config(*projects, **processes):
     return Config(factory=dict(FACTORY), processes={"sentry": "acme", **processes}, projects=list(projects))
+
+
+def with_agent(project, *specs):
+    return {**project, "host": f"https://{project['name']}.example.com", "agent": list(specs)}
+
+
+def runs_argv(project, *page):
+    return ["vercel", "agent-runs", "list", "-p", project, "--scope", "acme", *page, "-n", "100", "--json"]
 
 
 def feed_of(cfg):
@@ -59,9 +71,9 @@ def test_pane_json_through_the_fake_clis(fake, tmp_path, monkeypatch, capsys):
     path.write_text(path.read_text().replace("[keys]\n", HELPERS_TOML))
     assert cli.main(["pane", "processes", "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
-    assert [r["cells"]["name"] for r in rows] == SHOP_ROWS + HELPERS_ROWS
-    assert [r["cells"]["group"] for r in rows] == ["shop"] * 8 + ["helpers"] * 4
-    assert [r["cells"]["state"] for r in rows] == ["late"] + ["ok"] * 7 + ["failed"] + ["ok"] * 3
+    assert [r["cells"]["name"] for r in rows] == SHOP_ROWS + ["helper"] + HELPERS_ROWS
+    assert [r["cells"]["group"] for r in rows] == ["shop"] * 9 + ["helpers"] * 4
+    assert [r["cells"]["state"] for r in rows] == ["late"] + ["ok"] * 7 + ["idle", "failed"] + ["ok"] * 3
     assert [(r["key"], r["flag"]) for r in rows if r["flag"]] == [(["process", "shop/search"], "warn"), (["process", "helpers/nightly_clean"], "bad")]
 
 
@@ -178,6 +190,108 @@ async def test_a_failed_slow_read_is_tried_again_on_the_next_poll(fake, monkeypa
         result.at -= 56
     await feed.refresh(Context())
     assert len(feed.rows) == 8
+
+
+async def test_an_agent_reads_its_health_and_both_pages_of_its_runs(fake):
+    feed = await read(config(with_agent(SHOP, HELPER, JUDGE)))
+    names = ("kind", "state", "last", "result", "every", "waits")
+    got = cells(feed, *names)
+    assert got[("shop", "helper")] == ("agent", "idle", "", "ready", "on request", "")
+    assert got[("shop", "judge")] == ("agent", "ok", "1m", "ok", "1m", "")
+    assert cells(feed, "cost")[("shop", "judge")][0] == pytest.approx(0.080718 + 0.0400026)
+    assert [r.raw["signals"]["runs"]["result"] for r in feed.rows if r.raw["runs"]] == ["2 runs"]
+    asked = [a for a in fake.argvs() if a[1] == "agent-runs"]
+    assert asked == [runs_argv("storefront", "--since", "24h"), runs_argv("storefront", "--next", "PAGE_2")]
+    health = [["curl", "-fsS", "-m", "10", f"https://shop.example.com/eve/{path}v1/health"] for path in ("judge/", "")]
+    assert sorted(a for a in fake.argvs() if a[0] == "curl") == health
+    copied = feed.rows[0].command.split("\n")
+    assert len(copied) == 7 and copied[-1] == "vercel agent-runs list -p storefront --scope acme --since 24h -n 100 --json"
+
+
+async def test_an_agent_changes_no_cron_row(fake):
+    plain, more = await read(config(SHOP, HELPERS)), await read(config(with_agent(SHOP, HELPER), HELPERS))
+    assert [r.cells for r in more.rows if r.cells["name"] != "helper"] == [r.cells for r in plain.rows]
+    assert not [a for a in fake.argvs() if a[1] == "agent-runs"]
+
+
+async def test_an_agent_and_its_schedule_are_one_row(fake):
+    spec = {"name": "judge", "runs": "nightly", "health": "/eve/judge/v1/health"}
+    feed = await read(config(with_agent(HELPERS, spec)))
+    assert [r.cells["name"] for r in feed.rows] == HELPERS_ROWS
+    row = feed.rows[-1]
+    assert (row.cells["kind"], row.cells["state"], row.cells["every"], row.raw["path"]) == ("agent", "ok", "1m", "/eve/judge/v1/cron/TOKEN_A")
+    assert set(row.raw["signals"]) == {"calls", "monitor", "health", "runs"} and all(row.raw["signals"].values())
+    assert row.cells["cost"] == pytest.approx(0.00317086 + 0.00304139)
+
+
+async def test_a_503_fails_the_agent_and_a_dead_host_is_no_signal(fake, monkeypatch):
+    down = {**JUDGE, "health": "/eve/down/v1/health"}
+    names = ("state", "result", "waits")
+    assert cells(await read(config(with_agent(SHOP, down))), *names)[("shop", "judge")] == ("failed", "503", "health 503")
+    monkeypatch.setenv("FSUP_FAKE_FAIL", "/health")
+    got = cells(await read(config(with_agent(SHOP, HELPER, JUDGE))), *names)
+    assert got[("shop", "helper")] == ("unknown", "", "no signal: health") and got[("shop", "judge")] == ("ok", "ok", "no signal: health")
+
+
+async def test_a_missed_check_in_makes_a_scheduled_agent_late(fake, override):
+    said = json.loads(recorded("monitors.json"))
+    next(m for m in said if m["slug"] == "shop-judge-agent")["environments"][0]["status"] = "missed_checkin"
+    override("monitors.json", json.dumps(said, indent=1))
+    feed = await read(config(with_agent(SHOP, JUDGE)))
+    row = next(r for r in feed.rows if r.cells["name"] == "judge")
+    assert (row.cells["state"], row.flag, row.cells["waits"]) == ("late", "warn", "monitor missed a check-in")
+
+
+async def test_a_run_without_a_label_lands_nowhere(fake):
+    feed = await read(config(with_agent(SHOP, HELPER, JUDGE, {"name": "door", "runs": "door", "kind": "app"})))
+    got = {r.cells["name"]: r.raw["signals"]["runs"]["result"] for r in feed.rows if "runs" in r.raw["signals"]}
+    assert got == {"judge": "2 runs", "door": "0 runs"}
+
+
+async def test_a_failed_page_drops_the_whole_runs_signal(fake, monkeypatch):
+    monkeypatch.setenv("FSUP_FAKE_FAIL", "--next")
+    names = ("state", "waits", "cost")
+    feed = await read(config(with_agent(SHOP, JUDGE), with_agent(HELPERS, {"name": "clerk", "runs": "nightly"})))
+    got = cells(feed, *names)
+    assert feed.error is None and got[("shop", "judge")] == ("ok", "no signal: runs", None)
+    assert got[("helpers", "clerk")][:2] == ("ok", "") and got[("helpers", "clerk")][2] > 0
+
+
+async def test_runs_stop_at_five_pages(fake, override):
+    page = json.loads(recorded("runs_storefront_2.json"))
+    for n in range(2, 8):
+        override(f"runs_storefront_{n}.json", json.dumps({**page, "pagination": {"next": f"PAGE_{n + 1}"}}))
+    await read(config(with_agent(SHOP, JUDGE)))
+    assert [a[8] for a in fake.argvs() if a[1] == "agent-runs"] == ["24h", "PAGE_2", "PAGE_3", "PAGE_4", "PAGE_5"]
+
+
+async def test_runs_are_kept_two_minutes_and_old_pages_are_dropped(fake):
+    feed = await read(config(with_agent(SHOP, JUDGE)))
+
+    def paged():
+        return [a for a in fake.argvs() if a[1] == "agent-runs"]
+
+    old = ("vercel", "agent-runs", "list", "--next", "PAGE_OLD")
+    feed.runner.cache[old] = replace(feed.runner.cache[tuple(paged()[1])])
+    for result in feed.runner.cache.values():
+        result.at -= 60
+    await feed.refresh(Context())
+    assert len(paged()) == 2 and old in feed.runner.cache
+    for result in feed.runner.cache.values():
+        result.at -= 61
+    await feed.refresh(Context())
+    assert len(paged()) == 4 and old not in feed.runner.cache
+
+
+async def test_an_agent_keeps_its_row_without_the_cron_list(fake, monkeypatch):
+    monkeypatch.setenv("FSUP_FAKE_FAIL", "crons list")
+    feed = await read(config(with_agent(SHOP, HELPER)))
+    assert [(r.cells["name"], r.cells["state"]) for r in feed.rows] == [("", "unknown"), ("helper", "idle")]
+
+
+def test_the_fake_refuses_since_beside_next(fake):
+    got = subprocess.run(runs_argv("storefront", "--since", "24h", "--next", "PAGE_2"), capture_output=True, text=True, check=False)
+    assert got.returncode == 1 and "--since" in got.stderr
 
 
 async def test_no_project_is_one_line_and_no_command(fake):

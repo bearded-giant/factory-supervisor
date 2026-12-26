@@ -1,10 +1,11 @@
 import json
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import timedelta
 
 from fsup.model import Row
 from fsup.runner import age
+from fsup.sources.board import documents
 from fsup.sources.ops import epoch, stamp
 
 GRACE = 120
@@ -14,6 +15,12 @@ AGENT_CRON = re.compile(r"/eve/([^/]+)/v1/cron/[^/]+$")
 MISSED = "missed"
 CHECK_INS = {"ok": (True, "ok"), "error": (False, "error"), "timeout": (False, "timeout"), "missed_checkin": (None, MISSED)}
 STATE_FLAG = {"failed": "bad", "late": "warn"}
+# the config field that gives a process each signal
+NEEDS = {"calls": "path", "monitor": "monitor", "health": "health", "runs": "runs"}
+# a scheduled agent makes a run only when it has work, and health is no run: neither can say a schedule was missed
+UNTIMED = ("health", "runs")
+READY = (None, "ready")
+BAD_RUNS = ("failed", "error")
 
 
 @dataclass
@@ -27,6 +34,8 @@ class Process:
     monitor: str | None = None
     switch: list = field(default_factory=list)
     schedule: str | None = None
+    health: str | None = None
+    runs: str | None = None
 
     @property
     def id(self) -> str:
@@ -42,6 +51,7 @@ class Signal:
     next: float | None = None
     note: str = ""
     off: bool = False
+    cost: float | None = None
 
 
 @dataclass
@@ -114,6 +124,25 @@ def cron_processes(projects: list, found: dict) -> list:
     return out
 
 
+def with_agents(project: dict, found: list) -> list:
+    out = list(found)
+    for agent in project.get("agent", []):
+        at = next((i for i, p in enumerate(out) if p.name == agent["name"]), len(out))
+        cron = out[at] if at < len(out) else Process(project["name"], agent["name"], "agent", vercel=project["vercel"])
+        out[at : at + 1] = [
+            replace(
+                cron,
+                kind=agent.get("kind") or "agent",
+                every=agent.get("every") or cron.every,
+                monitor=agent.get("monitor") or cron.monitor,
+                switch=agent.get("switch") or cron.switch,
+                health=project["host"].rstrip("/") + agent["health"] if agent.get("health") else None,
+                runs=agent.get("runs"),
+            )
+        ]
+    return out
+
+
 def window(text: str) -> Window:
     data = json.loads(text)
     if not isinstance(data, dict) or not isinstance(data.get("query"), dict) or not isinstance(data.get("data"), list):
@@ -139,11 +168,21 @@ def call_signal(p: Process, seen: Window, listed: set) -> Signal:
 
 
 def newest(signals: dict) -> str | None:
-    return max((name for name, s in signals.items() if s), key=lambda name: (signals[name].last or 0, signals[name].ok is False), default=None)
+    def rank(name: str) -> tuple:
+        s = signals[name]
+        # health has no time of its own: a bad answer holds now, whatever ran before it
+        return name == "health" and s.ok is False, s.last or 0, s.ok is False
+
+    return max((name for name, s in signals.items() if s), key=rank, default=None)
+
+
+def last_run(signals: list) -> float | None:
+    return max((s.last for s in signals if s.last), default=None)
 
 
 def calls(processes: list, near: str | None, far: str | None, grace: float = GRACE) -> dict:
     short, long = (window(text) if text is not None else None for text in (near, far))
+    processes = [p for p in processes if p.path]
     listed = {(p.vercel, bare(p.path)) for p in processes}
     out = {}
     for p in processes:
@@ -176,6 +215,35 @@ def monitor(processes: list, text: str) -> dict:
     return out
 
 
+def health(text: str) -> Signal:
+    data = json.loads(text)
+    if not isinstance(data, dict):
+        raise ValueError("health: no object")
+    status = data.get("status")
+    if data.get("ok") is True and status in READY:
+        return Signal(ok=True, result=status or "ok")
+    return Signal(ok=False, result="not ok" if status in READY else str(status))
+
+
+def runs(processes: list, text: str) -> dict:
+    pages = documents(text)
+    if not pages or not all(isinstance(page, dict) and isinstance(page.get("runs"), list) for page in pages):
+        raise ValueError("vercel agent-runs: no runs list")
+    # a run that moves while the pages are read can be on two of them
+    seen = {r["id"]: r for page in reversed(pages) for r in page["runs"]}
+    out = {}
+    for p in processes:
+        mine = [r for r in seen.values() if p.runs and (r.get("trigger") or {}).get("label") == p.runs]
+        last = max(mine, key=lambda r: epoch(r["updatedAt"]) or 0, default=None)
+        out[p.id] = Signal(
+            last=epoch(last["updatedAt"]) if last else None,
+            ok=last["status"] not in BAD_RUNS if last else None,
+            result=f"{len(mine)} run{'' if len(mine) == 1 else 's'}",
+            cost=sum((r.get("usage") or {}).get("costUsd") or 0 for r in mine),
+        )
+    return out
+
+
 def state(signals: dict, every: float | None, now: float, grace: float = GRACE) -> tuple:
     seen = {name: s for name, s in signals.items() if s}
     switched = next((s for s in seen.values() if s.off), None)
@@ -190,7 +258,11 @@ def state(signals: dict, every: float | None, now: float, grace: float = GRACE) 
     missed = next((name for name, s in seen.items() if s.result == MISSED), None)
     if missed:
         return "late", f"{missed} missed a check-in"
-    quiet = now - run.last if run.last else max((s.silent or 0 for s in seen.values()))
+    timed = [s for name, s in seen.items() if name not in UNTIMED]
+    if every and not timed:
+        return "idle", ""
+    last = last_run(timed)
+    quiet = now - last if last else max((s.silent or 0 for s in timed), default=0)
     if every and quiet > 2 * every + grace:
         return "late", f"no run for {age(quiet)}, every {age(every)}"
     return ("idle" if not every and not run.last else "ok"), ""
@@ -199,20 +271,21 @@ def state(signals: dict, every: float | None, now: float, grace: float = GRACE) 
 def process_rows(processes: list, signals: dict, now: float, grace: float = GRACE) -> list:
     rows = []
     for p in processes:
-        own = {name: got.get(p.id) for name, got in signals.items() if name != "monitor" or p.monitor}
+        own = {name: got.get(p.id) for name, got in signals.items() if getattr(p, NEEDS[name])}
         what, waits = state(own, p.every, now, grace)
         run = own.get(newest(own)) or Signal()
-        due = next((s.next for s in own.values() if s and s.next), None) or (run.last + p.every if run.last and p.every else None)
+        last, beat = last_run(filter(None, own.values())), last_run([s for name, s in own.items() if s and name not in UNTIMED])
+        due = next((s.next for s in own.values() if s and s.next), None) or (beat + p.every if beat and p.every else None)
         cells = {
             "group": p.group,
             "name": p.name,
             "kind": p.kind,
             "state": what,
-            "last": age(now - run.last) if run.last else "",
+            "last": age(now - last) if last else "",
             "result": run.result,
             "every": age(p.every) if p.every else p.schedule or "on request",
             "next": stamp(due) if due else "",
-            "cost": None,
+            "cost": (own.get("runs") or Signal()).cost,
             "waits": waits,
         }
         raw = {"id": p.id, **asdict(p), "signals": {name: asdict(s) if s else None for name, s in own.items()}}

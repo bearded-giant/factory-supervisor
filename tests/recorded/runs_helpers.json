@@ -1,0 +1,107 @@
+{
+ "runs": [
+  {
+   "id": "wrun_syn197",
+   "sessionId": "wrun_syn197",
+   "title": "Agent Session",
+   "isTitlePrivate": true,
+   "status": "waiting",
+   "framework": "unknown",
+   "agentId": null,
+   "agentName": null,
+   "model": null,
+   "workflowName": null,
+   "deploymentId": null,
+   "environment": "production",
+   "trigger": {
+    "type": "unknown",
+    "label": "nightly"
+   },
+   "provenance": {
+    "origin": "schedule",
+    "channel": null,
+    "schedule": null
+   },
+   "createdAt": "2026-12-26T17:00:52.042Z",
+   "startedAt": null,
+   "completedAt": null,
+   "updatedAt": "2026-12-26T17:02:17.454Z",
+   "durationMs": null,
+   "turns": 1,
+   "lifecycleConfidence": "exact",
+   "usage": {
+    "inputTokens": 6,
+    "outputTokens": 89,
+    "cachedInputTokens": 656,
+    "cacheCreationInputTokens": 766,
+    "totalTokens": 1517,
+    "costUsd": 0.00317086
+   }
+  },
+  {
+   "id": "wrun_syn198",
+   "sessionId": "wrun_syn198",
+   "title": "Agent Session",
+   "isTitlePrivate": true,
+   "status": "waiting",
+   "framework": "unknown",
+   "agentId": null,
+   "agentName": null,
+   "model": null,
+   "workflowName": null,
+   "deploymentId": null,
+   "environment": "production",
+   "trigger": {
+    "type": "unknown",
+    "label": "nightly"
+   },
+   "provenance": {
+    "origin": "schedule",
+    "channel": null,
+    "schedule": null
+   },
+   "createdAt": "2026-12-26T13:03:54.417Z",
+   "startedAt": null,
+   "completedAt": null,
+   "updatedAt": "2026-12-26T13:04:54.614Z",
+   "durationMs": null,
+   "turns": 1,
+   "lifecycleConfidence": "exact",
+   "usage": {
+    "inputTokens": 6,
+    "outputTokens": 80,
+    "cachedInputTokens": 654,
+    "cacheCreationInputTokens": 755,
+    "totalTokens": 1495,
+    "costUsd": 0.00304139
+   }
+  }
+ ],
+ "summary": {
+  "runs": 2,
+  "completed": 0,
+  "failed": 0,
+  "cancelled": 0,
+  "costUsd": 0.00621225
+ },
+ "timeseries": [],
+ "tokensTimeseries": [],
+ "runsByTriggerLabels": [],
+ "runsByTrigger": [],
+ "triggerFilterOptions": [],
+ "timeseriesBucketSeconds": 900,
+ "pageInfo": {
+  "total": 2,
+  "page": 1,
+  "pageSize": 100,
+  "hasMore": false,
+  "nextCursor": null
+ },
+ "meta": {
+  "dataSource": "agent-otel",
+  "dataConfidence": "real"
+ },
+ "pagination": {
+  "next": null
+ }
+}

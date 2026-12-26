@@ -35,15 +35,19 @@ SOURCE_NAMES = (
 FACTORY_KEYS = ("scope", "board", "channels", "project", "tag", "repo", "branch_prefix", "edge_config", "healthz")
 PANE_OPTIONS = {"source", "title", "every", "state", "label", "run", "wrap", "follow", "past"}
 TEXT, TEXTS, SECONDS, TABLE = "a string", "a list of strings", "whole seconds above 0", "a table"
+AGENTS, PATH = "[[project.agent]] tables", "a path that starts with /"
 VALUE_CHECKS = {
     TEXT: lambda v: isinstance(v, str),
     TEXTS: lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v),
     SECONDS: lambda v: isinstance(v, int) and not isinstance(v, bool) and v > 0,
     TABLE: lambda v: isinstance(v, dict),
+    AGENTS: lambda v: isinstance(v, list) and all(isinstance(x, dict) for x in v),
+    PATH: lambda v: isinstance(v, str) and v.startswith("/"),
 }
 PROCESSES_KEYS = {"sentry": TEXT, "scope": TEXT, "grace": SECONDS}
-PROJECT_KEYS = {"name": TEXT, "vercel": TEXT, "host": TEXT, "edge_config": TEXT, "monitors": TEXT, "hide": TEXTS, "cron": TABLE}
+PROJECT_KEYS = {"name": TEXT, "vercel": TEXT, "host": TEXT, "edge_config": TEXT, "monitors": TEXT, "hide": TEXTS, "cron": TABLE, "agent": AGENTS}
 CRON_KEYS = {"name": TEXT, "monitor": TEXT, "switch": TEXTS, "every": SECONDS}
+AGENT_KEYS = {**CRON_KEYS, "health": PATH, "runs": TEXT, "kind": TEXT}
 
 WINDOWS_TOML = """\
 [[window]]
@@ -267,13 +271,19 @@ hard_stop = ""
 [processes]
 sentry = "acme"
 
-# a vercel project whose crons are process rows, grouped under name; one [[project]] for each
+# a vercel project whose crons and agents are process rows, grouped under name; one [[project]] for each
 [[project]]
 name = "shop"
 vercel = "storefront"
 host = "https://shop.example.com"
 edge_config = "ecfg_example"
 monitors = "shop-"
+
+# an agent of the project above, one [[project.agent]] for each: the path on host that says it is deployed.
+# runs = "<trigger label>" adds its runs and their cost; an agent on a schedule takes every (seconds) and monitor
+[[project.agent]]
+name = "helper"
+health = "/eve/v1/health"
 
 # a cron of the project above, by its path: the row's name and the sentry monitor that watches it
 [project.cron."/api/cron/guard"]
@@ -371,6 +381,31 @@ def check_table(table: dict, keys: dict, where: str) -> dict:
     return table
 
 
+def check_switch(table: dict, project: dict, where: str) -> None:
+    for entry in table.get("switch", []):
+        item, _, key = entry.partition(":")
+        if not item or not key:
+            raise ConfigError(f'{where}: switch {entry!r} must be "item:path"')
+    if table.get("switch") and not project.get("edge_config"):
+        raise ConfigError(f"{where}: a switch needs the project's edge_config")
+
+
+def check_agents(project: dict, where: str) -> None:
+    names = set()
+    for i, agent in enumerate(project.get("agent", [])):
+        name = agent.get("name")
+        if not isinstance(name, str) or not name:
+            raise ConfigError(f"{where}: agent {i + 1} has no name")
+        if name in names:
+            raise ConfigError(f"{where}: two agents are named {name!r}")
+        names.add(name)
+        at = f"{where} agent {name!r}"
+        check_table(agent, AGENT_KEYS, at)
+        check_switch(agent, project, at)
+        if "health" in agent and not project.get("host"):
+            raise ConfigError(f"{at}: health needs the project's host")
+
+
 def check_projects(projects: list, where: str) -> list:
     if not isinstance(projects, list) or not all(isinstance(p, dict) for p in projects):
         raise ConfigError(f"{where}: project must be [[project]] tables")
@@ -392,12 +427,8 @@ def check_projects(projects: list, where: str) -> list:
             if "name" in cron and cron["name"] in crons:
                 raise ConfigError(f"{at}: two crons are named {cron['name']!r}")
             crons.add(cron.get("name"))
-            for entry in cron.get("switch", []):
-                item, _, key = entry.partition(":")
-                if not item or not key:
-                    raise ConfigError(f'{at} cron {path!r}: switch {entry!r} must be "item:path"')
-            if cron.get("switch") and not project.get("edge_config"):
-                raise ConfigError(f"{at} cron {path!r}: a switch needs the project's edge_config")
+            check_switch(cron, project, f"{at} cron {path!r}")
+        check_agents(project, at)
     return projects
 
 

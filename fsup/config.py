@@ -3,6 +3,7 @@ import os
 import shlex
 import tomllib
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 
 from fsup.keys import resolve_keys
@@ -531,6 +532,15 @@ def check_lanes(limits: dict, projects: list, ticks: list, where: str) -> None:
             raise ConfigError(f"{where}: {what} {name!r}: group {group!r} has a lane of that name")
 
 
+@cache
+def field_rule(entry: str) -> tuple:
+    words = shlex.split(entry)
+    for word in words:
+        if word.find("=") < 1:
+            raise ValueError(f"{word!r} is not field=value")
+    return tuple(tuple(word.split("=", 1)) for word in words)
+
+
 def check_flows(flows: dict, groups: list, where: str) -> dict:
     if not isinstance(flows, dict):
         raise ConfigError(f"{where}: flow must be [flow.<name>] tables")
@@ -564,8 +574,14 @@ def check_flows(flows: dict, groups: list, where: str) -> dict:
             raise ConfigError(f"{at}: two steps are named {twice!r}")
         for key in ("needs", "done"):
             for step in flow.get(key, []):
-                if step not in steps:
+                if step in steps:
+                    continue
+                if key == "done" or "=" not in step:
                     raise ConfigError(f"{at}: {key} {step!r} is not one of its steps")
+                try:
+                    field_rule(step)
+                except ValueError as e:
+                    raise ConfigError(f"{at}: needs {step!r}: {e}") from e
         if "last" in flow and not flow.get("marks"):
             raise ConfigError(f"{at}: last needs the flow's marks")
     return flows

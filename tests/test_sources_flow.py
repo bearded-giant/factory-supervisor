@@ -114,6 +114,71 @@ async def test_units_lead_with_what_waits_and_end_with_what_is_done(fake):
     assert shown("units", bare).split("\n")[0].plain.split() == ["ID", "STEP", "PR"]
 
 
+@pytest.mark.parametrize(
+    "needs, ids, waits",
+    [
+        (["held"], "41", "1 held"),
+        (["held", "new"], "41 39 42", "1 held, 2 new"),
+        (["class=late"], "39 42", "2 need you"),
+        (["status=new boxes=4"], "39", "1 needs you"),
+        (["held", "status=new boxes=4"], "41 39", "1 held, 1 more needs you"),
+        (["class=late", "held", "status=new"], "39 42 41", "1 held, 2 more need you"),
+        (["held", "class=wet", "boxes=3"], "41 43", "1 held, 1 more needs you"),
+        (["class=late", "task_id=msg_syn-attentive-build_1", "pr=346"], "39 42", "2 need you"),
+        (["class=late task_id="], "42", "1 needs you"),
+        (['rule="C4: a wet pallet"'], "41 43", "2 need you"),
+        (["status=lost rule="], "40", "1 needs you"),
+        (["vans="], "39 42 40 38 43", "5 need you"),
+        (['vans=\'["blue","green"]\''], "41", "1 needs you"),
+        (["class=dry", "class=late boxes=9"], "", ""),
+    ],
+)
+async def test_what_a_flow_needs_by_step_and_by_field(fake, needs, ids, waits):
+    cfg, on = flowing(needs=needs), {"process": "shop/guard"}
+    units, columns = await read("units", cfg, **on), await read("flow", cfg, **on)
+    needy = [r for r in units.rows if r.flag]
+    assert sorted(r.cells["id"] for r in needy) == sorted(ids.split()) and needy == units.rows[: len(needy)]
+    assert {r.cells["kind"] for r in needy} <= {"needs"} and "needs" not in {r.cells["kind"] for r in units.rows[len(needy) :]}
+    assert sorted(c["unit"] for r in columns.rows for c in r.cells.values() if c["flag"]) == sorted(ids.split())
+    for unit in units.rows:
+        feed = await read("unit", cfg, unit=f"faults:{unit.cells['id']}")
+        assert [r.cells["field"] for r in feed.rows if r.flag] == (["status"] if unit in needy else [])
+    row = next(r for r in (await read("processes", cfg)).rows if r.cells["name"] == "guard")
+    assert (row.cells["state"], row.cells["waits"], row.flag) == (("failed", waits, "bad") if waits else ("ok", "", None))
+    if waits:
+        assert fields(await read("process", cfg, **on))["why"] == f"{waits} in its flow"
+
+
+@pytest.mark.parametrize("change, held", [({"note": None}, True), ({"note": ""}, True), ({}, True), ({"note": 0}, False), ({"note": "x"}, False)])
+async def test_an_empty_value_holds_for_a_field_that_is_not_there(fake, answer, change, held):
+    said = answer(lambda data: {"body": {"faults": [{"id": 1, "status": "new", **change}], "guard": []}})
+    feed = await read("units", flowing(read=said, needs=["note="]), process="shop/guard")
+    assert [r.flag for r in feed.rows] == ["bad" if held else None]
+
+
+async def test_a_unit_that_needs_you_by_a_field_is_red_where_it_stands(fake):
+    cfg = flowing(needs=["held", "status=sent class=wet"])
+    feed = await read("flow", cfg, process="shop/guard")
+    lines = shown("flow", feed).split("\n")
+    heads = {lines[0].plain[s.start : s.end].split()[0]: s.style for s in lines[0].spans}
+    assert heads["HELD"] == f"bold {P['red']}" and heads["SENT"] == f"bold {P['dim']}"
+    assert [next(s.style for s in lines[n].spans if s.start <= lines[n].plain.index(i) < s.end) for n, i in ((1, "38"), (2, "43"))] == [
+        P["dim"],
+        f"bold {P['red']}",
+    ]
+    assert [(r.key, r.flag) for r in feed.rows] == [(("unit", "faults:41"), "bad"), (("unit", "faults:43"), "bad")]
+    units = shown("units", await read("units", cfg, process="shop/guard")).split("\n")
+    assert [line.plain.split()[:3] for line in units[1:4]] == [["!", "41", "held"], ["!", "43", "sent"], ["39", "new", "late"]]
+    assert next(s.style for s in units[2].spans if units[2].plain[s.start : s.end].strip() == "sent") == P["red"]
+
+
+async def test_a_step_that_reads_like_a_field_rule_is_a_step(fake, answer):
+    said = answer(lambda data: {"body": {"faults": [{"id": 1, "status": "class=wet"}, {"id": 2, "status": "new", "class": "wet"}], "guard": []}})
+    for steps, ids in ((["new", "class=wet"], ["1"]), (["new"], ["2"])):
+        feed = await read("units", flowing(read=said, steps=steps, needs=["class=wet"], done=[]), process="shop/guard")
+        assert [r.cells["id"] for r in feed.rows if r.flag] == ids
+
+
 async def test_unit_shows_every_field(fake):
     feed = await read("unit", flowing(), unit="faults:41")
     assert [(r.cells["field"], r.cells["value"]) for r in feed.rows] == [
@@ -408,6 +473,9 @@ def test_units_as_json(home, capsys):
     }
     assert cli.main(["pane", "unit", "--unit", "faults:41"]) == 0
     assert "status   held\n" in capsys.readouterr().out
+    home('["held"]', '["held", "class=late task_id="]')
+    assert cli.main(["pane", "units", "--process", "shop/guard", "--json"]) == 0
+    assert [(r["cells"]["id"], r["cells"]["kind"]) for r in json.loads(capsys.readouterr().out) if r["flag"]] == [("42", "needs"), ("41", "needs")]
 
 
 def test_doctor_checks_each_flow(home, capsys, monkeypatch):

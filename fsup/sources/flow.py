@@ -4,7 +4,7 @@ from rich.style import Style
 from rich.text import Text
 
 from fsup.config import OTHER_STEP
-from fsup.flows import EVERY, by_step, flow_age, flow_argv, flow_data, text
+from fsup.flows import EVERY, by_step, flow_age, flow_argv, flow_data, needs_you, text
 from fsup.model import Row
 from fsup.sources.base import Source
 from fsup.sources.github import cut
@@ -61,19 +61,19 @@ async def flow_gate(runner, ctx, config):
     heads = [{"step": step, "kind": step_kind(flow, step), "count": len(held)} for step, held in columns.items()]
     for i in range(max(map(len, columns.values()))):
         here = {step: held[i] for step, held in columns.items() if i < len(held)}
-        needy = next((step for step in here if step_kind(flow, step) == "needs"), None)
+        needy = [step for step, unit in here.items() if needs_you(flow, unit)]
         cells = {
             step: {
                 "unit": text(unit[flow["id"]]),
                 "note": cut(text(unit[lead]), NOTE_WIDTH) if unit.get(lead) is not None else "",
-                "flag": "bad" if step_kind(flow, step) == "needs" else None,
+                "flag": "bad" if step in needy else None,
             }
             for step, unit in here.items()
         }
         rows.append(
             Row(
                 cells=cells,
-                key=unit_key(name, flow, here[needy or next(iter(here))]),
+                key=unit_key(name, flow, here[next(iter(needy or here))]),
                 flag="bad" if needy else None,
                 flag_key=f"process:{flow['process']}",
                 raw={"flow": name, "columns": heads, "units": here},
@@ -90,26 +90,25 @@ async def units_gate(runner, ctx, config):
     if name is None:
         return units
     flow = config.flows[name]
-    columns = sorted(by_step(flow, units).items(), key=lambda column: ORDER.index(step_kind(flow, column[0])))
+    kinds = [("needs" if needs_you(flow, unit) else step_kind(flow, step), unit) for step, held in by_step(flow, units).items() for unit in held]
     return [
         Row(
             cells={
                 "id": text(unit[flow["id"]]),
                 "step": text(unit[flow["step"]]),
-                "kind": step_kind(flow, step),
+                "kind": kind,
                 "show": {field: unit.get(field) for field in flow.get("show", [])},
                 "task": unit.get(flow.get("task")),
                 "pr": unit.get(flow.get("pr")),
             },
             key=unit_key(name, flow, unit),
-            flag="bad" if step_kind(flow, step) == "needs" else None,
+            flag="bad" if kind == "needs" else None,
             flag_key=f"process:{flow['process']}",
             raw=unit,
             command=shlex.join(flow_argv(flow)),
             links=unit_links(flow, unit),
         )
-        for step, held in columns
-        for unit in held
+        for kind, unit in sorted(kinds, key=lambda pair: ORDER.index(pair[0]))
     ]
 
 
@@ -123,7 +122,7 @@ async def unit_gate(runner, ctx, config):
     unit, command = next((u for u in units if unit_key(name, flow, u) == ("unit", ctx.unit)), None), shlex.join(flow_argv(flow))
     if not unit:
         return note(f"no unit {ctx.unit}", command)
-    needy = str(unit[flow["step"]]) in flow.get("needs", [])
+    needy = needs_you(flow, unit)
     return [
         Row(
             cells={"field": flat(field), "value": text(value)},
@@ -157,7 +156,7 @@ def render_flow(rows: list, opts: dict, ctx, width: int) -> Text:
         chosen = next((step for step, _, key in r.picks if key == ("unit", ctx.unit)), None)
         for h in heads:
             step, c = h["step"], r.cells.get(h["step"]) or {"unit": "", "note": "", "flag": None}
-            color = P["dim"] if h["kind"] == "done" else f"bold {FLAG_COLOR.get(c['flag'], P['text'])}"
+            color = P["dim"] if h["kind"] == "done" and not c["flag"] else f"bold {FLAG_COLOR.get(c['flag'], P['text'])}"
             cells += [
                 ("▸ " if step == chosen else "  ", 0, P["mauve"]),
                 (c["unit"], uw[step], color),

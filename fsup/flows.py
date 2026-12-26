@@ -2,7 +2,7 @@ import json
 import shlex
 from dataclasses import dataclass
 
-from fsup.config import OTHER_STEP
+from fsup.config import OTHER_STEP, field_rule
 from fsup.processes import Signal
 from fsup.sources.ops import epoch, flat
 
@@ -103,7 +103,19 @@ def by_step(flow: dict, units: list) -> dict:
     return out
 
 
+def holds(unit: dict, rule: str) -> bool:
+    return all(text(unit.get(field)) == value or (not value and unit.get(field) is None) for field, value in field_rule(rule))
+
+
+def needs_you(flow: dict, unit: dict) -> bool:
+    return any(str(unit[flow["step"]]) == entry if entry in flow["steps"] else holds(unit, entry) for entry in flow.get("needs", []))
+
+
 def flow_signal(flow: dict, moving: Moving) -> Signal:
-    columns, n = by_step(flow, moving.units), len(moving.units)
-    held = ", ".join(f"{len(columns[step])} {step}" for step in flow.get("needs", []) if columns[step])
-    return Signal(last=moving.last, ok=not held, result=held or f"{n} {flow['unit']}{'' if n == 1 else 's'}")
+    waiting, n = [unit for unit in moving.units if needs_you(flow, unit)], len(moving.units)
+    columns = by_step(flow, waiting)
+    held = {step: len(columns[step]) for step in flow.get("needs", []) if columns.get(step)}
+    said, more = [f"{count} {step}" for step, count in held.items()], len(waiting) - sum(held.values())
+    if more:
+        said.append(f"{more}{' more' if said else ''} {'needs' if more == 1 else 'need'} you")
+    return Signal(last=moving.last, ok=not waiting, result=", ".join(said) or f"{n} {flow['unit']}{'' if n == 1 else 's'}")

@@ -394,6 +394,12 @@ def test_flows_load_as_written():
     assert flows["faults"]["steps"][2] == "held" and flows["faults"]["every"] == 30
 
 
+def test_a_flow_can_need_a_step_or_fields():
+    needs = ["held", "class=wet", "status=open boxes=4", "class=late task_id=", 'rule="a wet pallet"', "url=a=b"]
+    write(config=BARE + SHOP + FLOW.replace('needs = ["held", "open"]', f"needs = {needs}"))
+    assert load().flows["faults"]["needs"] == needs
+
+
 def test_a_flow_can_name_a_group_or_a_process_that_holds_a_slash():
     write(config=BARE + SHOP.replace('"shop"', '"shop/eu"') + FLOW.replace("shop/guard", "shop/eu//api/cron/guard"))
     assert load().flows["faults"]["process"] == "shop/eu//api/cron/guard"
@@ -439,7 +445,13 @@ def test_the_starter_flow_loads_once_its_comment_marks_are_off():
         ('"watching"', '"other"', "flow 'faults': no step can be named 'other', the column for steps the config does not list"),
         ('"watching"', '"open"', "flow 'faults': two steps are named 'open'"),
         ('needs = ["held", "open"]', 'needs = ["held", "lost"]', "flow 'faults': needs 'lost' is not one of its steps"),
+        ('needs = ["held", "open"]', 'needs = ["class differs"]', "flow 'faults': needs 'class differs' is not one of its steps"),
+        ('needs = ["held", "open"]', 'needs = [""]', "flow 'faults': needs '' is not one of its steps"),
+        ('needs = ["held", "open"]', 'needs = ["class=wet open"]', "flow 'faults': needs 'class=wet open': 'open' is not field=value"),
+        ('needs = ["held", "open"]', 'needs = ["class=wet =open"]', "flow 'faults': needs 'class=wet =open': '=open' is not field=value"),
+        ('needs = ["held", "open"]', 'needs = ["class=\'wet"]', "flow 'faults': needs \"class='wet\": No closing quotation"),
         ('done = ["closed"]', 'done = ["shut"]', "flow 'faults': done 'shut' is not one of its steps"),
+        ('done = ["closed"]', 'done = ["class=wet"]', "flow 'faults': done 'class=wet' is not one of its steps"),
         ('marks = "body.guard"\n', "", "flow 'faults': last needs the flow's marks"),
     ],
 )

@@ -159,7 +159,7 @@ The first line that's true wins:
 | --- | --- |
 | `off` | a switch the row names reads false |
 | `unknown` | none of its signals answered |
-| `failed` | the newest run ended badly: the last call answered 400 or above and nothing better in the same minute, the last check-in was an error or a timeout, the newest agent run failed, or the newest tick row has `ok` false. Health that isn't ready and a unit in a `needs` step fail the row whatever ran last |
+| `failed` | the newest run ended badly: the last call answered 400 or above and nothing better in the same minute, the last check-in was an error or a timeout, the newest agent run failed, or the newest tick row has `ok` false. Health that isn't ready and a unit that fits the flow's `needs` fail the row whatever ran last |
 | `late` | the monitor missed a check-in, or `every` is set and nothing has run for more than twice `every` plus `grace` |
 | `idle` | there's no `every` and no run to see, as for an agent that answers on request. A row with an `every` that none of its signals can time reads `idle` too |
 | `ok` | everything else |
@@ -243,7 +243,7 @@ And this is what `shop-orders --json` prints for it:
 | `rows` | the path to the list in the answer, with dots for a deeper one |
 | `id`, `step` | the fields that hold a unit's id and its step |
 | `steps` | the steps in order, each a column. A step you didn't list goes to a last column, `other`, so nothing disappears |
-| `needs` | steps that wait on a person. A unit in one is red and makes the process row `failed` |
+| `needs` | what waits on a person: steps, or `field=value` for a unit in any step, a `done` one too. A unit that fits one entry is red and makes the process row `failed` |
 | `done` | steps where a unit is finished. They sit on the right, dimmed |
 | `show` | the fields to show beside the id |
 | `task`, `pr` | the fields that hold the id of the board task and the number of the pull request a unit became. A unit with both goes by its task |
@@ -251,6 +251,14 @@ And this is what `shop-orders --json` prints for it:
 | `every` | seconds between reads, 30 when unset |
 
 The first seven are required, up to `steps`. Three panes show a flow: `flow` has a column a step, `units` has a row a unit with the ones that need you first, and `unit` has the selected unit field by field.
+
+Sometimes no step means "waits on a person", but the unit's fields do. Then `needs` can name those, on their own or next to steps:
+
+```toml
+needs = ["held", "carrier=none", "status=packing boxes=1", "status=new task_id="]
+```
+
+One entry that fits is enough, and an entry with several `field=value` words fits when all of them do. A value is the text the `unit` pane shows for that field, and nothing after the `=` means the field is empty or isn't there. Quote a value with a space: `'carrier="night van"'`. The process row then says `2 need you`, or `1 held, 2 more need you` when a step counts too.
 
 When the answer sits behind a URL that wants a machine token, `fsup fetch` can be the `read`:
 

@@ -8,7 +8,7 @@ from textual.geometry import Offset
 from textual.selection import Selection
 
 from fsup.app import FsupApp, help_overlay
-from fsup.config import CONFIG_TOML, WINDOWS_TOML, Config, check_projects, check_windows
+from fsup.config import CONFIG_TOML, WINDOWS_TOML, Config, check_flows, check_projects, check_windows
 from fsup.dialog import Confirm
 from fsup.keys import resolve_keys
 
@@ -27,6 +27,22 @@ FACTORY = {
     "edge_config": "ecfg_X",
     "healthz": "https://factory.example.com/healthz",
 }
+FLOW_FILE = "flow_faults.json"
+FLOW = {
+    "process": "shop/guard",
+    "unit": "fault",
+    "read": f"cat {FLOW_FILE}",
+    "rows": "body.faults",
+    "id": "id",
+    "step": "status",
+    "steps": ["new", "held", "packing", "sent"],
+    "needs": ["held"],
+    "done": ["sent"],
+    "show": ["class", "boxes", "rule"],
+    "task": "task_id",
+    "pr": "pr",
+    "marks": "body.guard",
+}
 
 
 def sample_config() -> Config:
@@ -39,7 +55,10 @@ def sample_config() -> Config:
         keys=resolve_keys({}),
         windows=check_windows(tomllib.loads(WINDOWS_TOML)["window"], "default windows"),
         processes=starter["processes"],
-        projects=check_projects([*starter["project"], {"name": "helpers", "vercel": "helpers"}], "starter config"),
+        projects=check_projects(
+            [*starter["project"], {"name": "helpers", "vercel": "helpers", "agent": [{"name": "judge", "runs": "nightly"}]}], "starter config"
+        ),
+        flows=check_flows({"faults": FLOW}, ["shop"], "sample config"),
     )
 
 
@@ -49,6 +68,8 @@ def use_fake_factory(state: Path) -> None:
     os.environ["PATH"] = f"{FAKE_BIN}{os.pathsep}{os.environ.get('PATH', '')}"
     os.environ["XDG_STATE_HOME"] = str(state)
     os.environ.pop("FSUP_FAKE_FAIL", None)
+    # the flow is read by its bare name from this folder, so no shot shows a path of the machine it was made on
+    shutil.copy2(FAKE_BIN.parent / "recorded" / FLOW_FILE, state)
     stop = state / STOP_SHOWN
     stop.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(FAKE_BIN / "hard_stop.sh", stop)
@@ -186,12 +207,18 @@ async def shoot_in(out: Path, written: list, piece: str) -> list:
         )
         await window("history", "issues")
         await snap("17-history")
-        await window("agents", "processes")
-        at = row_index(app, "agents", "processes", "process", "helpers/nightly_clean")
-        if at is not None:
-            app.pane().cursor = at
-            await app.select(app.pane().current_key())
+
+        async def enter(win: str, focus: str, kind: str, value: str) -> None:
+            await window(win, focus)
+            app.pane().cursor = row_index(app, win, focus, kind, value) or 0
+            await pilot.press("enter")
             await settle(app, pilot)
+
+        await enter("agents", "processes", "process", "helpers/judge")
+        await enter("agents", "activity", "run", "wrun_syn197")
         await snap("18-agents")
+        await enter("agents", "processes", "process", "shop/guard")
+        await enter("process", "units", "unit", "faults:39")
+        await snap("19-process")
     await app.runner.close()
     return written

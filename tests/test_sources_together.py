@@ -1,9 +1,15 @@
 import shlex
+import tomllib
 
 import pytest
+from test_selection import enter_on, wait
 from test_sources_flow import FAULTS, READ, answer  # noqa: F401  pylint: disable=unused-import
 from test_sources_lanes import BOARDS, LANES, LOGS, SANDBOXES, ticking, with_lanes  # noqa: F401  pylint: disable=unused-import
 from test_sources_processes import HELPER, HELPERS, JUDGE, SHOP, item_argv, metrics_argv, override, read, runs_argv, tick, with_agent  # noqa: F401
+
+from fsup.app import FsupApp
+from fsup.config import WINDOWS_TOML
+from fsup.keys import resolve_keys
 
 MONITORS = "sentry monitor list 'acme/*' --json --fresh"
 NEAR = shlex.join(metrics_argv("30m", "1m"))
@@ -74,3 +80,26 @@ async def test_every_kind_of_row_holds_its_own_signals(fake, ticking, answer):  
     crons = {"compare", "guard", "intake", "import", "notes", "search", "sync", "notify"}
     assert {r.cells["name"] for r in feed.rows if r.cells["group"] == "shop"} == crons | {"helper", "judge", "reader", "porter"}
     assert len(feed.rows) == 12 + 5 + len(LANES) and all(row.raw["reads"] for row in feed.rows)
+
+
+@pytest.mark.parametrize("whole", [True, False])
+async def test_enter_on_a_process_goes_to_the_window_that_holds_it(fake, ticking, answer, whole):  # noqa: F811
+    cfg, _ = every_kind(answer)
+    windows = tomllib.loads(WINDOWS_TOML)["window"]
+    cfg.keys, cfg.windows = resolve_keys({}), windows if whole else [w for w in windows if w["name"] == "agents"]
+    app = FsupApp(cfg, window="agents")
+    async with app.run_test(size=(184, 50)) as pilot:
+        assert await wait(app, pilot, lambda: app.feeds[("agents", "processes")].rows and not app.busy)
+        for process, name in (
+            ("shop/sync", "agents"),
+            ("factory/build", "floor"),
+            ("shop/judge", "agents"),
+            ("shop/guard", "process"),
+            ("shop/reader", "process"),
+        ):
+            app.go_window("agents")
+            await enter_on(app, pilot, "processes", ("process", process))
+            assert (app.ctx.process, app.win, app.said) == (process, name if whole else "agents", f"selected process {process}")
+        if whole:
+            assert await wait(app, pilot, lambda: [r.cells["id"] for r in app.feeds[("process", "units")].rows] == ["7", "8"])
+    await app.runner.close()

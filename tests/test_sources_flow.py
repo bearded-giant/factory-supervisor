@@ -108,7 +108,7 @@ async def test_units_lead_with_what_waits_and_end_with_what_is_done(fake):
     lines = shown("units", feed, unit="faults:40").split("\n")
     assert lines[0].plain.split() == ["ID", "STEP", "CLASS", "BOXES", "RULE", "TASK", "PR"] and len(lines) == 7
     assert lines[1].plain.split() == ["!", "41", "held", "wet", "3", "C4:", "a", "wet", "pallet", "-", "-"]
-    assert lines[2].plain.rstrip().endswith("msg_syn-storefront-pr-346-fix-1_1  #346") and lines[4].plain.startswith("▸ 40")
+    assert lines[2].plain.rstrip().endswith("msg_syn-attentive-build_1  #346") and lines[4].plain.startswith("▸ 40")
     assert {s.style for s in lines[5].spans if lines[5].plain[s.start : s.end].strip()} == {P["dim"]}
     bare = await read("units", flowing(task="gone", show=[]), process="shop/guard")
     assert shown("units", bare).split("\n")[0].plain.split() == ["ID", "STEP", "PR"]
@@ -271,8 +271,8 @@ async def test_every_pane_shares_one_read(fake, tmp_path):
     await app.runner.close()
 
 
-FIX = "msg_syn-storefront-pr-346-fix-1_1"
-ATTENTIVE = {"piece": "attentive", "task": FIX, "sandbox": None, "pr": "346", "branch": "factory/build/adapters-v1/attentive-attentive-source"}
+BUILD = "msg_syn-attentive-build_1"
+ATTENTIVE = {"piece": "attentive", "task": BUILD, "sandbox": None, "pr": "346", "branch": "factory/build/adapters-v1/attentive-attentive-source"}
 FOLLOWERS = {"tasks": {"label": "branch={branch}", "title": "tasks · {piece}"}}
 
 
@@ -315,7 +315,7 @@ async def test_enter_on_a_unit_hands_its_task_to_the_factory_panes(fake):
         assert factory_values(app) == ATTENTIVE and (app.ctx.process, app.ctx.unit) == ("shop/guard", "faults:39")
         assert app.said == "selected unit faults:39" and app.win == "work" and picked_units(app)[0] == ["39"]
         assert await wait(app, pilot, lambda: unit.rows and tasks.rows and pull.rows and not app.busy)
-        assert fields(unit)["class"] == "late" and app.panes[("work", "tasks")].current_key() == ("task", FIX)
+        assert fields(unit)["class"] == "late" and app.panes[("work", "tasks")].current_key() == ("task", BUILD)
         assert "tasks · attentive" in str(app.panes[("work", "tasks")].border_title)
         assert {r.key for r in pull.rows} == {("pr", "346")}
 
@@ -397,7 +397,7 @@ def test_units_as_json(home, capsys):
             "step": "new",
             "kind": "step",
             "show": {"class": "late", "boxes": 4, "rule": "A1: two late vans"},
-            "task": "msg_syn-storefront-pr-346-fix-1_1",
+            "task": "msg_syn-attentive-build_1",
             "pr": 346,
         },
         "key": ["unit", "faults:39"],

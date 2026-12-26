@@ -18,6 +18,7 @@ from fsup.keys import ACTIONS, key_map
 from fsup.layout import close, pane_ids, parse_layout, resize, shares, split, to_expr
 from fsup.model import CONTEXT_NAMES, FACTORY_NAMES, Context
 from fsup.pane import Pane
+from fsup.processes import lane_processes
 from fsup.runner import Feed, Runner
 from fsup.selection import created, gather, piece_of, resolve, waiting
 from fsup.sources.base import argvs, fill_opts, template_values
@@ -660,14 +661,23 @@ class FsupApp(App):
             followed = bool(links) and self.follow_link(links)
             lost = f", but its task {links['task']} is not in the board read" if links and not followed else ""
             self.say((self.what_now() if followed else "") or f"selected {kind} {value}{lost}")
+            self.go_into(kind, value)
             await self.context_changed(None if followed else was)
             return
         self.take_pick(kind, value)
         self.say(self.what_now() or f"selected {kind} {value}")
-        # Enter on a piece goes into it: the window named piece holds its tasks, thread, run log and pull request
-        if kind == "piece" and self.win != "piece" and any(w["name"] == "piece" for w in self.windows):
-            self.go_window("piece")
+        self.go_into(kind, value)
         await self.context_changed()
+
+    def go_into(self, kind: str, value: str) -> None:
+        # Enter on a piece, a lane or a process with a flow goes to the window that holds what it is made of
+        name = "piece" if kind == "piece" else None
+        if kind == "process" and value in {p.id for p in lane_processes(self.config.limits)}:
+            name = "floor"
+        elif kind == "process" and any(flow["process"] == value for flow in self.config.flows.values()):
+            name = "process"
+        if name and name != self.win and any(w["name"] == name for w in self.windows):
+            self.go_window(name)
 
     def follow_link(self, links: dict) -> bool:
         kind = "task" if "task" in links else "pr"

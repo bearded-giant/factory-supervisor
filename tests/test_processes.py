@@ -1,6 +1,7 @@
 import json
 import re
 import time
+from dataclasses import replace
 from datetime import datetime, timezone
 
 import pytest
@@ -16,6 +17,7 @@ from fsup.processes import (
     interval,
     item_value,
     monitor,
+    next_fire,
     process_rows,
     runs,
     state,
@@ -107,6 +109,43 @@ def utc(monkeypatch):
 )
 def test_interval_reads_four_shapes_and_refuses_the_rest(schedule, seconds):
     assert interval(schedule) == seconds
+
+
+def at(text: str) -> float:
+    return datetime.fromisoformat(f"2026-{text}+00:00").timestamp()
+
+
+@pytest.mark.parametrize(
+    "schedule, now, due",
+    [
+        ("17 9 * * *", "12-26T09:16:59", "12-26T09:17:00"),
+        ("17 9 * * *", "12-26T09:17:00", "12-27T09:17:00"),
+        ("17 9 * * *", "12-26T09:17:01", "12-27T09:17:00"),
+        ("17 9 * * *", "12-26T00:00:00", "12-26T09:17:00"),
+        ("17 9 * * *", "11-30T23:59:59", "12-01T09:17:00"),
+        ("0 0 * * *", "12-26T00:00:00", "12-27T00:00:00"),
+        ("5 * * * *", "12-26T09:04:59", "12-26T09:05:00"),
+        ("5 * * * *", "12-26T23:05:00", "12-27T00:05:00"),
+        ("*/25 * * * *", "12-26T09:50:30", "12-26T10:00:00"),
+        ("* * * * *", "12-26T23:59:30", "12-27T00:00:00"),
+        ("0 7 * * 1", "12-26T09:00:00", None),
+        ("", "12-26T09:00:00", None),
+    ],
+)
+def test_the_next_fire_comes_from_the_schedule_in_utc(schedule, now, due):
+    assert next_fire(schedule, at(now)) == (at(due) if due else None)
+
+
+def test_a_daily_cron_seen_only_by_its_hour_bucket_is_due_at_its_minute(utc):
+    (found,) = shop(("/api/cron/clean", "17 9 * * *"), monitors=None)
+    ran = hours([(NOW - at("12-26T09:00:00"), "storefront", "/api/cron/clean", "200", 1)])
+    (row,) = process_rows([found], {"calls": calls([found], None, ran)}, NOW)
+    assert (row.raw["signals"]["calls"]["last"], row.cells["next"]) == (at("12-26T09:00:00"), "09:17:00")
+    (row,) = process_rows([found], {"calls": {}}, NOW)
+    assert row.cells["next"] == ""
+    ruled = replace(found, monitor="shop-clean")
+    (row,) = process_rows([ruled], {"calls": {}, "monitor": {ruled.id: Signal(last=NOW - 60, ok=True, result="ok", next=NOW + 30)}}, NOW)
+    assert row.cells["next"] == "20:26:30"
 
 
 def test_cron_processes_name_monitor_and_hide():
@@ -427,7 +466,7 @@ def test_rows_hold_every_cell_and_flag(utc):
     assert (sync.key, sync.flag, sync.flag_key) == (("process", "shop/sync"), None, "process:shop/sync")
     assert sync.raw["signals"]["calls"]["result"] == "200" and sync.raw["signals"]["monitor"]["result"] == "ok"
     assert json.loads(json.dumps(sync.raw))["path"] == "/api/cron/sync"
-    assert (notes.flag, notes.cells["state"], notes.cells["next"], notes.cells["waits"]) == ("bad", "failed", "20:25:00", "calls 500")
+    assert (notes.flag, notes.cells["state"], notes.cells["next"], notes.cells["waits"]) == ("bad", "failed", "20:27:00", "calls 500")
     assert (weekly.flag, weekly.cells["state"], weekly.cells["every"], weekly.cells["next"]) == (None, "unknown", "0 7 * * 1", "")
     assert weekly.cells["waits"] == "no signal: calls"
     late = process_rows(found[:1], {"calls": {"shop/sync": SILENT}}, NOW)[0]

@@ -84,6 +84,18 @@ def interval(schedule: str) -> int | None:
     return 86400 if hour.isdigit() and minute.isdigit() else None
 
 
+def next_fire(schedule: str, now: float) -> float | None:
+    if not interval(schedule):
+        return None
+    minute, hour = schedule.split()[:2]
+    step = STEP.match(minute)
+    minutes = [int(minute)] if minute.isdigit() else range(0, 60, int(step[1]) if step else 1)
+    hours = [int(hour)] if hour.isdigit() else range(24)
+    midnight = now - now % DAY
+    fires = (midnight + day * DAY + h * 3600 + m * 60 for day in (0, 1) for h in hours for m in minutes)
+    return next((at for at in fires if at > now), None)
+
+
 def bare(path: str) -> str:
     # crons list keeps a cron's query string, metrics drops it from requestPath
     return path.partition("?")[0]
@@ -396,7 +408,7 @@ def process_rows(processes: list, signals: dict, now: float, grace: float = GRAC
         what, waits = state(own, p.every, now, grace)
         run = own.get(newest(own)) or Signal()
         last, beat = last_run(filter(None, own.values())), last_run([s for name, s in own.items() if s and name not in UNTIMED])
-        due = next((s.next for s in own.values() if s and s.next), None) or (beat + p.every if beat and p.every else None)
+        due = next((s.next for s in own.values() if s and s.next), None) or ((next_fire(p.schedule or "", now) or beat + p.every) if beat and p.every else None)
         cells = {
             "group": p.group,
             "name": p.name,

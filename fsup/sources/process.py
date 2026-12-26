@@ -105,6 +105,7 @@ async def process_gate(runner, ctx, config):
         ("schedule", raw["schedule"]),
         ("every", age(every) if every else None if raw["schedule"] or raw["kind"] == "lane" else "on request"),
         ("next", cells["next"]),
+        ("cost", None if cells["cost"] is None else f"{money(cells['cost'])} in 24h"),
         ("path", raw["path"]),
         ("slug", raw["monitor"]),
     ]

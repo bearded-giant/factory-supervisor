@@ -195,6 +195,12 @@ async def test_a_switch_block_lists_each_path_over_its_command(fake):
     assert "\nswitch     on: shop:judges.live\nswitch     off: shop:imports.live\nswitch     not found: shop:gone.live\ncommand    vercel api " in text
 
 
+async def test_the_cost_of_a_day_shows_where_a_row_has_one(fake):
+    cfg = config(with_agent(SHOP, HELPER, JUDGE, {"name": "door", "runs": "door"}), ticks=[tick("reader")])
+    want = {"shop/judge": "$0.12 in 24h", "shop/reader": "$2.19 in 24h", "shop/door": "$0.00 in 24h", "shop/helper": None, "shop/sync": None}
+    assert {name: fields(await read("process", name, cfg)).get("cost") for name in want} == want
+
+
 async def test_a_process_of_a_project_whose_crons_failed_is_a_failed_read(fake, monkeypatch):
     monkeypatch.setenv("FSUP_FAKE_FAIL", "-p helpers")
     for name in ("process", "activity"):

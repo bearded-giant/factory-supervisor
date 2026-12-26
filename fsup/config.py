@@ -33,6 +33,16 @@ SOURCE_NAMES = (
 )
 FACTORY_KEYS = ("scope", "board", "channels", "project", "tag", "repo", "branch_prefix", "edge_config", "healthz")
 PANE_OPTIONS = {"source", "title", "every", "state", "label", "run", "wrap", "follow", "past"}
+TEXT, TEXTS, SECONDS, TABLE = "a string", "a list of strings", "whole seconds above 0", "a table"
+VALUE_CHECKS = {
+    TEXT: lambda v: isinstance(v, str),
+    TEXTS: lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v),
+    SECONDS: lambda v: isinstance(v, int) and not isinstance(v, bool) and v > 0,
+    TABLE: lambda v: isinstance(v, dict),
+}
+PROCESSES_KEYS = {"sentry": TEXT, "scope": TEXT, "grace": SECONDS}
+PROJECT_KEYS = {"name": TEXT, "vercel": TEXT, "host": TEXT, "edge_config": TEXT, "monitors": TEXT, "hide": TEXTS, "cron": TABLE}
+CRON_KEYS = {"name": TEXT, "monitor": TEXT, "switch": TEXTS, "every": SECONDS}
 
 WINDOWS_TOML = """\
 [[window]]
@@ -254,6 +264,23 @@ hard_stop = ""
 
 [keys]
 # action = "key" or ["key", "key"]; "" unbinds. fsup keys lists every action.
+
+# what every process row shares: the sentry org that holds the cron monitors; scope = "..." when it is not the factory's
+[processes]
+sentry = "acme"
+
+# a vercel project whose crons are process rows, grouped under name; one [[project]] for each
+[[project]]
+name = "shop"
+vercel = "storefront"
+host = "https://shop.example.com"
+edge_config = "ecfg_example"
+monitors = "shop-"
+
+# a cron of the project above, by its path: the row's name and the sentry monitor that watches it
+[project.cron."/api/cron/guard"]
+name = "guard"
+monitor = "shop-guard"
 """
 
 
@@ -270,6 +297,8 @@ class Config:
     key_overrides: dict = field(default_factory=dict)
     keys: dict = field(default_factory=dict)
     windows: list = field(default_factory=list)
+    processes: dict = field(default_factory=dict)
+    projects: list = field(default_factory=list)
     config_path: Path | None = None
     windows_path: Path | None = None
 
@@ -330,6 +359,47 @@ def check_windows(windows: list, where: str) -> list:
     return windows
 
 
+def check_table(table: dict, keys: dict, where: str) -> dict:
+    if not isinstance(table, dict):
+        raise ConfigError(f"{where} must be {TABLE}")
+    for key, value in table.items():
+        if key not in keys:
+            raise ConfigError(f"{where}: unknown option {key!r}")
+        if not VALUE_CHECKS[keys[key]](value):
+            raise ConfigError(f"{where} {key} must be {keys[key]}")
+    return table
+
+
+def check_projects(projects: list, where: str) -> list:
+    if not isinstance(projects, list) or not all(isinstance(p, dict) for p in projects):
+        raise ConfigError(f"{where}: project must be [[project]] tables")
+    names = set()
+    for i, project in enumerate(projects):
+        name = project.get("name")
+        if not isinstance(name, str) or not name:
+            raise ConfigError(f"{where}: project {i + 1} has no name")
+        if name in names:
+            raise ConfigError(f"{where}: two projects are named {name!r}")
+        names.add(name)
+        at = f"{where}: project {name!r}"
+        check_table(project, PROJECT_KEYS, at)
+        if not project.get("vercel"):
+            raise ConfigError(f"{at} is missing 'vercel'")
+        crons = set()
+        for path, cron in project.get("cron", {}).items():
+            check_table(cron, CRON_KEYS, f"{at} cron {path!r}")
+            if "name" in cron and cron["name"] in crons:
+                raise ConfigError(f"{at}: two crons are named {cron['name']!r}")
+            crons.add(cron.get("name"))
+            for entry in cron.get("switch", []):
+                item, _, key = entry.partition(":")
+                if not item or not key:
+                    raise ConfigError(f'{at} cron {path!r}: switch {entry!r} must be "item:path"')
+            if cron.get("switch") and not project.get("edge_config"):
+                raise ConfigError(f"{at} cron {path!r}: a switch needs the project's edge_config")
+    return projects
+
+
 def load(config_path: Path | None = None, windows_path: Path | None = None) -> Config:
     config_path = config_path or config_dir() / "config.toml"
     windows_path = windows_path or config_path.parent / "windows.toml"
@@ -367,6 +437,8 @@ def load(config_path: Path | None = None, windows_path: Path | None = None) -> C
         key_overrides=overrides,
         keys=keys,
         windows=check_windows(windows, where),
+        processes=check_table(raw.get("processes", {}), PROCESSES_KEYS, f"{config_path}: [processes]"),
+        projects=check_projects(raw.get("project", []), str(config_path)),
         config_path=config_path,
         windows_path=windows_path,
     )

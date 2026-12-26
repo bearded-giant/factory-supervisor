@@ -1,9 +1,10 @@
 import tomllib
+from dataclasses import replace
 
 import pytest
 
 from fsup import cli
-from fsup.config import CONFIG_TOML, WINDOWS_TOML, ConfigError, check_windows, config_dir, init, load, save_windows, state_dir, windows_toml
+from fsup.config import CONFIG_TOML, WINDOWS_TOML, Config, ConfigError, check_windows, config_dir, init, load, save_windows, state_dir, windows_toml
 
 
 @pytest.fixture(autouse=True)
@@ -78,13 +79,13 @@ def test_cmd_pane_needs_run():
 
 
 def test_unknown_action_in_keys():
-    write(config=CONFIG_TOML + 'nope = "a"\n')
+    write(config=CONFIG_TOML.replace("[keys]\n", '[keys]\nnope = "a"\n'))
     with pytest.raises(ConfigError, match=r"config\.toml: \[keys\] names an action that does not exist: nope"):
         load()
 
 
 def test_key_bound_twice():
-    write(config=CONFIG_TOML + 'window_next = "n"\n')
+    write(config=CONFIG_TOML.replace("[keys]\n", '[keys]\nwindow_next = "n"\n'))
     with pytest.raises(ConfigError, match="key 'n' is bound to both"):
         load()
 
@@ -155,3 +156,143 @@ def test_save_windows_writes_through_a_symlinked_file(tmp_path):
     link.symlink_to(real)
     save_windows(tomllib.loads(WINDOWS_TOML)["window"], link)
     assert link.is_symlink() and 'name = "plan"' in real.read_text()
+
+
+BARE = CONFIG_TOML[: CONFIG_TOML.index("# what every process row shares")]
+PROCESSES = """
+[processes]
+sentry = "acme"
+scope = "acme-apps"
+grace = 240
+
+[[project]]
+name = "shop"
+vercel = "storefront"
+host = "https://shop.example.com"
+edge_config = "ecfg_example"
+monitors = "shop-"
+hide = ["/api/cron/old"]
+
+[project.cron."/api/cron/guard"]
+name = "guard"
+monitor = "shop-guard"
+switch = ["shop:jobs.live", "shop:guard.live"]
+every = 300
+
+[project.cron."/api/cron/sweep"]
+
+[[project]]
+name = "acme"
+vercel = "acme"
+
+[project.cron."/api/cron/guard"]
+name = "guard"
+"""
+
+
+def test_processes_and_projects_load_as_written():
+    write(config=BARE + PROCESSES)
+    cfg = load()
+    assert cfg.processes == {"sentry": "acme", "scope": "acme-apps", "grace": 240}
+    guard = {"name": "guard", "monitor": "shop-guard", "switch": ["shop:jobs.live", "shop:guard.live"], "every": 300}
+    assert cfg.projects == [
+        {
+            "name": "shop",
+            "vercel": "storefront",
+            "host": "https://shop.example.com",
+            "edge_config": "ecfg_example",
+            "monitors": "shop-",
+            "hide": ["/api/cron/old"],
+            "cron": {"/api/cron/guard": guard, "/api/cron/sweep": {}},
+        },
+        {"name": "acme", "vercel": "acme", "cron": {"/api/cron/guard": {"name": "guard"}}},
+    ]
+
+
+def test_config_without_process_tables_loads_as_before():
+    d = write(config=BARE)
+    bare, raw = load(), tomllib.loads(BARE)
+    assert "processes" not in raw and "project" not in raw
+    assert bare == Config(
+        factory=raw["factory"],
+        limits=raw["limits"],
+        actions=raw["actions"],
+        source=raw["source"],
+        key_overrides={},
+        keys=bare.keys,
+        windows=tomllib.loads(WINDOWS_TOML)["window"],
+        config_path=d / "config.toml",
+        windows_path=d / "windows.toml",
+    )
+    assert bare.processes == {} and bare.projects == []
+    write(config=BARE + PROCESSES)
+    assert replace(load(), processes={}, projects=[]) == bare
+
+
+def test_starter_holds_a_placeholder_project():
+    write()
+    cfg = load()
+    assert cfg.processes == {"sentry": "acme"}
+    assert cfg.projects == [
+        {
+            "name": "shop",
+            "vercel": "storefront",
+            "host": "https://shop.example.com",
+            "edge_config": "ecfg_example",
+            "monitors": "shop-",
+            "cron": {"/api/cron/guard": {"name": "guard", "monitor": "shop-guard"}},
+        }
+    ]
+    assert cfg.key_overrides == {}
+
+
+SHOP = '[[project]]\nname = "shop"\nvercel = "storefront"\n'
+CRON = SHOP + 'edge_config = "ecfg_example"\n[project.cron."/api/cron/guard"]\n'
+
+
+@pytest.mark.parametrize(
+    "text, said",
+    [
+        ('processes = "acme"\n', "[processes] must be a table"),
+        ("[processes]\norg = 1\n", "[processes]: unknown option 'org'"),
+        ("[processes]\nsentry = 1\n", "[processes] sentry must be a string"),
+        ("[processes]\nscope = []\n", "[processes] scope must be a string"),
+        ("[processes]\ngrace = 0\n", "[processes] grace must be whole seconds above 0"),
+        ("[processes]\ngrace = 1.5\n", "[processes] grace must be whole seconds above 0"),
+        ("[processes]\ngrace = true\n", "[processes] grace must be whole seconds above 0"),
+        ('[project]\nname = "shop"\n', "project must be [[project]] tables"),
+        ('project = ["shop"]\n', "project must be [[project]] tables"),
+        ('[[project]]\nvercel = "storefront"\n', "project 1 has no name"),
+        (SHOP + "[[project]]\nname = 2\n", "project 2 has no name"),
+        ('[[project]]\nname = "shop"\n', "project 'shop' is missing 'vercel'"),
+        ('[[project]]\nname = "shop"\nvercel = 1\n', "project 'shop' vercel must be a string"),
+        (SHOP + SHOP, "two projects are named 'shop'"),
+        (SHOP + 'url = "x"\n', "project 'shop': unknown option 'url'"),
+        (SHOP + "host = 1\n", "project 'shop' host must be a string"),
+        (SHOP + "edge_config = 1\n", "project 'shop' edge_config must be a string"),
+        (SHOP + "monitors = 1\n", "project 'shop' monitors must be a string"),
+        (SHOP + 'hide = "/api/cron/old"\n', "project 'shop' hide must be a list of strings"),
+        (SHOP + "hide = [1]\n", "project 'shop' hide must be a list of strings"),
+        (SHOP + 'cron = "x"\n', "project 'shop' cron must be a table"),
+        (SHOP + '[project.cron]\n"/api/cron/guard" = "x"\n', "project 'shop' cron '/api/cron/guard' must be a table"),
+        (CRON + 'path = "x"\n', "project 'shop' cron '/api/cron/guard': unknown option 'path'"),
+        (CRON + "name = 1\n", "project 'shop' cron '/api/cron/guard' name must be a string"),
+        (CRON + "monitor = 1\n", "project 'shop' cron '/api/cron/guard' monitor must be a string"),
+        (CRON + "every = -60\n", "project 'shop' cron '/api/cron/guard' every must be whole seconds above 0"),
+        (CRON + 'switch = "shop:live"\n', "project 'shop' cron '/api/cron/guard' switch must be a list of strings"),
+        (CRON + 'switch = ["shop"]\n', "project 'shop' cron '/api/cron/guard': switch 'shop' must be \"item:path\""),
+        (CRON + 'switch = [":live"]\n', "project 'shop' cron '/api/cron/guard': switch ':live' must be \"item:path\""),
+        (CRON + 'switch = ["shop:"]\n', "project 'shop' cron '/api/cron/guard': switch 'shop:' must be \"item:path\""),
+        (
+            SHOP + '[project.cron."/api/cron/guard"]\nswitch = ["shop:live"]\n',
+            "project 'shop' cron '/api/cron/guard': a switch needs the project's edge_config",
+        ),
+        (CRON + 'name = "guard"\n[project.cron."/api/cron/b"]\nname = "guard"\n', "project 'shop': two crons are named 'guard'"),
+    ],
+)
+def test_bad_process_tables_are_refused(text, said):
+    # text goes first: a bare key after [keys] would land in that table
+    d = write(config=text + BARE)
+    with pytest.raises(ConfigError) as e:
+        load()
+    assert str(e.value) == f"{d / 'config.toml'}: {said}"

@@ -327,7 +327,7 @@ async def test_save_then_reload_and_a_bad_file_keeps_state(tmp_path, monkeypatch
         await settle(pilot)
         assert app.said.startswith("kept the old config:") and "window 'spend' layout" in app.said
         assert ("floor", "budgets") in app.feeds
-        (config_dir() / "config.toml").write_text(CONFIG_TOML + 'quit = "Q"\n')
+        (config_dir() / "config.toml").write_text(CONFIG_TOML.replace("[keys]\n", '[keys]\nquit = "Q"\n'))
         (config_dir() / "windows.toml").write_text(saved)
         await pilot.press("ctrl+r")
         await settle(pilot)

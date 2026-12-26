@@ -1,0 +1,1354 @@
+{
+ "query": {
+  "metric": "vercel.function_invocation.count",
+  "aggregation": "count",
+  "groupBy": [
+   "projectName",
+   "requestPath",
+   "httpStatus"
+  ],
+  "filter": "clientUserAgent:\"vercel-cron/1.0\" AND (projectName:\"storefront\" OR projectName:\"helpers\")",
+  "startTime": "2026-12-26T19:55:00.000Z",
+  "endTime": "2026-12-26T20:26:00.000Z",
+  "granularity": {
+   "minutes": 1
+  },
+  "orderBy": "count",
+  "orderDirection": "desc"
+ },
+ "summary": [
+  {
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 31
+  },
+  {
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 30
+  },
+  {
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 30
+  },
+  {
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 30
+  },
+  {
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 30
+  },
+  {
+   "projectName": "storefront",
+   "requestPath": "/api/cron/notes",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 7
+  },
+  {
+   "projectName": "helpers",
+   "requestPath": "/api/quiet_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 3
+  },
+  {
+   "projectName": "storefront",
+   "requestPath": "/api/cron/compare",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 3
+  },
+  {
+   "projectName": "storefront",
+   "requestPath": "/api/cron/intake",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 2
+  },
+  {
+   "projectName": "storefront",
+   "requestPath": "/api/cron/notify",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 2
+  }
+ ],
+ "data": [
+  {
+   "timestamp": "2026-12-26T19:55:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:55:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:55:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:55:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:55:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:55:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/notes",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:56:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:56:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:56:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:56:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:56:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:57:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:57:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:57:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:57:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:57:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:58:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:58:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:58:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:58:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:58:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:59:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:59:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:59:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:59:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:59:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:00:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:00:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:00:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:00:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:00:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:00:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/notes",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:00:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/quiet_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:00:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/compare",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:00:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/intake",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:00:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/notify",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:01:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:01:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:01:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:01:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:01:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:02:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:02:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:02:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:02:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:02:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:03:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:03:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:03:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:03:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:03:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:04:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:04:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:04:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:04:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:04:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:05:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:05:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:05:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:05:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:05:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:05:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/notes",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:06:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:06:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:06:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:06:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:06:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:07:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:07:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:07:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:07:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:07:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:08:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:08:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:08:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:08:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:08:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:09:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:09:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:09:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:09:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:09:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:10:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:10:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:10:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:10:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:10:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:10:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/notes",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:10:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/quiet_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:10:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/compare",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:11:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:11:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:11:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:11:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:11:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:12:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:12:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:12:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:12:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:12:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:13:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:13:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:13:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:13:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:13:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:14:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:14:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:14:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:14:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:14:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:15:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:15:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:15:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:15:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:15:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:15:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/notes",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:15:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/intake",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:15:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/notify",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:16:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:16:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:16:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:16:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:16:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:17:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:17:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:17:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:17:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:17:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:18:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:18:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:18:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:18:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:18:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:19:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:19:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:19:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:19:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:19:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:20:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:20:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:20:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:20:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:20:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:20:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/notes",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:20:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/quiet_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:20:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/compare",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:21:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:21:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:21:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:21:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:21:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:22:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:22:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:22:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:22:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:22:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:23:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:23:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:23:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:23:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:23:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:24:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:24:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:24:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:24:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:24:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:24:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/notes",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 0
+  },
+  {
+   "timestamp": "2026-12-26T20:24:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/quiet_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 0
+  },
+  {
+   "timestamp": "2026-12-26T20:24:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/compare",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 0
+  },
+  {
+   "timestamp": "2026-12-26T20:24:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/intake",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 0
+  },
+  {
+   "timestamp": "2026-12-26T20:24:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/notify",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 0
+  },
+  {
+   "timestamp": "2026-12-26T20:25:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/guard",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:25:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/stage_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": null
+  },
+  {
+   "timestamp": "2026-12-26T20:25:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/eve/v1/cron/TOKEN_A",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": null
+  },
+  {
+   "timestamp": "2026-12-26T20:25:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/import",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": null
+  },
+  {
+   "timestamp": "2026-12-26T20:25:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/sync",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": null
+  },
+  {
+   "timestamp": "2026-12-26T20:25:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/notes",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T20:25:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/quiet_check",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": null
+  },
+  {
+   "timestamp": "2026-12-26T20:25:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/compare",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": null
+  },
+  {
+   "timestamp": "2026-12-26T20:25:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/intake",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": null
+  },
+  {
+   "timestamp": "2026-12-26T20:25:00.000Z",
+   "projectName": "storefront",
+   "requestPath": "/api/cron/notify",
+   "httpStatus": "200",
+   "vercel_function_invocation_count_count": null
+  }
+ ],
+ "orderBy": "count",
+ "orderDirection": "desc",
+ "queryId": "QUERY",
+ "meta": {}
+}

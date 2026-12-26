@@ -128,6 +128,14 @@ async def doctor() -> int:
             checks.append(
                 (good, "status", f"{checkout} holds the plan checkout" if good else f"[source.status] checkout {checkout or '(unset)'} is not a directory")
             )
+        from fsup.sources.processes import attempt, crons_argv, listed, monitors_argv, scope_of  # pylint: disable=import-outside-toplevel
+
+        if cfg.projects:
+            reads = await asyncio.gather(*(runner.run(crons_argv(p["vercel"], scope_of(cfg))) for p in cfg.projects))
+            bad = [f"{p['name']}: {error}" for p, r in zip(cfg.projects, reads) if (error := attempt(r, listed, p)[1])]
+            checks.append((not bad, "projects", "; ".join(bad) or "every [[project]] answers crons list"))
+        if cfg.processes.get("sentry"):
+            await cli("sentry", monitors_argv(cfg.processes["sentry"]), "monitor list answers")
         if cfg.actions_on:
             stop = cfg.actions.get("hard_stop") or ""
             usable = bool(stop) and Path(stop).is_file() and os.access(stop, os.X_OK)

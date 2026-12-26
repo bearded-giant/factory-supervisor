@@ -64,7 +64,7 @@ def test_pane_unknown_source(home, capsys):
 def test_sources_lists_every_source(capsys):
     assert cli.main(["sources"]) == 0
     out = capsys.readouterr().out
-    for name in ("stages", "feed", "runlog", "switches", "threads", "budgets", "cmd", "actions"):
+    for name in ("stages", "feed", "runlog", "switches", "threads", "budgets", "cmd", "actions", "processes"):
         assert f"\n{name} " in out
     assert "vercel board tail {channel} --last 50 --json" in out and "<run>" in out
 
@@ -94,6 +94,26 @@ def test_doctor_all_ok(home, capsys):
     for name in ("keys", "config", "vercel", "gh", "board", "channels", "status", "actions"):
         assert f"ok    {name}" in out, out
     assert "logged in as USER" in out
+
+
+def test_doctor_reads_each_project_and_the_monitors(home, capsys, monkeypatch):
+    path = config_dir() / "config.toml"
+    whole = path.read_text()
+    path.write_text(whole.replace("[keys]\n", '[[project]]\nname = "helpers"\nvercel = "helpers"\n\n[keys]\n'))
+    assert cli.main(["doctor"]) == 0
+    out = capsys.readouterr().out
+    assert "ok    projects  every [[project]] answers crons list" in out and "ok    sentry    monitor list answers" in out
+    assert ["sentry", "monitor", "list", "acme/*", "--json", "--fresh"] in home.argvs()
+    monkeypatch.setenv("FSUP_FAKE_FAIL", "-p helpers")
+    real = cli.shutil.which
+    monkeypatch.setattr(cli.shutil, "which", lambda name: None if name == "sentry" else real(name))
+    assert cli.main(["doctor"]) == 1
+    out = capsys.readouterr().out
+    assert "FAIL  projects  helpers: fake: failing on purpose: -p helpers" in out and "FAIL  sentry    sentry is not on PATH" in out
+    start, end = whole.index("# what every process row shares"), whole.index("[keys]\n")
+    path.write_text(whole[:start] + whole[end:])
+    assert cli.main(["doctor"]) == 0
+    assert not {"projects", "sentry"} & {line.split()[1] for line in capsys.readouterr().out.splitlines()}
 
 
 def test_doctor_fails_and_says_why(home, capsys, monkeypatch):

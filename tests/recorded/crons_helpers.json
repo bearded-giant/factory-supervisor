@@ -1,0 +1,27 @@
+{
+ "crons": [
+  {
+   "path": "/api/quiet_check",
+   "schedule": "*/10 * * * *",
+   "host": "helpers.example.com"
+  },
+  {
+   "path": "/api/stage_check",
+   "schedule": "* * * * *",
+   "host": "helpers.example.com"
+  },
+  {
+   "path": "/api/nightly_clean",
+   "schedule": "0 7 * * *",
+   "host": "helpers.example.com"
+  },
+  {
+   "path": "/eve/judge/v1/cron/TOKEN_A",
+   "schedule": "* * * * *",
+   "host": "helpers.example.com"
+  }
+ ],
+ "undeployed": [],
+ "modified": [],
+ "enabled": true
+}

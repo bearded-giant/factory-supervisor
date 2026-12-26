@@ -1,0 +1,47 @@
+{
+ "crons": [
+  {
+   "path": "/api/cron/compare",
+   "schedule": "*/10 * * * *",
+   "host": "storefront.example.com"
+  },
+  {
+   "path": "/api/cron/guard",
+   "schedule": "* * * * *",
+   "host": "storefront.example.com"
+  },
+  {
+   "path": "/api/cron/intake",
+   "schedule": "*/15 * * * *",
+   "host": "storefront.example.com"
+  },
+  {
+   "path": "/api/cron/import",
+   "schedule": "* * * * *",
+   "host": "storefront.example.com"
+  },
+  {
+   "path": "/api/cron/notes",
+   "schedule": "*/5 * * * *",
+   "host": "storefront.example.com"
+  },
+  {
+   "path": "/api/cron/search",
+   "schedule": "*/5 * * * *",
+   "host": "storefront.example.com"
+  },
+  {
+   "path": "/api/cron/sync",
+   "schedule": "* * * * *",
+   "host": "storefront.example.com"
+  },
+  {
+   "path": "/api/cron/notify",
+   "schedule": "*/15 * * * *",
+   "host": "storefront.example.com"
+  }
+ ],
+ "undeployed": [],
+ "modified": [],
+ "enabled": true
+}

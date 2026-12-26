@@ -2,10 +2,13 @@ import json
 import os
 import re
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 RECORDED = Path(__file__).resolve().parent.parent / "recorded"
 OK = '{"ok":true}\n'
+ISO = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z")
+CALLS = {"30m": "cron_calls.json", "3d": "cron_calls_3d.json"}
 
 
 def log(prog: str, argv: list) -> None:
@@ -75,6 +78,19 @@ def board_tasks(argv: list) -> str:
     start = ids.index(after) + 1 if after in ids else 0
     page = tasks[start : start + int(flag(argv, "-n") or 50)]
     return json.dumps({"tasks": page, "cursor": page[-1]["message"]["id"] if page else "0"})
+
+
+def shifted(text: str, runs: list) -> str:
+    # a process row's state depends on the present time, so the newest run of the recording lands a minute ago
+    if not runs:
+        return text
+    by = datetime.now(timezone.utc) - timedelta(seconds=60) - datetime.fromisoformat(max(runs))
+    return ISO.sub(lambda m: (datetime.fromisoformat(m[0]) + by).isoformat(timespec="milliseconds").replace("+00:00", "Z"), text)
+
+
+def cron_calls(since: str) -> str:
+    text = recorded(CALLS[since])
+    return shifted(text, [r["timestamp"] for r in json.loads(text)["data"] if r["vercel_function_invocation_count_count"]])
 
 
 def channel_of(line: str) -> str | None:
@@ -147,6 +163,10 @@ def vercel(argv: list) -> str:
         return recorded(f"budget_{a[3]}.json")
     if a[:3] == ["ai-gateway", "requests", "list"]:
         return recorded("gateway_requests.json")
+    if a[:2] == ["crons", "list"]:
+        return recorded(f"crons_{flag(a, '-p')}.json")
+    if a[:2] == ["metrics", "vercel.function_invocation.count"] and flag(a, "--since") in CALLS:
+        return cron_calls(flag(a, "--since"))
     if a[:1] == ["whoami"]:
         return "USER\n"
     die("no recording for vercel " + " ".join(a))
@@ -191,6 +211,14 @@ def pnpm(argv: list) -> str:
     return ""
 
 
+def sentry(argv: list) -> str:
+    if argv[:2] == ["monitor", "list"]:
+        text = recorded("monitors.json")
+        return shifted(text, re.findall(r'"lastCheckIn": "([^"]+)"', text))
+    die(f"no recording for sentry {' '.join(argv)}")
+    return ""
+
+
 def main(prog: str) -> None:
     argv = sys.argv[1:]
     log(prog, argv)
@@ -199,4 +227,4 @@ def main(prog: str) -> None:
     fail = os.environ.get("FSUP_FAKE_FAIL")
     if fail and fail in " ".join(argv):
         die(f"failing on purpose: {fail}", 1)
-    sys.stdout.write({"vercel": vercel, "gh": gh, "curl": curl, "pnpm": pnpm}[prog](argv))
+    sys.stdout.write({"vercel": vercel, "gh": gh, "curl": curl, "pnpm": pnpm, "sentry": sentry}[prog](argv))

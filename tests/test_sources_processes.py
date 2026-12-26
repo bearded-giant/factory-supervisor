@@ -1,0 +1,208 @@
+import json
+
+import pytest
+from conftest import FACTORY, recorded
+
+from fsup import cli
+from fsup.app import FsupApp
+from fsup.config import Config, config_dir, init
+from fsup.keys import resolve_keys
+from fsup.model import Context
+from fsup.runner import Feed, Runner
+from fsup.sources.processes import NO_ROWS, SOURCES
+
+SHOP = {"name": "shop", "vercel": "storefront", "monitors": "shop-"}
+HELPERS = {"name": "helpers", "vercel": "helpers", "monitors": "helpers-", "cron": {"/eve/judge/v1/cron/TOKEN_A": {"monitor": "shop-judge-agent"}}}
+HELPERS_TOML = '[[project]]\nname = "helpers"\nvercel = "helpers"\n\n[keys]\n'
+COUNT = "vercel_function_invocation_count_count"
+SHOP_ROWS = ["search", "compare", "guard", "intake", "import", "notes", "sync", "notify"]
+HELPERS_ROWS = ["nightly_clean", "quiet_check", "stage_check", "judge"]
+
+
+def config(*projects, **processes):
+    return Config(factory=dict(FACTORY), processes={"sentry": "acme", **processes}, projects=list(projects))
+
+
+def feed_of(cfg):
+    return Feed(SOURCES["processes"], {}, Runner(), cfg)
+
+
+async def read(cfg):
+    feed = feed_of(cfg)
+    await feed.refresh(Context(), force=True)
+    return feed
+
+
+def cells(feed, *names):
+    return {(r.cells["group"], r.cells["name"]): tuple(r.cells[n] for n in names) for r in feed.rows}
+
+
+def metrics_argv(since, granularity, names='projectName:"storefront" OR projectName:"helpers"', scope="acme"):
+    groups = ["--group-by", "projectName", "--group-by", "requestPath", "--group-by", "httpStatus"]
+    query = ["-q", f'clientUserAgent:"vercel-cron/1.0" AND ({names})', "-n", "100", "--json"]
+    head = ["vercel", "metrics", "vercel.function_invocation.count", "--all", "--scope", scope, "--since", since, "--granularity", granularity]
+    return head + groups + query
+
+
+@pytest.fixture
+def override(tmp_path, monkeypatch):
+    base = tmp_path / "over"
+    base.mkdir()
+    monkeypatch.setenv("FSUP_FAKE_OVERRIDE", str(base))
+    return lambda name, text: (base / name).write_text(text)
+
+
+def test_pane_json_through_the_fake_clis(fake, tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    init()
+    path = config_dir() / "config.toml"
+    path.write_text(path.read_text().replace("[keys]\n", HELPERS_TOML))
+    assert cli.main(["pane", "processes", "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert [r["cells"]["name"] for r in rows] == SHOP_ROWS + HELPERS_ROWS
+    assert [r["cells"]["group"] for r in rows] == ["shop"] * 8 + ["helpers"] * 4
+    assert [r["cells"]["state"] for r in rows] == ["late"] + ["ok"] * 7 + ["failed"] + ["ok"] * 3
+    assert [(r["key"], r["flag"]) for r in rows if r["flag"]] == [(["process", "shop/search"], "warn"), (["process", "helpers/nightly_clean"], "bad")]
+
+
+async def test_every_command_exactly_and_in_the_copied_text(fake):
+    feed = await read(config(SHOP, HELPERS))
+    want = [
+        ["vercel", "crons", "list", "-p", "storefront", "--scope", "acme", "--json"],
+        ["vercel", "crons", "list", "-p", "helpers", "--scope", "acme", "--json"],
+        metrics_argv("30m", "1m"),
+        metrics_argv("3d", "1h"),
+        ["sentry", "monitor", "list", "acme/*", "--json", "--fresh"],
+    ]
+    assert feed.error is None and sorted(fake.argvs()) == sorted(want)
+    copied = feed.rows[0].command.split("\n")
+    assert (
+        len(copied) == 5 and copied[0] == "vercel crons list -p storefront --scope acme --json" and copied[-1] == "sentry monitor list 'acme/*' --json --fresh"
+    )
+
+
+async def test_own_scope_and_no_sentry(fake):
+    feed = await read(config(SHOP, sentry=None, scope="other"))
+    assert sorted(fake.argvs()) == sorted(
+        [
+            ["vercel", "crons", "list", "-p", "storefront", "--scope", "other", "--json"],
+            metrics_argv("30m", "1m", 'projectName:"storefront"', "other"),
+            metrics_argv("3d", "1h", 'projectName:"storefront"', "other"),
+        ]
+    )
+    assert all(set(r.raw["signals"]) == {"calls"} for r in feed.rows)
+
+
+async def test_a_failed_sentry_leaves_every_row_with_its_note(fake, monkeypatch):
+    cfg = config(SHOP, HELPERS, {"name": "bare", "vercel": "storefront"})
+    good = cells(await read(cfg), "state")
+    monkeypatch.setenv("FSUP_FAKE_FAIL", "monitor list")
+    feed = await read(cfg)
+    assert feed.error is None and cells(feed, "state") == good
+    waits = {k: v[0] for k, v in cells(feed, "waits").items()}
+    assert waits.pop(("shop", "search")) == waits.pop(("bare", "search")) == "no run for 31m, every 5m"
+    assert waits.pop(("helpers", "nightly_clean")) == "calls 503"
+    assert {k[0]: v for k, v in waits.items()} == {"shop": "no signal: sentry", "helpers": "no signal: sentry", "bare": ""}
+
+
+async def test_failed_metrics_blank_only_the_crons_they_serve(fake, monkeypatch):
+    monkeypatch.setenv("FSUP_FAKE_FAIL", "--since 30m")
+    got = cells(await read(config(SHOP, HELPERS)), "state", "waits")
+    assert got[("shop", "guard")] == ("ok", "no signal: calls")
+    assert got[("shop", "import")] == ("unknown", "no signal: calls, monitor")
+    assert got[("helpers", "nightly_clean")] == ("failed", "calls 503")
+    monkeypatch.setenv("FSUP_FAKE_FAIL", "--since 3d")
+    got = cells(await read(config(SHOP, HELPERS)), "state", "waits")
+    assert got[("helpers", "nightly_clean")] == ("unknown", "no signal: calls, monitor") and got[("shop", "import")] == ("ok", "")
+
+
+async def test_a_500_as_the_newest_bucket_reads_failed(fake, override):
+    data = json.loads(recorded("cron_calls.json"))
+    newest = max(r["timestamp"] for r in data["data"] if r[COUNT])
+    data["data"].append({"timestamp": newest, "projectName": "storefront", "requestPath": "/api/cron/sync", "httpStatus": "500", COUNT: 1})
+    override("cron_calls.json", json.dumps(data))
+    feed = await read(config(SHOP, HELPERS))
+    assert cells(feed, "state", "result", "waits")[("shop", "sync")] == ("failed", "500", "calls 500")
+    assert [r.cells["name"] for r in feed.rows[:3]] == ["sync", "search", "compare"]
+
+
+async def test_a_disabled_monitor_changes_nothing(fake, override):
+    names = ("state", "result", "waits")
+    before = cells(await read(config(SHOP, HELPERS)), *names)
+    active = [m for m in json.loads(recorded("monitors.json")) if m["status"] == "active"]
+    override("monitors.json", json.dumps(active, indent=1))
+    assert len(active) == 3 and cells(await read(config(SHOP, HELPERS)), *names) == before
+
+
+@pytest.mark.parametrize("broken", [False, True])
+async def test_a_project_without_its_cron_list_is_one_row(fake, override, monkeypatch, broken):
+    if broken:
+        override("crons_helpers.json", '{"error": "forbidden"}')
+    else:
+        monkeypatch.setenv("FSUP_FAKE_FAIL", "-p helpers")
+    feed = await read(config(HELPERS, SHOP))
+    said = "parse: vercel crons: no crons list" if broken else "fake: failing on purpose: -p helpers"
+    assert feed.error is None and [r.cells["name"] for r in feed.rows] == [""] + SHOP_ROWS
+    assert feed.rows[0].cells["group"] == "helpers" and feed.rows[0].cells["state"] == "unknown" and feed.rows[0].cells["waits"] == said
+
+
+async def test_every_command_failed_is_a_failed_read(fake, monkeypatch):
+    feed = await read(config(SHOP, HELPERS))
+    assert len(feed.rows) == 12
+    monkeypatch.setenv("FSUP_FAKE_FAIL", "--json")
+    for result in feed.runner.cache.values():
+        result.at -= 700
+    await feed.refresh(Context())
+    assert feed.error == "fake: failing on purpose: --json" and len(feed.rows) == 12
+    assert (await read(config(SHOP))).stale() == "failed: fake: failing on purpose: --json"
+
+
+async def test_a_poll_reads_calls_and_monitors_again_and_keeps_the_slow_reads(fake):
+    feed = await read(config(SHOP))
+    first = len(fake.argvs())
+    await feed.refresh(Context())
+    assert first == 4 and len(fake.argvs()) == first
+    for result in feed.runner.cache.values():
+        result.at -= 56
+    await feed.refresh(Context())
+    assert sorted(a[0:2] for a in fake.argvs()[first:]) == [["sentry", "monitor"], ["vercel", "metrics"]]
+    assert all("3d" not in a for a in fake.argvs()[first:])
+
+
+async def test_a_failed_slow_read_is_tried_again_on_the_next_poll(fake, monkeypatch):
+    monkeypatch.setenv("FSUP_FAKE_FAIL", "crons list")
+    feed = await read(config(SHOP))
+    assert len(feed.rows) == 1
+    monkeypatch.delenv("FSUP_FAKE_FAIL")
+    for result in feed.runner.cache.values():
+        result.at -= 56
+    await feed.refresh(Context())
+    assert len(feed.rows) == 8
+
+
+async def test_no_project_is_one_line_and_no_command(fake):
+    feed = await read(config())
+    assert feed.error is None and feed.rows == [] and fake.argvs() == []
+    assert SOURCES["processes"].render(feed.rows, {}, Context(), 100).plain == NO_ROWS
+
+
+async def test_render_has_one_line_a_row(fake):
+    rows = (await read(config(SHOP, HELPERS))).rows
+    lines = SOURCES["processes"].render(rows, {}, Context(), 60).plain.split("\n")
+    assert lines[0].split() == ["GROUP", "NAME", "KIND", "STATE", "LAST", "RESULT", "EVERY", "NEXT", "COST", "WAITS"] and len(lines) == 1 + len(rows)
+    assert lines[1].split()[:5] == ["!", "shop", "search", "cron", "late"] and lines[1].endswith("no run for 31m, every 5m")
+    assert lines[9].split()[:7] == ["!", "helpers", "nightly_clean", "cron", "failed", "1m", "503"]
+
+
+async def test_the_pane_in_the_app(fake):
+    cfg = config(SHOP, HELPERS)
+    cfg.keys, cfg.windows = resolve_keys({}), [{"name": "agents", "layout": "processes"}]
+    app = FsupApp(cfg)
+    async with app.run_test(size=(184, 50)) as pilot:
+        for _ in range(100):
+            await pilot.pause(0.05)
+            if app.feeds[("agents", "processes")].rows:
+                break
+        await pilot.pause(0.1)
+        pane = app.panes[("agents", "processes")]
+        assert len(pane.shown) == 12 and pane.flags == 2 and pane.worst == "bad"

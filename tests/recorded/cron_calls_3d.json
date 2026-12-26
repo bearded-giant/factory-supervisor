@@ -1,0 +1,68 @@
+{
+ "query": {
+  "metric": "vercel.function_invocation.count",
+  "aggregation": "count",
+  "groupBy": [
+   "projectName",
+   "requestPath",
+   "httpStatus"
+  ],
+  "filter": "clientUserAgent:\"vercel-cron/1.0\" AND (projectName:\"storefront\" OR projectName:\"helpers\")",
+  "startTime": "2026-12-23T20:00:00.000Z",
+  "endTime": "2026-12-26T21:00:00.000Z",
+  "granularity": {
+   "hours": 1
+  },
+  "orderBy": "count",
+  "orderDirection": "desc"
+ },
+ "summary": [
+  {
+   "projectName": "helpers",
+   "requestPath": "/api/nightly_clean",
+   "httpStatus": "503",
+   "vercel_function_invocation_count_count": 3
+  }
+ ],
+ "data": [
+  {
+   "timestamp": "2026-12-24T07:00:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/nightly_clean",
+   "httpStatus": "503",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-25T07:00:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/nightly_clean",
+   "httpStatus": "503",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T07:00:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/nightly_clean",
+   "httpStatus": "503",
+   "vercel_function_invocation_count_count": 1
+  },
+  {
+   "timestamp": "2026-12-26T19:00:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/nightly_clean",
+   "httpStatus": "503",
+   "vercel_function_invocation_count_count": 0
+  },
+  {
+   "timestamp": "2026-12-26T20:00:00.000Z",
+   "projectName": "helpers",
+   "requestPath": "/api/nightly_clean",
+   "httpStatus": "503",
+   "vercel_function_invocation_count_count": null
+  }
+ ],
+ "orderBy": "count",
+ "orderDirection": "desc",
+ "queryId": "QUERY",
+ "meta": {}
+}

@@ -1,0 +1,165 @@
+[
+ {
+  "id": "MONITOR",
+  "status": "active",
+  "isMuted": false,
+  "isUpserting": true,
+  "name": "shop-judge-agent",
+  "slug": "shop-judge-agent",
+  "config": {
+   "schedule": "* * * * *",
+   "timezone": "UTC",
+   "max_runtime": 15,
+   "schedule_type": "crontab",
+   "checkin_margin": 5,
+   "recovery_threshold": 1,
+   "failure_issue_threshold": 3
+  },
+  "dateCreated": "2026-12-26T17:04:10.525199Z",
+  "project": {
+   "id": "1",
+   "slug": "storefront",
+   "name": "storefront"
+  },
+  "environments": [
+   {
+    "name": "production",
+    "status": "ok",
+    "isMuted": false,
+    "dateCreated": "2026-12-26T17:04:10.525199Z",
+    "lastCheckIn": "2026-12-26T20:25:02Z",
+    "nextCheckIn": "2026-12-26T20:26:00Z",
+    "nextCheckInLatest": "2026-12-26T20:31:00Z",
+    "activeIncident": null
+   }
+  ],
+  "owner": null,
+  "orgSlug": "acme"
+ },
+ {
+  "id": "MONITOR",
+  "status": "active",
+  "isMuted": false,
+  "isUpserting": true,
+  "name": "shop-guard",
+  "slug": "shop-guard",
+  "config": {
+   "schedule": "* * * * *",
+   "timezone": "UTC",
+   "max_runtime": 15,
+   "schedule_type": "crontab",
+   "checkin_margin": 5,
+   "recovery_threshold": 1,
+   "failure_issue_threshold": 3
+  },
+  "dateCreated": "2026-12-25T01:02:20.389986Z",
+  "project": {
+   "id": "1",
+   "slug": "storefront",
+   "name": "storefront"
+  },
+  "environments": [
+   {
+    "name": "production",
+    "status": "ok",
+    "isMuted": false,
+    "dateCreated": "2026-12-25T01:02:20.389986Z",
+    "lastCheckIn": "2026-12-26T20:25:02Z",
+    "nextCheckIn": "2026-12-26T20:26:00Z",
+    "nextCheckInLatest": "2026-12-26T20:31:00Z",
+    "activeIncident": null
+   }
+  ],
+  "owner": null,
+  "orgSlug": "acme"
+ },
+ {
+  "id": "MONITOR",
+  "status": "active",
+  "isMuted": false,
+  "isUpserting": true,
+  "name": "shop-compare",
+  "slug": "shop-compare",
+  "config": {
+   "schedule": "*/10 * * * *",
+   "timezone": "UTC",
+   "max_runtime": 15,
+   "schedule_type": "crontab",
+   "checkin_margin": 5,
+   "recovery_threshold": 1,
+   "failure_issue_threshold": 3
+  },
+  "dateCreated": "2026-12-26T01:30:35.393604Z",
+  "project": {
+   "id": "1",
+   "slug": "storefront",
+   "name": "storefront"
+  },
+  "environments": [
+   {
+    "name": "production",
+    "status": "ok",
+    "isMuted": false,
+    "dateCreated": "2026-12-26T01:30:35.393604Z",
+    "lastCheckIn": "2026-12-26T20:20:08Z",
+    "nextCheckIn": "2026-12-26T20:30:00Z",
+    "nextCheckInLatest": "2026-12-26T20:35:00Z",
+    "activeIncident": null
+   }
+  ],
+  "owner": null,
+  "orgSlug": "acme"
+ },
+ {
+  "id": "MONITOR",
+  "status": "disabled",
+  "isMuted": false,
+  "isUpserting": true,
+  "name": "helpers-nightly_clean",
+  "slug": "helpers-nightly_clean",
+  "config": {
+   "schedule": "0 7 * * *",
+   "timezone": "UTC",
+   "max_runtime": 15,
+   "schedule_type": "crontab",
+   "checkin_margin": 5,
+   "recovery_threshold": 1,
+   "failure_issue_threshold": 1
+  },
+  "dateCreated": "2026-11-23T07:00:35.401232Z",
+  "project": {
+   "id": "1",
+   "slug": "storefront",
+   "name": "storefront"
+  },
+  "environments": [],
+  "owner": null,
+  "orgSlug": "acme"
+ },
+ {
+  "id": "MONITOR",
+  "status": "disabled",
+  "isMuted": false,
+  "isUpserting": true,
+  "name": "shop-sync",
+  "slug": "shop-sync",
+  "config": {
+   "schedule": "*/15 * * * *",
+   "timezone": "UTC",
+   "max_runtime": 15,
+   "schedule_type": "crontab",
+   "checkin_margin": 5,
+   "recovery_threshold": 1,
+   "failure_issue_threshold": 3
+  },
+  "dateCreated": "2026-12-09T17:45:23.546022Z",
+  "project": {
+   "id": "1",
+   "slug": "storefront",
+   "name": "storefront"
+  },
+  "environments": [],
+  "owner": null,
+  "orgSlug": "acme"
+ }
+]

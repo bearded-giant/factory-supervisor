@@ -361,6 +361,7 @@ CALL, SILENT = Signal(last=NOW - 60, ok=True, result="200"), Signal(silent=NEAR)
 OFF = Signal(off=True, note="switch shop:guards.live off")
 UP, DOWN = Signal(ok=True, result="ready"), Signal(ok=False, result="503")
 RAN, NO_RUNS = Signal(last=NOW - 40000, ok=True, result="1 run", cost=0.1), Signal(result="0 runs", cost=0)
+MOVES, HELD = Signal(ok=True, result="6 faults"), Signal(last=NOW - 90000, ok=False, result="2 held, 1 stuck")
 
 
 @pytest.mark.parametrize(
@@ -406,6 +407,20 @@ RAN, NO_RUNS = Signal(last=NOW - 40000, ok=True, result="1 run", cost=0.1), Sign
         ({"ticks": Signal(last=NOW - 300, ok=False)}, 900, "failed", "ticks"),
         ({"ticks": Signal(last=NOW - 10800, ok=True, result="missed")}, 3600, "late", "no run for 3h 0m, every 1h 0m"),
         ({"ticks": None}, 900, "unknown", "no signal: ticks"),
+        ({"calls": CALL, "flow": HELD}, 60, "failed", "2 held, 1 stuck"),
+        ({"calls": Signal(last=NOW - 60, ok=False, result="503"), "flow": HELD}, 60, "failed", "2 held, 1 stuck"),
+        ({"calls": SILENT, "flow": HELD}, 60, "failed", "2 held, 1 stuck"),
+        ({"calls": CALL, "switch": OFF, "flow": HELD}, 60, "off", "switch shop:guards.live off"),
+        ({"calls": Signal(last=NOW - 60, ok=False, result="503"), "flow": replace(MOVES, last=NOW - 30)}, 60, "failed", "calls 503"),
+        ({"calls": SILENT, "flow": MOVES}, 60, "late", "no run for 31m, every 1m"),
+        ({"calls": SILENT, "flow": replace(MOVES, last=NOW - 60)}, 60, "ok", ""),
+        ({"calls": None, "health": UP, "flow": replace(MOVES, last=NOW - 900)}, 60, "late", "no run for 15m, every 1m"),
+        ({"health": UP, "flow": MOVES}, 60, "idle", ""),
+        ({"health": UP, "flow": MOVES}, None, "idle", ""),
+        ({"health": UP, "flow": replace(MOVES, last=NOW - 900)}, None, "ok", ""),
+        ({"flow": replace(MOVES, last=NOW - 900)}, None, "ok", ""),
+        ({"calls": CALL, "flow": None}, 60, "ok", ""),
+        ({"calls": None, "flow": None}, 60, "unknown", "no signal: calls, flow"),
     ],
 )
 def test_state_first_match_wins(signals, every, want, waits):
@@ -415,10 +430,10 @@ def test_state_first_match_wins(signals, every, want, waits):
 SAYS = {
     "off": r"switch \S+ is off$",
     "unknown": r"no signal",
-    "failed": r"(health|last (call|check-in|run)) (?!ok|ready|2\d\d)",
-    "late": r"(no (call|check-in|run) for .+|monitor missed a check-in), expected every ",
+    "failed": r"(health|last (call|check-in|run)) (?!ok|ready|2\d\d)|\d+ .+ in its flow$",
+    "late": r"(no (call|check-in|run|mark) for .+|monitor missed a check-in), expected every ",
     "idle": r"no call or check-in to time it by, |no .+, no interval set$",
-    "ok": r"(answered|last (check-in|run)) (2\d\d|ok), .+ ago$|.+, in time for every ",
+    "ok": r"(answered|last (check-in|run)) (2\d\d|ok), .+ ago$|last mark .+ ago$|.+, in time for every ",
 }
 
 
@@ -450,6 +465,11 @@ def test_why_says_the_state_and_no_other(signals, every, want, waits):
         ({"ticks": Signal(last=NOW - 300, result="nothing new")}, 900, "last run with no status, 5m ago"),
         ({"ticks": Signal(last=NOW - 10800, ok=True)}, 3600, "no run for 3h 0m, expected every 1h 0m"),
         ({"ticks": Signal(last=NOW - 10800, result="missed")}, 3600, "no run for 3h 0m, expected every 1h 0m"),
+        ({"calls": CALL, "flow": HELD}, 60, "2 held, 1 stuck in its flow"),
+        ({"calls": CALL, "flow": replace(MOVES, last=NOW - 900)}, 60, "answered 200, 1m ago"),
+        ({"calls": replace(CALL, last=NOW - 7200), "flow": replace(MOVES, last=NOW - 60)}, 60, "last mark 1m ago"),
+        ({"calls": replace(CALL, last=NOW - 7200), "flow": replace(MOVES, last=NOW - 900)}, 60, "no mark for 15m, expected every 1m"),
+        ({"calls": replace(CALL, last=NOW - 900), "flow": replace(MOVES, last=NOW - 7200)}, 60, "no call for 15m, expected every 1m"),
     ],
 )
 def test_why_holds_the_numbers_of_the_rule(signals, every, said):

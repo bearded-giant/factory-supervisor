@@ -1,0 +1,80 @@
+{
+ "body": {
+  "faults": [
+   {
+    "id": 38,
+    "status": "sent",
+    "class": "torn",
+    "boxes": 1,
+    "rule": "B2: one torn label",
+    "task_id": null,
+    "pr": null,
+    "seen_at": "2026-12-26T09:10:00Z"
+   },
+   {
+    "id": 39,
+    "status": "new",
+    "class": "late",
+    "boxes": 4,
+    "rule": "A1: two late vans",
+    "task_id": "msg_syn-fault-39",
+    "pr": 346,
+    "seen_at": "2026-12-26T18:02:00Z"
+   },
+   {
+    "id": 40,
+    "status": "lost",
+    "class": "torn",
+    "boxes": 2,
+    "rule": null,
+    "task_id": null,
+    "pr": null,
+    "seen_at": "2026-12-26T18:20:00Z"
+   },
+   {
+    "id": 41,
+    "status": "held",
+    "class": "wet",
+    "boxes": 3,
+    "rule": "C4: a wet\npallet",
+    "task_id": null,
+    "pr": null,
+    "seen_at": "2026-12-26T19:40:00Z",
+    "vans": [
+     "blue",
+     "green"
+    ],
+    "stop": {
+     "dock": 4
+    }
+   },
+   {
+    "id": 42,
+    "status": "new",
+    "class": "late",
+    "boxes": 1,
+    "rule": "A1: two late vans",
+    "task_id": null,
+    "pr": null,
+    "seen_at": "2026-12-26T20:01:00Z"
+   },
+   {
+    "id": 43,
+    "status": "sent",
+    "class": "wet",
+    "boxes": 6,
+    "rule": "C4: a wet pallet",
+    "task_id": null,
+    "pr": null,
+    "seen_at": "2026-12-26T08:00:00Z"
+   }
+  ],
+  "guard": [
+   {
+    "read_through": "2026-12-26T20:25:00Z",
+    "reading": true,
+    "looked_at": null
+   }
+  ]
+ }
+}

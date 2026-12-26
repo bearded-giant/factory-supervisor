@@ -128,12 +128,28 @@ async def doctor() -> int:
             checks.append(
                 (good, "status", f"{checkout} holds the plan checkout" if good else f"[source.status] checkout {checkout or '(unset)'} is not a directory")
             )
-        from fsup.sources.processes import attempt, crons_argv, listed, monitors_argv, scope_of  # pylint: disable=import-outside-toplevel
+        from fsup.flows import flow_argv, flow_data  # pylint: disable=import-outside-toplevel
+        from fsup.processes import tick_processes  # pylint: disable=import-outside-toplevel
+        from fsup.sources.processes import attempt, crons_argv, listed, monitors_argv, owned_by, scope_of  # pylint: disable=import-outside-toplevel
 
+        lists = []
         if cfg.projects:
             reads = await asyncio.gather(*(runner.run(crons_argv(p["vercel"], scope_of(cfg))) for p in cfg.projects))
-            bad = [f"{p['name']}: {error}" for p, r in zip(cfg.projects, reads) if (error := attempt(r, listed, p)[1])]
+            lists = [attempt(r, listed, p) for p, r in zip(cfg.projects, reads)]
+            bad = [f"{p['name']}: {error}" for p, (_, error) in zip(cfg.projects, lists) if error]
             checks.append((not bad, "projects", "; ".join(bad) or "every [[project]] answers crons list"))
+        if cfg.flows:
+            ids = {p.id for own in [*owned_by(cfg, lists), tick_processes(cfg.ticks)] for p in own}
+            # the projects line says which cron lists failed: a process of one of those may well exist
+            unread = tuple(f"{p['name']}/" for p, (_, error) in zip(cfg.projects, lists) if error)
+            answers = await asyncio.gather(*(runner.run(flow_argv(flow)) for flow in cfg.flows.values()))
+            bad = [
+                f"{name}: no cron, agent or tick {flow['process']}"
+                for name, flow in cfg.flows.items()
+                if flow["process"] not in ids and not flow["process"].startswith(unread)
+            ]
+            bad += [f"{name}: {error}" for (name, flow), r in zip(cfg.flows.items(), answers) if (error := attempt(r, flow_data, flow)[1])]
+            checks.append((not bad, "flows", "; ".join(bad) or "every [flow] names a process and its read answers"))
         if cfg.processes.get("sentry"):
             await cli("sentry", monitors_argv(cfg.processes["sentry"]), "monitor list answers")
         if cfg.actions_on:

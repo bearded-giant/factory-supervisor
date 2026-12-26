@@ -19,14 +19,16 @@ MISSED = "missed"
 CHECK_INS = {"ok": (True, "ok"), "error": (False, "error"), "timeout": (False, "timeout"), "missed_checkin": (None, MISSED)}
 STATE_FLAG = {"failed": "bad", "late": "warn"}
 # the config field that gives a process each signal
-NEEDS = {"calls": "path", "monitor": "monitor", "health": "health", "runs": "runs", "ticks": "file", "switch": "switch"}
+NEEDS = {"calls": "path", "monitor": "monitor", "health": "health", "runs": "runs", "ticks": "file", "switch": "switch", "flow": "flow"}
 # a scheduled agent makes a run only when it has work, and health is no run: neither can say a schedule was missed
 UNTIMED = ("health", "runs")
 # the result of these is a count or free text, not how the newest run ended
 UNSAID = ("runs", "ticks")
+# a bad answer from these holds now, whatever ran before it; a flow's mark is the time of a run, never how it ended
+STANDING = ("health", "flow")
 READY = (None, "ready")
 BAD_RUNS = ("failed", "error")
-NOUN = {"calls": "call", "monitor": "check-in"}
+NOUN = {"calls": "call", "monitor": "check-in", "flow": "mark"}
 DAY = 86400
 RESULT_WIDTH = 24
 FACTORY = "factory"
@@ -48,6 +50,7 @@ class Process:
     runs: str | None = None
     file: str | None = None
     store: str | None = None
+    flow: str | None = None
 
     @property
     def id(self) -> str:
@@ -209,8 +212,7 @@ def call_signal(p: Process, seen: Window, listed: set) -> Signal:
 def newest(signals: dict) -> str | None:
     def rank(name: str) -> tuple:
         s = signals[name]
-        # health has no time of its own: a bad answer holds now, whatever ran before it
-        return name == "health" and s.ok is False, s.last or 0, s.ok is False
+        return name in STANDING and s.ok is False, 0 if name in STANDING else s.last or 0, s.ok is False
 
     return max((name for name, s in signals.items() if s), key=rank, default=None)
 
@@ -374,6 +376,11 @@ def answers(signals: dict) -> dict:
     return {name: s for name, s in signals.items() if s and name != "switch"}
 
 
+def timed(signals: dict) -> dict:
+    # a flow without a mark has no time to hold a schedule to
+    return {name: s for name, s in signals.items() if name not in UNTIMED and (name != "flow" or s.last)}
+
+
 def state(signals: dict, every: float | None, now: float, grace: float = GRACE) -> tuple:
     switch = signals.get("switch")
     if switch and switch.off:
@@ -385,16 +392,16 @@ def state(signals: dict, every: float | None, now: float, grace: float = GRACE) 
     name = newest(seen)
     run = seen[name]
     if run.ok is False:
-        return "failed", f"{name} {run.result}".rstrip()
+        return "failed", run.result if name == "flow" else f"{name} {run.result}".rstrip()
     if missed(seen):
         return "late", "monitor missed a check-in"
-    timed = [s for name, s in seen.items() if name not in UNTIMED]
-    if every and not timed:
+    clocks = list(timed(seen).values())
+    if every and not clocks:
         return "idle", ""
-    quiet = silence(timed, now)
+    quiet = silence(clocks, now)
     if every and quiet > 2 * every + grace:
         return "late", f"no run for {age(quiet)}, every {age(every)}"
-    return ("idle" if not every and not run.last else "ok"), ""
+    return ("idle" if not every and not last_run(seen.values()) else "ok"), ""
 
 
 def why(signals: dict, every: float | None, now: float, grace: float = GRACE) -> str:
@@ -404,15 +411,20 @@ def why(signals: dict, every: float | None, now: float, grace: float = GRACE) ->
     if what == "unknown":
         return waits
     seen = answers(signals)
-    timed = {name: s for name, s in seen.items() if name not in UNTIMED}
-    name, quiet = newest(seen), silence(list(timed.values()), now)
-    run, gap = seen[name], f"no {NOUN.get(newest(timed), 'run')} for {age(quiet)}"
+    clocks, mark = timed(seen), seen.get("flow")
+    name, quiet = newest(seen), silence(list(clocks.values()), now)
+    latest = max(clocks, key=lambda name: clocks[name].last or 0, default=None)
+    run, gap = seen[name], f"no {NOUN.get(latest, 'run')} for {age(quiet)}"
     if what == "late":
         return (waits if missed(seen) else gap) + (f", expected every {age(every)}" if every else "")
     if what == "idle" and every:
         return f"no call or check-in to time it by, expected every {age(every)}"
     if what == "idle":
         return f"{gap if quiet else 'no run seen'}, no interval set"
+    if what == "failed" and name == "flow":
+        return f"{run.result} in its flow"
+    if what == "ok" and mark and mark.last and (name == "flow" or mark.last > (run.last or 0)):
+        return f"last mark {age(now - mark.last)} ago"
     if what == "ok" and run.silent:
         return f"{gap}, in time for every {age(every)}"
     result = run.result or "with no status"

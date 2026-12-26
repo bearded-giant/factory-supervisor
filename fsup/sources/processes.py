@@ -8,6 +8,7 @@ from itertools import islice
 
 from rich.text import Text
 
+from fsup.flows import flow_age, flow_argv, flow_data, flow_signal
 from fsup.model import Context, Row
 from fsup.processes import (
     FACTORY,
@@ -114,6 +115,7 @@ def commands(project: str) -> list:
         runs_argv(project, "{scope}"),
         tail_argv("<file>"),
         item_argv("<edge_config>", "<item>", "{scope}"),
+        ["<read of its flow>"],
         *(argv for source in LANE_READS.values() for argv in source.templates({})),
     ]
 
@@ -160,6 +162,12 @@ def unlisted(project: dict, error: str) -> Row:
     return Row(cells=cells, raw={"group": project["name"], "vercel": project["vercel"], "error": error})
 
 
+def owned_by(config, lists: list) -> list:
+    # a cron whose name a tick or a lane also has goes by its path
+    taken = {p.id for p in [*tick_processes(config.ticks), *lane_processes(config.limits)]}
+    return [with_agents(project, [replace(p, name=p.path) if p.id in taken else p for p in own or []]) for project, (own, _) in zip(config.projects, lists)]
+
+
 def by_state(row: Row) -> int:
     return ORDER.get(row.cells["state"], 2)
 
@@ -200,11 +208,11 @@ async def processes_gate(runner, ctx, config):
     wanted += [(item_argv(store, item, scope), FRESH) for store, item in stored]
     asked = {name: argvs(source, {}, Context(), config.factory) for name, source in LANE_READS.items()} if owns else {}
     wanted += [(argv, FRESH, LANE_READS[name].pages, PAGES) for name in asked for argv in asked[name]]
+    wanted += [(flow_argv(flow), flow_age(flow)) for flow in config.flows.values()]
     results = iter(await asyncio.gather(*(read(runner, *want) for want in wanted)))
     drop_old_pages(runner)
     lists = [attempt(next(results), listed, project) for project in projects]
-    taken = {job.id for job in jobs} | owns
-    owned = [with_agents(project, [replace(p, name=p.path) if p.id in taken else p for p in own or []]) for project, (own, _) in zip(projects, lists)]
+    owned = owned_by(config, lists)
     found = [p for own in owned for p in own]
     windows = [(r.stdout, attempt(r, lambda text: calls(found, text, None, grace))[1]) for r in islice(results, 2 if projects else 0)] or [(None, None)] * 2
     monitors = next(results) if org else None
@@ -217,8 +225,13 @@ async def processes_gate(runner, ctx, config):
     stores = {at: attempt(next(results), item_value) for at in stored}
     items = {at: value for at, (value, error) in stores.items() if not error}
     lanes = read_lanes(config, asked, {name: [next(results) for _ in asked[name]] for name in asked}, now) if owns else []
+    moving = {name: attempt(next(results), flow_data, flow) for name, flow in config.flows.items()}
+    flowing = {config.flows[name]["process"]: flow_signal(config.flows[name], said) for name, (said, _) in moving.items() if said}
+    flow_names = {flow["process"]: name for name, flow in config.flows.items()}
+    for p in [*found, *jobs]:
+        p.flow = flow_names.get(p.id)
     errors = [e for _, e in lists + windows + probes + traces] + ([sentry_error] if org else [])
-    if all(errors) and not any(ticked.values()) and all(r.cells["state"] == "unknown" for r in lanes):
+    if all(errors) and not any(ticked.values()) and not flowing and all(r.cells["state"] == "unknown" for r in lanes):
         return errors[0]
     signals = {"calls": calls(found, *(None if e else text for text, e in windows), grace)}
     if org:
@@ -242,6 +255,8 @@ async def processes_gate(runner, ctx, config):
             out["runs"] = runs_argv(raw["vercel"], scope), runs_errors[raw["vercel"]]
         if raw["file"]:
             out["ticks"] = tail_argv(raw["file"]), tails[raw["id"]][1]
+        if raw["flow"]:
+            out["flow"] = flow_argv(config.flows[raw["flow"]]), moving[raw["flow"]][1]
         paths = {}
         for entry in raw["switch"]:
             item = entry.partition(":")[0]
@@ -253,9 +268,11 @@ async def processes_gate(runner, ctx, config):
         done = {name: {"command": shlex.join(argv) if argv else None, "error": lacks[name]} for name, (argv, _) in out.items()}
         for name, entries in paths.items():
             done[name]["paths"] = switch_values(raw["store"], entries, items)
+        if raw["flow"] and moving[raw["flow"]][0]:
+            done["flow"]["marks"] = moving[raw["flow"]][0].marks
         return done
 
-    signals["ticks"], signals["switch"], rows = ticked, switches(found, items), []
+    signals["ticks"], signals["switch"], signals["flow"], rows = ticked, switches(found, items), flowing, []
     for project, own, (_, error) in zip(projects, owned, lists):
         rows += [unlisted(project, error)] if error else []
         own = own + [job for job in jobs if job.group == project["name"]]

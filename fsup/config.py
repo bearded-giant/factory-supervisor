@@ -35,6 +35,9 @@ SOURCE_NAMES = (
     "process",
     "activity",
     "trace",
+    "flow",
+    "units",
+    "unit",
 )
 FACTORY_KEYS = ("scope", "board", "channels", "project", "tag", "repo", "branch_prefix", "edge_config", "healthz")
 PANE_OPTIONS = {"source", "title", "every", "state", "label", "run", "wrap", "follow", "past"}

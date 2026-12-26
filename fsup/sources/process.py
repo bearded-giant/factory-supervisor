@@ -6,6 +6,7 @@ from datetime import datetime
 
 from rich.text import Text
 
+from fsup.flows import text
 from fsup.model import Row
 from fsup.processes import BAD_RUNS, COUNT, MISSED, bare, own_calls, own_runs, run_list, tick_rows, window, with_agents
 from fsup.runner import age
@@ -87,7 +88,8 @@ def signal_cells(name: str, said: dict | None, error: str | None, now: float) ->
     else:
         verdict = "missed" if name == "monitor" and said["result"] == MISSED else "unclear" if said["last"] else "silent"
     result = said["result"] or (f"no call in {age(said['silent'])}" if said["silent"] else "no result" if name == "ticks" else "no status")
-    return {"field": name, "verdict": verdict, "value": result + (f", {age(now - said['last'])} ago" if said["last"] else "")}
+    # a flow's time is its mark's, not the time of what its units say
+    return {"field": name, "verdict": verdict, "value": result + (f", {age(now - said['last'])} ago" if said["last"] and name != "flow" else "")}
 
 
 async def process_gate(runner, ctx, config):
@@ -115,6 +117,7 @@ async def process_gate(runner, ctx, config):
         own = {"id": raw["id"], "signal": name, **(said or {}), **got}
         block = [{"field": "switch", "verdict": ON[on], "value": entry} for entry, on in (paths or {}).items()]
         block = block or [signal_cells(name if paths is None else "switch", said, got["error"], raw["at"])]
+        block += [{"field": "mark", "value": f"{mark}: {text(value)}"} for mark, value in got.get("marks", {}).items()]
         out += [Row(cells=part, raw=own, command=got["command"]) for part in block]
         out += [Row(cells={"field": "command", "value": command}, raw=own, command=command) for command in (got["command"] or "").splitlines()]
     for shown in out:

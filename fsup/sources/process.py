@@ -107,8 +107,6 @@ async def process_gate(runner, ctx, config):
         ("slug", raw["monitor"]),
     ]
     out = [Row(cells={"field": k, "value": v}, raw=raw, command=signal_commands(row)) for k, v in pairs if v]
-    # one key a pane: a refresh moves the cursor to the first row that has the key it was on
-    out[0].key = row.key
     for shown in out:
         if shown.cells["field"] == "state":
             shown.flag, shown.flag_key = row.flag, row.flag_key
@@ -119,6 +117,8 @@ async def process_gate(runner, ctx, config):
         block = block or [signal_cells(name if paths is None else "switch", said, got["error"], raw["at"])]
         out += [Row(cells=part, raw=own, command=got["command"]) for part in block]
         out += [Row(cells={"field": "command", "value": command}, raw=own, command=command) for command in (got["command"] or "").splitlines()]
+    for shown in out:
+        shown.key = row.key
     return out
 
 

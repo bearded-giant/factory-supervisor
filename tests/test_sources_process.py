@@ -97,6 +97,7 @@ async def test_a_late_cron_says_the_gap_and_the_interval(fake):
     got = fields(feed)
     assert (got["state"], got["why"], got["schedule"], got["every"]) == ("late", "no call for 31m, expected every 5m", "*/5 * * * *", "5m")
     assert blocks(feed)["calls"][:2] == ("silent", "no call in 31m") and "next" not in got
+    assert {r.key for r in feed.rows} == {("process", "shop/search")}
     assert [(r.cells["field"], r.flag, r.flag_key) for r in feed.rows if r.flag] == [("state", "warn", "process:shop/search")]
 
 

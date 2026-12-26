@@ -199,6 +199,13 @@ minutes = 50
 runs_a_day = 2
 tries = 2
 
+[limits.job.feedback-fix]
+dollars = 5
+turns = 120
+minutes = 50
+runs_a_day = 4
+tries = 2
+
 [limits.lane.adapter]
 live_runs = 4
 open_pulls = 8

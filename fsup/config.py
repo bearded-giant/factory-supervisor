@@ -59,6 +59,8 @@ TICK_KEYS = {"name": TEXT, "group": TEXT, "file": TEXT, "every": SECONDS}
 FLOW_NEEDS = {"process": TEXT, "unit": TEXT, "read": TEXT, "rows": TEXT, "id": TEXT, "step": TEXT, "steps": TEXTS}
 FLOW_KEYS = {**FLOW_NEEDS, "needs": TEXTS, "done": TEXTS, "show": TEXTS, "task": TEXT, "pr": TEXT, "marks": TEXT, "last": TEXT, "every": SECONDS}
 OTHER_STEP = "other"
+# the group of the lane rows
+FACTORY = "factory"
 
 WINDOWS_TOML = """\
 [[window]]
@@ -493,6 +495,14 @@ def check_ticks(ticks: list, projects: list, where: str) -> list:
     return ticks
 
 
+def check_lanes(limits: dict, projects: list, ticks: list, where: str) -> None:
+    lanes = {f"{FACTORY}/{name}" for name in limits.get("lane") or {}}
+    named = [(f"project {p['name']!r} agent", p["name"], a["name"]) for p in projects for a in p.get("agent", [])]
+    for what, group, name in named + [("tick", t["group"], t["name"]) for t in ticks]:
+        if f"{group}/{name}" in lanes:
+            raise ConfigError(f"{where}: {what} {name!r}: group {group!r} has a lane of that name")
+
+
 def check_flows(flows: dict, groups: list, where: str) -> dict:
     if not isinstance(flows, dict):
         raise ConfigError(f"{where}: flow must be [flow.<name>] tables")
@@ -564,6 +574,7 @@ def load(config_path: Path | None = None, windows_path: Path | None = None) -> C
     windows = _read(windows_path).get("window", []) if windows_path.exists() else tomllib.loads(WINDOWS_TOML)["window"]
     projects = check_projects(raw.get("project", []), str(config_path))
     ticks = check_ticks(raw.get("tick", []), projects, str(config_path))
+    check_lanes(raw.get("limits", {}), projects, ticks, str(config_path))
     groups = list(dict.fromkeys([p["name"] for p in projects] + [t["group"] for t in ticks]))
     return Config(
         factory=factory,

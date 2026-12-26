@@ -4,6 +4,7 @@ import re
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timedelta
 
+from fsup.config import FACTORY
 from fsup.model import Row
 from fsup.runner import age
 from fsup.sources.board import documents, held
@@ -31,7 +32,6 @@ BAD_RUNS = ("failed", "error")
 NOUN = {"calls": "call", "monitor": "check-in", "flow": "mark"}
 DAY = 86400
 RESULT_WIDTH = 24
-FACTORY = "factory"
 FACTORY_LIVE = "factory.live"
 
 

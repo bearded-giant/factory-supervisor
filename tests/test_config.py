@@ -274,6 +274,7 @@ def test_starter_holds_a_placeholder_project():
 SHOP = '[[project]]\nname = "shop"\nvercel = "storefront"\n'
 AGENT = SHOP + 'host = "https://shop.example.com"\n[[project.agent]]\nname = "judge"\n'
 TICK = '[[tick]]\nname = "reader"\ngroup = "shop"\nfile = "/x"\n'
+LANE_TICK = TICK.replace("shop", "factory").replace("reader", "adapter")
 CRON = SHOP + 'edge_config = "ecfg_example"\n[project.cron."/api/cron/guard"]\n'
 
 
@@ -343,6 +344,8 @@ CRON = SHOP + 'edge_config = "ecfg_example"\n[project.cron."/api/cron/guard"]\n'
         (TICK + TICK, "tick 'reader': group 'shop' has another tick of that name"),
         (AGENT.replace("judge", "reader") + TICK, "tick 'reader': group 'shop' has an agent of that name"),
         (CRON + 'name = "reader"\n' + TICK, "tick 'reader': group 'shop' has a cron of that name"),
+        (LANE_TICK, "tick 'adapter': group 'factory' has a lane of that name"),
+        (AGENT.replace('"shop"', '"factory"').replace("judge", "adapter"), "project 'factory' agent 'adapter': group 'factory' has a lane of that name"),
     ],
 )
 def test_bad_process_tables_are_refused(text, said):
@@ -351,6 +354,14 @@ def test_bad_process_tables_are_refused(text, said):
     with pytest.raises(ConfigError) as e:
         load()
     assert str(e.value) == f"{d / 'config.toml'}: {said}"
+
+
+def test_a_lanes_name_is_free_in_another_group_and_without_that_lane():
+    ticks = LANE_TICK.replace("factory", "home") + LANE_TICK.replace("adapter", "reader")
+    write(config=ticks + BARE)
+    assert [t["name"] for t in load().ticks] == ["adapter", "reader"]
+    write(config=LANE_TICK + BARE.replace("[limits.lane.adapter]", "[limits.lane.other]"))
+    assert load().ticks[0]["group"] == "factory"
 
 
 FLOW = """

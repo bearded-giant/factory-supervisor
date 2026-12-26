@@ -7,10 +7,10 @@ from dataclasses import replace
 
 from rich.text import Text
 
+from fsup.config import FACTORY
 from fsup.flows import flow_age, flow_argv, flow_data, flow_signal
 from fsup.model import Context, Row
 from fsup.processes import (
-    FACTORY,
     GRACE,
     Signal,
     calls,

@@ -247,7 +247,7 @@ def test_config_without_process_tables_loads_as_before():
         config_path=d / "config.toml",
         windows_path=d / "windows.toml",
     )
-    assert bare.processes == {} and bare.projects == [] and bare.ticks == []
+    assert bare.processes == {} and bare.projects == [] and bare.ticks == [] and bare.flows == {}
     write(config=BARE + PROCESSES)
     assert replace(load(), processes={}, projects=[]) == bare
 
@@ -351,3 +351,97 @@ def test_bad_process_tables_are_refused(text, said):
     with pytest.raises(ConfigError) as e:
         load()
     assert str(e.value) == f"{d / 'config.toml'}: {said}"
+
+
+FLOW = """
+[flow.faults]
+process = "shop/guard"
+unit = "fault"
+read = "ops_read --only 'open faults'"
+rows = "body.faults"
+id = "id"
+step = "status"
+steps = ["watching", "open", "held", "fixed", "closed"]
+needs = ["held", "open"]
+done = ["closed"]
+show = ["class", "source"]
+task = "task_id"
+pr = "pr"
+marks = "body.guard"
+last = "read_through"
+every = 30
+"""
+
+
+def test_flows_load_as_written():
+    orders = '[flow.orders]\nprocess = "attic/reader"\nunit = "order"\nread = "orders"\nrows = "rows"\nid = "id"\nstep = "at"\nsteps = ["new"]\n'
+    write(config=BARE + SHOP + TICK.replace("shop", "attic") + FLOW + orders)
+    flows = load().flows
+    assert flows == tomllib.loads(FLOW + orders)["flow"] and list(flows) == ["faults", "orders"]
+    assert flows["faults"]["steps"][2] == "held" and flows["faults"]["every"] == 30
+
+
+def test_a_flow_can_name_a_group_or_a_process_that_holds_a_slash():
+    write(config=BARE + SHOP.replace('"shop"', '"shop/eu"') + FLOW.replace("shop/guard", "shop/eu//api/cron/guard"))
+    assert load().flows["faults"]["process"] == "shop/eu//api/cron/guard"
+
+
+def test_the_starter_flow_loads_once_its_comment_marks_are_off():
+    start = CONFIG_TOML.index("# [flow.orders]\n")
+    end = CONFIG_TOML.index("\n\n", start)
+    example = "\n".join(row.removeprefix("# ") for row in CONFIG_TOML[start:end].splitlines())
+    write()
+    assert load().flows == {}
+    write(config=CONFIG_TOML[:start] + example + CONFIG_TOML[end:])
+    orders = load().flows["orders"]
+    assert orders["process"] == "shop/guard" and orders["needs"] == ["held"] and orders["done"] == ["sent"]
+
+
+@pytest.mark.parametrize(
+    "old, new, said",
+    [
+        ("[flow.faults]", "[[flow]]", "flow must be [flow.<name>] tables"),
+        ("[flow.faults]", "[flow]", "flow 'process' must be a table"),
+        ("every = 30", 'color = "red"', "flow 'faults': unknown option 'color'"),
+        ("every = 30", "every = 0", "flow 'faults' every must be whole seconds above 0"),
+        ('process = "shop/guard"\n', "", "flow 'faults' is missing 'process'"),
+        ('unit = "fault"\n', "", "flow 'faults' is missing 'unit'"),
+        ("read = \"ops_read --only 'open faults'\"\n", "", "flow 'faults' is missing 'read'"),
+        ('rows = "body.faults"\n', "", "flow 'faults' is missing 'rows'"),
+        ('id = "id"\n', "", "flow 'faults' is missing 'id'"),
+        ('step = "status"\n', "", "flow 'faults' is missing 'step'"),
+        ('steps = ["watching", "open", "held", "fixed", "closed"]\n', "", "flow 'faults' is missing 'steps'"),
+        ('steps = ["watching", "open", "held", "fixed", "closed"]', "steps = []", "flow 'faults' is missing 'steps'"),
+        ('unit = "fault"', "unit = 1", "flow 'faults' unit must be a string"),
+        ('"watching", "open"', "1", "flow 'faults' steps must be a list of strings"),
+        ('needs = ["held", "open"]', 'needs = "held"', "flow 'faults' needs must be a list of strings"),
+        ('show = ["class", "source"]', 'show = "class"', "flow 'faults' show must be a list of strings"),
+        ('task = "task_id"', "task = 1", "flow 'faults' task must be a string"),
+        ('"shop/guard"', '"guard"', "flow 'faults': process 'guard' must be \"<group>/<name>\""),
+        ('"shop/guard"', '"/guard"', "flow 'faults': process '/guard' must be \"<group>/<name>\""),
+        ('"shop/guard"', '"shop/"', "flow 'faults': process 'shop/' must be \"<group>/<name>\""),
+        ('"shop/guard"', '"shops/guard"', "flow 'faults': process 'shops/guard' is in no group of a project or a tick; there is 'shop', 'attic'"),
+        ("ops_read --only 'open faults'", "ops_read 'open", "flow 'faults': read \"ops_read 'open\" does not split into words: No closing quotation"),
+        ("ops_read --only 'open faults'", "  ", "flow 'faults': read '  ' names no command"),
+        ('"watching"', '"other"', "flow 'faults': no step can be named 'other', the column for steps the config does not list"),
+        ('"watching"', '"open"', "flow 'faults': two steps are named 'open'"),
+        ('needs = ["held", "open"]', 'needs = ["held", "lost"]', "flow 'faults': needs 'lost' is not one of its steps"),
+        ('done = ["closed"]', 'done = ["shut"]', "flow 'faults': done 'shut' is not one of its steps"),
+        ('marks = "body.guard"\n', "", "flow 'faults': last needs the flow's marks"),
+    ],
+)
+def test_bad_flows_are_refused(old, new, said):
+    assert FLOW.count(old) == 1
+    d = write(config=BARE + SHOP + TICK.replace("shop", "attic") + FLOW.replace(old, new))
+    with pytest.raises(ConfigError) as e:
+        load()
+    assert str(e.value) == f"{d / 'config.toml'}: {said}"
+
+
+def test_two_flows_on_one_process_and_a_flow_without_any_group_are_refused():
+    write(config=BARE + SHOP + FLOW + FLOW.replace("flow.faults", "flow.again"))
+    with pytest.raises(ConfigError, match="flows 'faults' and 'again' are both for process 'shop/guard'$"):
+        load()
+    write(config=BARE + FLOW)
+    with pytest.raises(ConfigError, match="process 'shop/guard' is in no group of a project or a tick; there is none$"):
+        load()

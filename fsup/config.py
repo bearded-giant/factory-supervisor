@@ -1,5 +1,6 @@
 import json
 import os
+import shlex
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -51,6 +52,9 @@ PROJECT_KEYS = {"name": TEXT, "vercel": TEXT, "host": TEXT, "edge_config": TEXT,
 CRON_KEYS = {"name": TEXT, "monitor": TEXT, "switch": TEXTS, "every": SECONDS}
 AGENT_KEYS = {**CRON_KEYS, "health": PATH, "runs": TEXT, "kind": TEXT}
 TICK_KEYS = {"name": TEXT, "group": TEXT, "file": TEXT, "every": SECONDS}
+FLOW_NEEDS = {"process": TEXT, "unit": TEXT, "read": TEXT, "rows": TEXT, "id": TEXT, "step": TEXT, "steps": TEXTS}
+FLOW_KEYS = {**FLOW_NEEDS, "needs": TEXTS, "done": TEXTS, "show": TEXTS, "task": TEXT, "pr": TEXT, "marks": TEXT, "last": TEXT, "every": SECONDS}
+OTHER_STEP = "other"
 
 WINDOWS_TOML = """\
 [[window]]
@@ -306,6 +310,20 @@ group = "shop"
 file = "~/.local/state/reader/ticks.jsonl"
 every = 900
 
+# what moves through one process, and in which steps: read is a command that prints JSON, run without a shell, and rows
+# the path to its list. a unit in a needs step waits on a person; one in a done step is at its end
+# [flow.orders]
+# process = "shop/guard"
+# unit = "order"
+# read = "shop-orders --json"
+# rows = "orders"
+# id = "id"
+# step = "status"
+# steps = ["new", "packing", "held", "sent"]
+# needs = ["held"]
+# done = ["sent"]
+# show = ["carrier", "boxes"]
+
 [keys]
 # action = "key" or ["key", "key"]; "" unbinds. fsup keys lists every action.
 """
@@ -327,6 +345,7 @@ class Config:
     processes: dict = field(default_factory=dict)
     projects: list = field(default_factory=list)
     ticks: list = field(default_factory=list)
+    flows: dict = field(default_factory=dict)
     config_path: Path | None = None
     windows_path: Path | None = None
 
@@ -470,6 +489,46 @@ def check_ticks(ticks: list, projects: list, where: str) -> list:
     return ticks
 
 
+def check_flows(flows: dict, groups: list, where: str) -> dict:
+    if not isinstance(flows, dict):
+        raise ConfigError(f"{where}: flow must be [flow.<name>] tables")
+    taken = {}
+    for name, flow in flows.items():
+        at = f"{where}: flow {name!r}"
+        check_table(flow, FLOW_KEYS, at)
+        for key in FLOW_NEEDS:
+            if not flow.get(key):
+                raise ConfigError(f"{at} is missing {key!r}")
+        process, steps = flow["process"], flow["steps"]
+        group, _, rest = process.partition("/")
+        if not group or not rest:
+            raise ConfigError(f'{at}: process {process!r} must be "<group>/<name>"')
+        # a group's own name can hold a slash
+        if not any(process.startswith(f"{known}/") for known in groups):
+            raise ConfigError(f"{at}: process {process!r} is in no group of a project or a tick; there is {', '.join(map(repr, groups)) or 'none'}")
+        if process in taken:
+            raise ConfigError(f"{where}: flows {taken[process]!r} and {name!r} are both for process {process!r}")
+        taken[process] = name
+        try:
+            words = shlex.split(flow["read"])
+        except ValueError as e:
+            raise ConfigError(f"{at}: read {flow['read']!r} does not split into words: {e}") from e
+        if not words:
+            raise ConfigError(f"{at}: read {flow['read']!r} names no command")
+        if OTHER_STEP in steps:
+            raise ConfigError(f"{at}: no step can be named {OTHER_STEP!r}, the column for steps the config does not list")
+        twice = next((step for step in steps if steps.count(step) > 1), None)
+        if twice is not None:
+            raise ConfigError(f"{at}: two steps are named {twice!r}")
+        for key in ("needs", "done"):
+            for step in flow.get(key, []):
+                if step not in steps:
+                    raise ConfigError(f"{at}: {key} {step!r} is not one of its steps")
+        if "last" in flow and not flow.get("marks"):
+            raise ConfigError(f"{at}: last needs the flow's marks")
+    return flows
+
+
 def load(config_path: Path | None = None, windows_path: Path | None = None) -> Config:
     config_path = config_path or config_dir() / "config.toml"
     windows_path = windows_path or config_path.parent / "windows.toml"
@@ -500,6 +559,8 @@ def load(config_path: Path | None = None, windows_path: Path | None = None) -> C
     where = str(windows_path) if windows_path.exists() else "default windows"
     windows = _read(windows_path).get("window", []) if windows_path.exists() else tomllib.loads(WINDOWS_TOML)["window"]
     projects = check_projects(raw.get("project", []), str(config_path))
+    ticks = check_ticks(raw.get("tick", []), projects, str(config_path))
+    groups = list(dict.fromkeys([p["name"] for p in projects] + [t["group"] for t in ticks]))
     return Config(
         factory=factory,
         limits=raw.get("limits", {}),
@@ -510,7 +571,8 @@ def load(config_path: Path | None = None, windows_path: Path | None = None) -> C
         windows=check_windows(windows, where),
         processes=check_table(raw.get("processes", {}), PROCESSES_KEYS, f"{config_path}: [processes]"),
         projects=projects,
-        ticks=check_ticks(raw.get("tick", []), projects, str(config_path)),
+        ticks=ticks,
+        flows=check_flows(raw.get("flow", {}), groups, str(config_path)),
         config_path=config_path,
         windows_path=windows_path,
     )

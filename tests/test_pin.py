@@ -153,6 +153,57 @@ async def test_saving_the_windows_keeps_the_pin_and_adds_no_title(home, fake):  
     assert windows_toml(windows).count('process = "shop/guard"') == 3
 
 
+async def pick_source(pilot, key, source, options=None):
+    await pilot.press(key)
+    await pilot.pause()
+    picker = pilot.app.screen
+    prefill = picker.extra.value
+    picker.finder.value = source
+    if options is not None:
+        picker.extra.value = options
+    await pilot.pause()
+    picker.at = [name for name, _ in picker.matches].index(source)
+    await pilot.press("enter")
+    await pilot.pause()
+    return prefill
+
+
+async def test_a_split_takes_a_pin(fake):
+    app = guard_app()
+    async with app.run_test(size=(184, 50)) as pilot:
+        assert await wait(app, pilot, lambda: len(app.polled) == len(app.feeds) and not app.busy)
+        assert await pick_source(pilot, "|", "activity", "process=shop/guard") == ""
+        assert app.said == "new pane activity" and app.window()["pane"]["activity"] == {"process": "shop/guard"}
+        feed = app.feeds[("agents", "activity")]
+        assert await wait(app, pilot, lambda: feed.rows and not app.busy)
+        assert len(feed.rows) == 31 and app.ctx.process is None and "activity · guard" in str(app.pane().border_title)
+    await app.runner.close()
+
+
+async def test_a_pinned_pane_changes_its_source_and_keeps_no_default_title(home, fake):  # noqa: F811
+    (config_dir() / "windows.toml").write_text(GUARD_TOML)
+    app = FsupApp(load())
+    async with app.run_test(size=(184, 50)) as pilot:
+        await pilot.press("2")
+        assert await wait(app, pilot, lambda: app.feeds[("guard", "process")].rows and not app.busy)
+        assert await pick_source(pilot, "s", "activity") == "process=shop/guard"
+        assert app.window()["pane"]["process"] == {"source": "activity", "process": "shop/guard"}
+        assert "activity · guard" in str(app.pane().border_title)
+        assert await pick_source(pilot, "s", "budgets") == "process=shop/guard"
+        assert await wait(app, pilot, lambda: app.feeds[("guard", "process")].rows and not app.busy)
+        assert "guard" not in str(app.pane().border_title)
+        await pilot.press("ctrl+s")
+        await pilot.pause()
+        assert await pick_source(pilot, "s", "process", "process=guard") == "process=shop/guard"
+        assert await wait(app, pilot, lambda: app.feeds[("guard", "process")].rows and not app.busy)
+        assert app.pane().text.plain == "no process guard"
+        saved = load().windows
+        await pilot.press("ctrl+s")
+        await pilot.pause()
+    assert saved[1]["pane"]["process"] == {"source": "budgets"} and "process" not in load().windows[1]["pane"]
+    await app.runner.close()
+
+
 def test_the_cli_takes_the_pin_as_an_option(home, capsys):  # noqa: F811
     assert cli.main(["pane", "process", "-o", "process=shop/guard"]) == 0
     by_option = capsys.readouterr().out

@@ -133,7 +133,7 @@ class Prompt(ModalScreen):
             self.dismiss(None)
 
 
-PANE_KEYS = {"state": str, "label": str, "run": str, "title": str, "every": float, "wrap": bool, "follow": bool, "past": bool}
+PANE_KEYS = {"state": str, "label": str, "run": str, "title": str, "every": float, "wrap": bool, "follow": bool, "past": bool, "process": str}
 
 
 def parse_options(text: str) -> dict:
@@ -970,7 +970,7 @@ class FsupApp(App):
 
     def change_source(self) -> None:
         pid = self.focus_of[self.win]
-        current = {k: v for k, v in pane_opts(self.window(), pid).items() if k != "source"}
+        current = {k: v for k, v in self.window().get("pane", {}).get(pid, {}).items() if k != "source"}
 
         async def done(source, opts):
             await self.drop_feed((self.win, pid))

@@ -390,21 +390,24 @@ def _read(path: Path) -> dict:
 def pane_opts(win: dict, pid: str) -> dict:
     opts = dict(win.get("pane", {}).get(pid, {}))
     opts.setdefault("source", pid)
-    if isinstance(opts.get("process"), str):
+    if "process" in opts and not pin_error(opts["source"], opts["process"]):
         title = opts.get("title", f"{opts['source']} · {opts['process'].partition('/')[2]}")
         # the app fills a title from the selection, and this pane's process is not that one
         opts["title"] = str(title).replace("{process}", opts["process"])
     return opts
 
 
-def check_pin(source: str, opts: dict, where: str) -> None:
-    if "process" not in opts:
-        return
+def pin_error(source: str, process) -> str | None:
     if source not in PINNED:
-        raise ConfigError(f"{where}: source {source!r} takes no process; {', '.join(PINNED)} do")
-    group, _, name = opts["process"].partition("/") if isinstance(opts["process"], str) else ("", "", "")
-    if not group or not name:
-        raise ConfigError(f'{where}: process {opts["process"]!r} must be "<group>/<name>"')
+        return f"source {source!r} takes no process; {', '.join(PINNED)} do"
+    group, _, name = process.partition("/") if isinstance(process, str) else ("", "", "")
+    return None if group and name else f'process {process!r} must be "<group>/<name>"'
+
+
+def check_pin(source: str, opts: dict, where: str) -> None:
+    error = pin_error(source, opts["process"]) if "process" in opts else None
+    if error:
+        raise ConfigError(f"{where}: {error}")
 
 
 def check_windows(windows: list, where: str) -> list:
@@ -649,6 +652,9 @@ def windows_toml(windows: list) -> str:
         out += ["[[window]]", f"name = {toml_value(win['name'])}", f"layout = {toml_value(win['layout'])}", ""]
         pids = set(pane_ids(parse_layout(win["layout"])))
         for pid, opts in (win.get("pane") or {}).items():
+            # the source dialog can leave a pin that check_windows refuses, and the next start has to load this file
+            if "process" in opts and pin_error(opts.get("source", pid), opts["process"]):
+                opts = {k: v for k, v in opts.items() if k != "process"}
             if pid in pids and opts:
                 out.append(f"[window.pane.{pid}]")
                 out += [f"{k} = {toml_value(v)}" for k, v in opts.items()]

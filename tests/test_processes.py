@@ -140,12 +140,33 @@ def test_a_daily_cron_seen_only_by_its_hour_bucket_is_due_at_its_minute(utc):
     (found,) = shop(("/api/cron/clean", "17 9 * * *"), monitors=None)
     ran = hours([(NOW - at("12-26T09:00:00"), "storefront", "/api/cron/clean", "200", 1)])
     (row,) = process_rows([found], {"calls": calls([found], None, ran)}, NOW)
-    assert (row.raw["signals"]["calls"]["last"], row.cells["next"]) == (at("12-26T09:00:00"), "09:17:00")
+    assert (row.raw["signals"]["calls"]["last"], row.cells["next"]) == (at("12-26T09:00:00"), "Dec 27 09:17")
     (row,) = process_rows([found], {"calls": {}}, NOW)
     assert row.cells["next"] == ""
     ruled = replace(found, monitor="shop-clean")
     (row,) = process_rows([ruled], {"calls": {}, "monitor": {ruled.id: Signal(last=NOW - 60, ok=True, result="ok", next=NOW + 30)}}, NOW)
-    assert row.cells["next"] == "20:26:30"
+    assert row.cells["next"] == "20:26" and row.raw["signals"]["monitor"]["next"] == NOW + 30
+
+
+@pytest.mark.parametrize(
+    "zone, due, text",
+    [
+        ("UTC", "12-26T23:59:59", "23:59"),
+        ("UTC", "12-27T00:00:00", "Dec 27 00:00"),
+        ("UTC", "12-25T23:59:00", "Dec 25 23:59"),
+        ("EST5", "12-27T04:17:00", "23:17"),
+        ("EST5", "12-27T09:17:00", "Dec 27 04:17"),
+        ("JST-9", "12-26T20:30:00", "05:30"),
+        ("JST-9", "12-27T15:00:00", "Dec 28 00:00"),
+    ],
+)
+def test_the_next_cell_has_a_date_unless_it_is_today_in_local_time(utc, monkeypatch, zone, due, text):
+    signals = {"monitor": {"shop/sync": Signal(last=NOW - 60, ok=True, next=at(due))}}
+    with monkeypatch.context() as m:
+        m.setenv("TZ", zone)
+        time.tzset()
+        (row,) = process_rows(shop(("/api/cron/sync", "* * * * *")), signals, NOW)
+    assert row.cells["next"] == text
 
 
 def test_cron_processes_name_monitor_and_hide():
@@ -459,14 +480,14 @@ def test_rows_hold_every_cell_and_flag(utc):
         "last": "30s",
         "result": "ok",
         "every": "1m",
-        "next": "20:26:30",
+        "next": "20:26",
         "cost": None,
         "waits": "",
     }
     assert (sync.key, sync.flag, sync.flag_key) == (("process", "shop/sync"), None, "process:shop/sync")
     assert sync.raw["signals"]["calls"]["result"] == "200" and sync.raw["signals"]["monitor"]["result"] == "ok"
     assert json.loads(json.dumps(sync.raw))["path"] == "/api/cron/sync"
-    assert (notes.flag, notes.cells["state"], notes.cells["next"], notes.cells["waits"]) == ("bad", "failed", "20:27:00", "calls 500")
+    assert (notes.flag, notes.cells["state"], notes.cells["next"], notes.cells["waits"]) == ("bad", "failed", "20:27", "calls 500")
     assert (weekly.flag, weekly.cells["state"], weekly.cells["every"], weekly.cells["next"]) == (None, "unknown", "0 7 * * 1", "")
     assert weekly.cells["waits"] == "no signal: calls"
     late = process_rows(found[:1], {"calls": {"shop/sync": SILENT}}, NOW)[0]

@@ -2,12 +2,12 @@ import json
 import os
 import re
 from dataclasses import asdict, dataclass, field, replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fsup.model import Row
 from fsup.runner import age
 from fsup.sources.board import documents
-from fsup.sources.ops import dig, epoch, stamp
+from fsup.sources.ops import dig, epoch
 
 GRACE = 120
 COUNT = "vercel_function_invocation_count_count"
@@ -94,6 +94,11 @@ def next_fire(schedule: str, now: float) -> float | None:
     midnight = now - now % DAY
     fires = (midnight + day * DAY + h * 3600 + m * 60 for day in (0, 1) for h in hours for m in minutes)
     return next((at for at in fires if at > now), None)
+
+
+def due_text(due: float, now: float) -> str:
+    at = datetime.fromtimestamp(due)
+    return at.strftime("%H:%M" if at.date() == datetime.fromtimestamp(now).date() else "%b %d %H:%M")
 
 
 def bare(path: str) -> str:
@@ -429,7 +434,7 @@ def process_rows(processes: list, signals: dict, now: float, grace: float = GRAC
             "last": age(now - last) if last else "",
             "result": run.result,
             "every": age(p.every) if p.every else p.schedule or "on request",
-            "next": stamp(due) if due else "",
+            "next": due_text(due, now) if due else "",
             "cost": next((s.cost for s in own.values() if s and s.cost is not None), None),
             "waits": waits or (own.get("switch") or Signal()).note,
         }

@@ -1,10 +1,24 @@
 import json
+import os
 import shlex
 
 import pytest
 from conftest import recorded
 from test_selection import enter_on, wait
-from test_sources_processes import COUNT, HELPER, HELPERS, JUDGE, SHOP, config, metrics_argv, override, with_agent  # noqa: F401  pylint: disable=unused-import
+from test_sources_processes import (  # noqa: F401  pylint: disable=unused-import
+    COUNT,
+    HELPER,
+    HELPERS,
+    JUDGE,
+    SHOP,
+    config,
+    item_argv,
+    metrics_argv,
+    override,
+    tick,
+    with_agent,
+    with_switch,
+)
 
 from fsup import cli
 from fsup.app import FsupApp
@@ -49,7 +63,16 @@ def test_pane_process_prints_each_signal_with_its_command_and_the_reason(home, c
     assert lines[3].split() == ["state", "ok"] and lines[4] == "why        answered 200, 1m ago"
     near = shlex.join(metrics_argv("30m", "1m", 'projectName:"storefront"'))
     want = ["calls      good: 200, 1m ago", f"command    {near}", "monitor    good: ok, 1m ago", f"command    {SENTRY}"]
-    assert lines[-4:] == want
+    want += ["switch     on: shop:judges.live", "command    vercel api /v1/edge-config/ecfg_example/item/shop --raw --scope acme"]
+    assert lines[-6:] == want
+
+
+def test_pane_process_prints_a_tick_and_its_file(home, capsys):
+    assert cli.main(["pane", "process", "--process", "shop/reader"]) == 0
+    lines = capsys.readouterr().out.rstrip().split("\n")
+    file = os.path.expanduser("~/.local/state/reader/ticks.jsonl")
+    assert [line.split(None, 1) for line in lines[1:6]][:4] == [["process", "shop/reader"], ["kind", "tick"], ["state", "ok"], ["why", "last run ok, 5m ago"]]
+    assert lines[-2:] == ["ticks      good: two notes read and one o, 5m ago", f"command    tail -n 50 {file}"]
 
 
 def test_pane_processes_marks_the_selected_row(home, capsys):
@@ -131,6 +154,43 @@ async def test_an_agent_shows_its_health_and_runs_with_their_errors(fake, monkey
     assert (helper["every"], helper["why"], helper["health"]) == ("on request", "no run seen, no interval set", "ready")
     monkeypatch.setenv("FSUP_FAKE_FAIL", "-p storefront --scope acme --since")
     assert blocks(await read("process", "shop/judge", cfg))["runs"][1].startswith("read failed: fake: failing on purpose")
+
+
+@pytest.mark.parametrize(
+    "text, state, why, block",
+    [
+        ('{"start": 9, "ok": false, "result": "no list"}', "failed", "last run failed, 5m ago", ("bad", "no list, 5m ago")),
+        ('{"start": 9, "result": "missed"}', "ok", "last run with no status, 5m ago", ("unclear", "missed, 5m ago")),
+        ('{"start": 9, "ok": true}', "ok", "last run ok, 5m ago", ("good", "no result, 5m ago")),
+        ("half a row}", "unknown", "no signal: ticks", ("no signal", "read failed: parse: ticks: no row")),
+    ],
+)
+async def test_a_tick_shows_its_newest_row(fake, override, text, state, why, block):  # noqa: F811
+    override("ticks.jsonl", text + "\n")
+    feed = await read("process", "shop/reader", config(ticks=[tick("reader", every=900)]))
+    assert (fields(feed)["state"], fields(feed)["why"]) == (state, why)
+    assert blocks(feed) == {"ticks": (*block, "tail -n 50 /state/ticks.jsonl")}
+
+
+async def test_a_switch_block_lists_each_path_over_its_command(fake):
+    entries = ["shop:judges.live", "lost:live", "shop:imports.live", "shop:gone.live"]
+    cfg = config(with_switch(SHOP, cron__import=entries))
+    feed = await read("process", "shop/import", cfg)
+    assert (fields(feed)["state"], fields(feed)["why"], feed.rows[2].flag) == ("off", "switch shop:imports.live is off", None)
+    shop, lost = (" ".join(item_argv(item)) for item in ("shop", "lost"))
+    at = next(i for i, r in enumerate(feed.rows) if r.cells["field"] == "switch")
+    got = [(r.cells["field"], r.cells.get("verdict"), r.cells["value"], r.command) for r in feed.rows[at:]]
+    assert got[:4] == [
+        ("switch", "on", "shop:judges.live", shop),
+        ("switch", "off", "shop:imports.live", shop),
+        ("switch", "not found", "shop:gone.live", shop),
+        ("command", None, shop, shop),
+    ]
+    assert got[4][:2] == ("switch", "no signal") and got[4][2].startswith("read failed: fake: no recording") and got[5] == ("command", None, lost, lost)
+    copied = feed.rows[0].command.split("\n")
+    assert len(copied) == len(set(copied)) == 4 and copied[-2:] == [shop, lost]
+    text = shown("process", feed).plain
+    assert "\nswitch     on: shop:judges.live\nswitch     off: shop:imports.live\nswitch     not found: shop:gone.live\ncommand    vercel api " in text
 
 
 async def test_a_process_of_a_project_whose_crons_failed_is_a_failed_read(fake, monkeypatch):

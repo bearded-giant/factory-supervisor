@@ -20,17 +20,28 @@ from fsup.sources.processes import (
     calls_argv,
     crons_argv,
     health_argv,
+    item_argv,
     monitors_argv,
     processes_gate,
     read,
     runs_argv,
     scope_of,
+    tail_argv,
 )
 from fsup.theme import P, head, line
 
 # naming the process in a command is what makes a pane with none selected ask for one
 OWN = "<project of {process}>"
-VERDICT_COLOR = {"good": P["green"], "bad": P["red"], "missed": P["yellow"], "no signal": P["peach"]}
+VERDICT_COLOR = {
+    "good": P["green"],
+    "bad": P["red"],
+    "missed": P["yellow"],
+    "no signal": P["peach"],
+    "on": P["green"],
+    "off": P["dim"],
+    "not found": P["peach"],
+}
+ON = {True: "on", False: "off", None: "not found"}
 
 
 def note(text: str, command: str | None = None) -> list:
@@ -59,8 +70,8 @@ def signal_cells(name: str, said: dict | None, error: str | None, now: float) ->
     if said["ok"] is not None:
         verdict = "good" if said["ok"] else "bad"
     else:
-        verdict = "missed" if said["result"] == MISSED else "unclear" if said["last"] else "silent"
-    result = said["result"] or (f"no call in {age(said['silent'])}" if said["silent"] else "no status")
+        verdict = "missed" if name == "monitor" and said["result"] == MISSED else "unclear" if said["last"] else "silent"
+    result = said["result"] or (f"no call in {age(said['silent'])}" if said["silent"] else "no result" if name == "ticks" else "no status")
     return {"field": name, "verdict": verdict, "value": result + (f", {age(now - said['last'])} ago" if said["last"] else "")}
 
 
@@ -87,9 +98,11 @@ async def process_gate(runner, ctx, config):
         if shown.cells["field"] == "state":
             shown.flag, shown.flag_key = row.flag, row.flag_key
     for name, got in raw["reads"].items():
-        said = raw["signals"].get(name)
+        said, paths = raw["signals"].get(name), got.get("paths")
         own = {"id": raw["id"], "signal": name, **(said or {}), **got}
-        out.append(Row(cells=signal_cells(name, said, got["error"], raw["at"]), raw=own, command=got["command"]))
+        block = [{"field": "switch", "verdict": ON[on], "value": entry} for entry, on in (paths or {}).items()]
+        block = block or [signal_cells(name if paths is None else "switch", said, got["error"], raw["at"])]
+        out += [Row(cells=part, raw=own, command=got["command"]) for part in block]
         if got["command"]:
             out.append(Row(cells={"field": "command", "value": got["command"]}, raw=own, command=got["command"]))
     return out
@@ -164,6 +177,8 @@ SOURCES = {
             monitors_argv("<org>"),
             health_argv("<host><path>"),
             runs_argv(OWN, "{scope}"),
+            tail_argv("<file>"),
+            item_argv("<edge_config>", "<item>", "{scope}"),
         ],
         every=EVERY,
         parse=lambda outputs, ctx, opts, config: [],

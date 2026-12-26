@@ -357,6 +357,20 @@ async def test_a_tick_keeps_its_row_when_every_other_command_fails(fake, monkeyp
     assert (await read(config(SHOP, ticks=[tick("gone", file="/state/gone.jsonl")]))).error == "fake: failing on purpose: --json"
 
 
+async def test_a_row_holds_the_command_and_error_of_its_tick_and_switches(fake):
+    ticks = [tick("reader"), tick("gone", file="/state/a gone.jsonl")]
+    shop = with_switch(SHOP, cron__import=["shop:judges.live", "lost:live", "shop:imports.live", "shop:judges"])
+    reads = {r.cells["name"]: r.raw["reads"] for r in (await read(config(shop, ticks=ticks))).rows}
+    assert reads["reader"] == {"ticks": {"command": "tail -n 50 /state/ticks.jsonl", "error": None}}
+    said = "read failed: tail: /state/a gone.jsonl: No such file or directory"
+    assert reads["gone"] == {"ticks": {"command": "tail -n 50 '/state/a gone.jsonl'", "error": said}}
+    assert list(reads["import"]) == ["calls", "monitor", "switch shop", "switch lost"] and "switch shop" not in reads["sync"]
+    paths = {"shop:judges.live": True, "shop:imports.live": False, "shop:judges": None}
+    assert reads["import"]["switch shop"] == {"command": " ".join(item_argv("shop")), "error": None, "paths": paths}
+    lost = reads["import"]["switch lost"]
+    assert lost["command"] == " ".join(item_argv("lost")) and lost["error"].startswith("read failed: fake: no recording") and lost["paths"] == {}
+
+
 async def test_a_found_cron_gives_its_name_to_a_tick(fake):
     feed = await read(config(SHOP, ticks=[tick("sync")]))
     keys = [r.key[1] for r in feed.rows]

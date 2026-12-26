@@ -20,6 +20,8 @@ STATE_FLAG = {"failed": "bad", "late": "warn"}
 NEEDS = {"calls": "path", "monitor": "monitor", "health": "health", "runs": "runs", "ticks": "file", "switch": "switch"}
 # a scheduled agent makes a run only when it has work, and health is no run: neither can say a schedule was missed
 UNTIMED = ("health", "runs")
+# the result of these is a count or free text, not how the newest run ended
+UNSAID = ("runs", "ticks")
 READY = (None, "ready")
 BAD_RUNS = ("failed", "error")
 NOUN = {"calls": "call", "monitor": "check-in"}
@@ -282,7 +284,8 @@ def ticks(now: float, text: str) -> Signal:
     last = max(rows, key=lambda r: r["start"])
     said = str(last.get("result") or "").strip().splitlines()
     spent = sum(r.get("cost") or 0 for r in rows if now - r["start"] <= DAY) if any("cost" in r for r in rows) else None
-    return Signal(last=last["start"], ok=last.get("ok"), result=said[0][:RESULT_WIDTH] if said else "", cost=spent)
+    ok = last.get("ok") if isinstance(last.get("ok"), bool) else None
+    return Signal(last=last["start"], ok=ok, result=said[0][:RESULT_WIDTH] if said else "", cost=spent)
 
 
 def switch_items(projects: list) -> list:
@@ -297,19 +300,25 @@ def item_value(text: str):
     return item["value"]
 
 
+def switch_values(store: str, entries: list, items: dict) -> dict:
+    out = {}
+    for entry in entries:
+        item, _, path = entry.partition(":")
+        if (store, item) in items:
+            try:
+                on = dig(items[store, item], path.split("."))
+            except (KeyError, TypeError):
+                on = None
+            out[entry] = on if isinstance(on, bool) else None
+    return out
+
+
 def switches(processes: list, items: dict) -> dict:
     out = {}
     for p in processes:
-        said = {}
-        for entry in p.switch:
-            item, _, path = entry.partition(":")
-            if (p.store, item) in items:
-                try:
-                    said[entry] = dig(items[p.store, item], path.split("."))
-                except (KeyError, TypeError):
-                    said[entry] = None
+        said = switch_values(p.store, p.switch, items)
         off = next((entry for entry, on in said.items() if on is False), None)
-        lost = next((entry for entry, on in said.items() if on is not True), None)
+        lost = next((entry for entry, on in said.items() if on is None), None)
         if off:
             out[p.id] = Signal(off=True, note=f"switch {off} off")
         elif all(entry in said for entry in p.switch):
@@ -357,7 +366,9 @@ def state(signals: dict, every: float | None, now: float, grace: float = GRACE) 
 
 def why(signals: dict, every: float | None, now: float, grace: float = GRACE) -> str:
     what, waits = state(signals, every, now, grace)
-    if what in ("off", "unknown"):
+    if what == "off":
+        return waits.removesuffix("off") + "is off"
+    if what == "unknown":
         return waits
     seen = answers(signals)
     timed = {name: s for name, s in seen.items() if name not in UNTIMED}
@@ -371,8 +382,9 @@ def why(signals: dict, every: float | None, now: float, grace: float = GRACE) ->
         return f"{gap if quiet else 'no run seen'}, no interval set"
     if what == "ok" and run.silent:
         return f"{gap}, in time for every {age(every)}"
-    # what a runs signal says is how many there are, not how the newest one ended
-    result = ("failed" if run.ok is False else "ok") if name == "runs" else run.result or "with no status"
+    result = run.result or "with no status"
+    if name in UNSAID:
+        result = {True: "ok", False: "failed"}.get(run.ok, "with no status")
     lead = "answered" if name == "calls" and what == "ok" else name if name == "health" else f"last {NOUN.get(name, 'run')}"
     return f"{lead} {result}" + (f", {age(now - run.last)} ago" if run.last else "")
 

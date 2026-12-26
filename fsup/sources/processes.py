@@ -22,6 +22,7 @@ from fsup.processes import (
     process_rows,
     runs,
     switch_items,
+    switch_values,
     switches,
     tick_processes,
     ticks,
@@ -158,8 +159,10 @@ async def processes_gate(runner, ctx, config):
     probes = [probe(next(results)) for _ in probed]
     traces = [attempt(next(results), runs, own) for own in traced.values()]
     now = time.time()
-    ticked = {job.id: attempt(next(results), ticks, now)[0] for job in jobs}
-    items = {at: value for at in stored for value, error in [attempt(next(results), item_value)] if not error}
+    tails = {job.id: attempt(next(results), ticks, now) for job in jobs}
+    ticked = {name: said for name, (said, _) in tails.items()}
+    stores = {at: attempt(next(results), item_value) for at in stored}
+    items = {at: value for at, (value, error) in stores.items() if not error}
     errors = [e for _, e in lists + windows + probes + traces] + ([sentry_error] if org else [])
     if all(errors) and not any(ticked.values()):
         return errors[0]
@@ -183,10 +186,20 @@ async def processes_gate(runner, ctx, config):
             out["health"] = health_argv(raw["health"]), health_errors[raw["id"]]
         if raw["runs"]:
             out["runs"] = runs_argv(raw["vercel"], scope), runs_errors[raw["vercel"]]
+        if raw["file"]:
+            out["ticks"] = tail_argv(raw["file"]), tails[raw["id"]][1]
+        paths = {}
+        for entry in raw["switch"]:
+            item = entry.partition(":")[0]
+            paths.setdefault(f"switch {item}", []).append(entry)
+            out[f"switch {item}"] = item_argv(raw["store"], item, scope), stores[raw["store"], item][1]
         lacks = {name: f"read failed: {error}" if error else None for name, (_, error) in out.items()}
         if raw["monitor"] and not got.get("monitor") and not sentry_error:
             lacks["monitor"] = no_check_in(raw["monitor"], monitors.stdout) if org else NO_ORG
-        return {name: {"command": shlex.join(argv) if argv else None, "error": lacks[name]} for name, (argv, _) in out.items()}
+        done = {name: {"command": shlex.join(argv) if argv else None, "error": lacks[name]} for name, (argv, _) in out.items()}
+        for name, entries in paths.items():
+            done[name]["paths"] = switch_values(raw["store"], entries, items)
+        return done
 
     signals["ticks"], signals["switch"], rows = ticked, switches(found, items), []
     for project, own, (_, error) in zip(projects, owned, lists):

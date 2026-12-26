@@ -339,6 +339,13 @@ RAN, NO_RUNS = Signal(last=NOW - 40000, ok=True, result="1 run", cost=0.1), Sign
         ({"calls": None, "switch": None}, 60, "unknown", "no signal: calls, switch"),
         ({"switch": Signal()}, None, "unknown", "no signal"),
         ({"calls": SILENT, "switch": Signal()}, 60, "late", "no run for 31m, every 1m"),
+        ({"calls": CALL, "switch": Signal(note="switch shop:gone not found")}, 60, "ok", ""),
+        ({"ticks": Signal(last=NOW - 300, ok=True, result="nothing new")}, 900, "ok", ""),
+        ({"ticks": Signal(last=NOW - 300, ok=True, result="missed")}, None, "ok", ""),
+        ({"ticks": Signal(last=NOW - 300, ok=False, result="no list")}, 900, "failed", "ticks no list"),
+        ({"ticks": Signal(last=NOW - 300, ok=False)}, 900, "failed", "ticks"),
+        ({"ticks": Signal(last=NOW - 10800, ok=True, result="missed")}, 3600, "late", "no run for 3h 0m, every 1h 0m"),
+        ({"ticks": None}, 900, "unknown", "no signal: ticks"),
     ],
 )
 def test_state_first_match_wins(signals, every, want, waits):
@@ -346,7 +353,7 @@ def test_state_first_match_wins(signals, every, want, waits):
 
 
 SAYS = {
-    "off": r"switch \S+ off$",
+    "off": r"switch \S+ is off$",
     "unknown": r"no signal",
     "failed": r"(health|last (call|check-in|run)) (?!ok|ready|2\d\d)",
     "late": r"(no (call|check-in|run) for .+|monitor missed a check-in), expected every ",
@@ -376,6 +383,13 @@ def test_why_says_the_state_and_no_other(signals, every, want, waits):
         ({"health": UP, "runs": Signal(last=NOW - 60, ok=False, result="3 runs")}, None, "last run failed, 1m ago"),
         ({"health": UP, "runs": RAN}, None, "last run ok, 11h 6m ago"),
         ({"health": UP, "runs": RAN}, 60, "no call or check-in to time it by, expected every 1m"),
+        ({"calls": CALL, "switch": OFF}, 60, "switch shop:guards.live is off"),
+        ({"calls": CALL, "switch": Signal(note="switch shop:gone not found")}, 60, "answered 200, 1m ago"),
+        ({"ticks": Signal(last=NOW - 300, ok=False, result="no list")}, 900, "last run failed, 5m ago"),
+        ({"ticks": Signal(last=NOW - 300, ok=True, result="nothing new")}, None, "last run ok, 5m ago"),
+        ({"ticks": Signal(last=NOW - 300, result="nothing new")}, 900, "last run with no status, 5m ago"),
+        ({"ticks": Signal(last=NOW - 10800, ok=True)}, 3600, "no run for 3h 0m, expected every 1h 0m"),
+        ({"ticks": Signal(last=NOW - 10800, result="missed")}, 3600, "no run for 3h 0m, expected every 1h 0m"),
     ],
 )
 def test_why_holds_the_numbers_of_the_rule(signals, every, said):
@@ -443,7 +457,7 @@ def test_a_tick_reads_its_newest_row_and_a_day_of_cost():
 
 
 def test_a_tick_row_needs_only_its_start():
-    assert ticks(NOW, jsonl((300, {}))) == Signal(last=NOW - 300)
+    assert ticks(NOW, jsonl((300, {}))) == ticks(NOW, jsonl((300, {"ok": ["yes"]}))) == Signal(last=NOW - 300)
     text = "half a row}\n[1]\n" + '{"ok": true}\n{"start": null}\n\n' + jsonl((300, {"ok": True, "result": "a\u2028b"}))
     assert ticks(NOW, text) == Signal(last=NOW - 300, ok=True, result="a")
     for nothing in ("", "half a row}\n"):

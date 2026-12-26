@@ -50,7 +50,9 @@ FAR = ("3d", "1h")
 NO_ROWS = "no [[project]], [[tick]] or [limits.lane.*] in config.toml, or no project has a cron or an agent"
 NO_ORG = "no sentry in [processes]"
 HTTP_ERROR = re.compile(r"returned error: (\d+)")
-COLUMNS = ("group", "name", "kind", "state", "last", "result", "every", "next", "cost", "waits")
+COLUMNS = ("group", "name", "kind", "state", "last", "result", "waits", "every", "next", "cost")
+# a longer text, an error or a switch path, moves the rest of its own row and no other
+WAITS_WIDTH = 25
 ORDER = {"failed": 0, "late": 1, "off": 3}
 STATE_COLOR = {"failed": P["red"], "late": P["yellow"], "ok": P["green"], "idle": P["sub"], "off": P["dim"], "unknown": P["peach"]}
 # what the factory's own panes read: the same commands, so the runner answers a lane and a pane with one call
@@ -296,13 +298,15 @@ async def processes_gate(runner, ctx, config):
 def render_processes(rows: list, opts: dict, ctx, width: int) -> Text:
     if not rows:
         return head((NO_ROWS, 0))
-    body = [[money(r.cells[c]) if c == "cost" else r.cells[c] or "-" for c in COLUMNS[:-1]] + [r.cells["waits"]] for r in rows]
+    body = [[money(r.cells[c]) if c == "cost" else r.cells[c] or ("" if c == "waits" else "-") for c in COLUMNS] for r in rows]
     widths = [max(len(title), *(len(cells[i]) for cells in body)) + 2 for i, title in enumerate(COLUMNS)]
-    widths[-1] = 0
+    at = COLUMNS.index("waits")
+    widths[at] = min(widths[at], WAITS_WIDTH + 2)
     out = [head(("", 2), *zip([title.upper() for title in COLUMNS], widths))]
     for r, cells in zip(rows, body):
+        cells[at] += "  "
         color = STATE_COLOR[r.cells["state"]]
-        styles = [P["sub"], f"bold {P['text']}", P["dim"], color, P["text"], P["sub"], P["sub"], P["sub"], P["teal"], FLAG_COLOR.get(r.flag, P["dim"])]
+        styles = [P["sub"], f"bold {P['text']}", P["dim"], color, P["text"], P["sub"], FLAG_COLOR.get(r.flag, P["dim"]), P["sub"], P["sub"], P["teal"]]
         styles = [P["dim"]] * len(COLUMNS) if r.cells["state"] == "off" else styles
         mark = ("!", 2, FLAG_COLOR[r.flag]) if r.flag else ("", 2, None)
         mark = ("▸", 2, P["mauve"]) if ctx.process and r.key == ("process", ctx.process) else mark

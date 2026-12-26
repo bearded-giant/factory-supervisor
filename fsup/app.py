@@ -658,11 +658,10 @@ class FsupApp(App):
             was, self.ctx = self.ctx, replace(self.ctx, **{kind: value})
             if self.ctx.process != was.process:
                 self.ctx.run = self.ctx.unit = None
-            followed = bool(links) and self.follow_link(links)
-            lost = f", but its task {links['task']} is not in the board read" if links and not followed else ""
-            self.say((self.what_now() if followed else "") or f"selected {kind} {value}{lost}")
+            to, lost = self.follow_link(links or {})
+            self.say((self.what_now() if to and not lost else "") or f"selected {kind} {value}{lost}")
             self.go_into(kind, value)
-            await self.context_changed(None if followed else was)
+            await self.context_changed(None if to else was)
             return
         self.take_pick(kind, value)
         self.say(self.what_now() or f"selected {kind} {value}")
@@ -679,12 +678,15 @@ class FsupApp(App):
         if name and name != self.win and any(w["name"] == name for w in self.windows):
             self.go_window(name)
 
-    def follow_link(self, links: dict) -> bool:
-        kind = "task" if "task" in links else "pr"
-        if kind == "task" and links["task"] not in {t["id"] for t in gather(self.runner.cache, self.config)[0]}:
-            return False
-        self.take_pick(kind, links[kind])
-        return True
+    def follow_link(self, links: dict) -> tuple:
+        task, pr, lost = links.get("task"), links.get("pr"), ""
+        if task and task not in {t["id"] for t in gather(self.runner.cache, self.config)[0]}:
+            lost = f", but its task {task} is not in the board read" + (f": following pull #{pr}" if pr else "")
+            task = None
+        to = "task" if task else "pr" if pr else None
+        if to:
+            self.take_pick(to, links[to])
+        return to, lost
 
     def take_pick(self, kind: str, value: str) -> None:
         self.gathered = gather(self.runner.cache, self.config)

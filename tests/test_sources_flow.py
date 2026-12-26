@@ -351,7 +351,8 @@ async def test_enter_on_a_unit_hands_its_task_to_the_factory_panes(fake):
 @pytest.mark.parametrize(
     "links, piece, said",
     [
-        ({"task_id": "msg_gone_1"}, "klaviyo", "selected unit faults:39, but its task msg_gone_1 is not in the board read"),
+        ({"task_id": "msg_gone_1", "pr": None}, "klaviyo", "selected unit faults:39, but its task msg_gone_1 is not in the board read"),
+        ({"task_id": "msg_gone_1", "pr": 357}, "judge_me", "selected unit faults:39, but its task msg_gone_1 is not in the board read: following pull #357"),
         ({"task_id": None, "pr": 357}, "judge_me", "selected unit faults:39"),
         ({"task_id": None, "pr": "--web"}, "klaviyo", "selected unit faults:39"),
         ({"task_id": "msg_syn-okendo-plan_1"}, "okendo", "okendo: okendo-plan failed: U reopen, a reply, X cancel"),

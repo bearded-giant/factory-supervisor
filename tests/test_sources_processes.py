@@ -435,9 +435,17 @@ async def test_no_project_is_one_line_and_no_command(fake):
 async def test_render_has_one_line_a_row(fake):
     rows = (await read(config(SHOP, HELPERS))).rows
     lines = SOURCES["processes"].render(rows, {}, Context(), 60).plain.split("\n")
-    assert lines[0].split() == ["GROUP", "NAME", "KIND", "STATE", "LAST", "RESULT", "EVERY", "NEXT", "COST", "WAITS"] and len(lines) == 1 + len(rows)
-    assert lines[1].split()[:5] == ["!", "shop", "search", "cron", "late"] and lines[1].endswith("no run for 31m")
+    assert lines[0].split() == ["GROUP", "NAME", "KIND", "STATE", "LAST", "RESULT", "WAITS", "EVERY", "NEXT", "COST"] and len(lines) == 1 + len(rows)
+    assert lines[1].split() == ["!", "shop", "search", "cron", "late", "-", "-", *"no run for 31m".split(), "5m", "-", "-"]
     assert lines[9].split()[:7] == ["!", "helpers", "nightly_clean", "cron", "failed", "1m", "503"]
+    assert lines[1].index("no run for 31m") == lines[0].index("WAITS") and lines[1].index("5m", 60) == lines[0].index("EVERY")
+    for r in rows:
+        r.cells["waits"] = ""
+    assert "WAITS  EVERY" in SOURCES["processes"].render(rows, {}, Context(), 60).plain
+    rows[1].cells["waits"] = "x" * 60
+    long = SOURCES["processes"].render(rows, {}, Context(), 60).plain.split("\n")
+    every = long[0].index("EVERY")
+    assert every == long[0].index("WAITS") + 27 and long[1][every - 1 : every + 2] == " 5m" and f"{'x' * 60}  10m  " in long[2]
 
 
 async def test_the_pane_in_the_app(fake):

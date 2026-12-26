@@ -122,7 +122,7 @@ async def test_a_lane_row_without_a_schedule_and_with_its_newest_start(ticking, 
     assert lanes(feed, "kind", "last", "every", "next", "cost")["adapter"] == ("lane", "1h 0m", "", "", None)
     assert lanes(feed, "last")["proof"] == ("2h 0m",) and lanes(feed, "last")["maint"] == ("",)
     shown = registry()["processes"].render(feed.rows, {}, Context(), 184).plain.split("\n")
-    assert shown[1].split() == ["!", "factory", "adapter", "lane", "failed", "1h", "0m", *"1/4 runs 2/8 pulls - - - 1 blocked, 1 failed".split()]
+    assert shown[1].split() == ["!", "factory", "adapter", "lane", "failed", "1h", "0m", *"1/4 runs 2/8 pulls 1 blocked, 1 failed - - -".split()]
 
 
 async def test_factory_live_off_turns_every_lane_off(ticking, fake):

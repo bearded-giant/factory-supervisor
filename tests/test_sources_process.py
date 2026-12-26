@@ -46,7 +46,7 @@ def test_pane_process_prints_each_signal_with_its_command_and_the_reason(home, c
     assert cli.main(["pane", "process", "--process", "shop/guard"]) == 0
     lines = capsys.readouterr().out.rstrip().split("\n")
     assert [line.split()[0] for line in lines[1:5]] == ["process", "kind", "state", "why"]
-    assert lines[3].split() == ["state", "ok"] and lines[4] == "why        last check-in ok, 1m ago"
+    assert lines[3].split() == ["state", "ok"] and lines[4] == "why        answered 200, 1m ago"
     near = shlex.join(metrics_argv("30m", "1m", 'projectName:"storefront"'))
     want = ["calls      good: 200, 1m ago", f"command    {near}", "monitor    good: ok, 1m ago", f"command    {SENTRY}"]
     assert lines[-4:] == want

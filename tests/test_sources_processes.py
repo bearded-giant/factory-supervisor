@@ -39,12 +39,12 @@ def tick(name, group="shop", file="/state/ticks.jsonl", **more):
     return {"name": name, "group": group, "file": file, **more}
 
 
-def feed_of(cfg):
-    return Feed(SOURCES["processes"], {}, Runner(), cfg)
+def feed_of(cfg, runner=None):
+    return Feed(SOURCES["processes"], {}, runner or Runner(), cfg)
 
 
-async def read(cfg):
-    feed = feed_of(cfg)
+async def read(cfg, runner=None):
+    feed = feed_of(cfg, runner)
     await feed.refresh(Context(), force=True)
     return feed
 
@@ -213,7 +213,8 @@ async def test_an_agent_reads_its_health_and_both_pages_of_its_runs(fake):
 
 
 async def test_an_agent_changes_no_cron_row(fake):
-    plain, more = await read(config(SHOP, HELPERS)), await read(config(with_agent(SHOP, HELPER), HELPERS))
+    plain = await read(config(SHOP, HELPERS))
+    more = await read(config(with_agent(SHOP, HELPER), HELPERS), plain.runner)
     assert [r.cells for r in more.rows if r.cells["name"] != "helper"] == [r.cells for r in plain.rows]
     assert not [a for a in fake.argvs() if a[1] == "agent-runs"]
 
@@ -320,7 +321,8 @@ async def test_a_config_with_ticks_alone_reads_only_its_files(fake):
 
 
 async def test_a_missing_tick_file_leaves_the_other_rows_alone(fake):
-    plain, more = await read(config(SHOP, HELPERS)), await read(config(SHOP, HELPERS, ticks=[tick("gone", file="/state/gone.jsonl")]))
+    plain = await read(config(SHOP, HELPERS))
+    more = await read(config(SHOP, HELPERS, ticks=[tick("gone", file="/state/gone.jsonl")]), plain.runner)
     assert cells(more, "state", "result", "waits").pop(("shop", "gone")) == ("unknown", "", "no signal: ticks")
     assert [r.cells for r in more.rows if r.cells["name"] != "gone"] == [r.cells for r in plain.rows]
 

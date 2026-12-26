@@ -82,11 +82,11 @@ def board_tasks(argv: list) -> str:
     return json.dumps({"tasks": page, "cursor": page[-1]["message"]["id"] if page else "0"})
 
 
-def shifted(text: str, runs: list) -> str:
-    # a process row's state depends on the present time, so the newest run of the recording lands a minute ago
+def shifted(text: str, runs: list, ago: int = 60) -> str:
+    # a process row's state depends on the present time, so the newest run of the recording lands ago seconds back
     if not runs:
         return text
-    by = datetime.now(timezone.utc) - timedelta(seconds=60) - datetime.fromisoformat(max(runs))
+    by = datetime.now(timezone.utc) - timedelta(seconds=ago) - datetime.fromisoformat(max(runs))
     return ISO.sub(lambda m: (datetime.fromisoformat(m[0]) + by).isoformat(timespec="milliseconds").replace("+00:00", "Z"), text)
 
 
@@ -233,7 +233,8 @@ def pnpm(argv: list) -> str:
 def sentry(argv: list) -> str:
     if argv[:2] == ["monitor", "list"]:
         text = recorded("monitors.json")
-        return shifted(text, re.findall(r'"lastCheckIn": "([^"]+)"', text))
+        # each fake reads its own clock: at the same distance as the cron calls, either could be the newest
+        return shifted(text, re.findall(r'"lastCheckIn": "([^"]+)"', text), ago=90)
     die(f"no recording for sentry {' '.join(argv)}")
     return ""
 

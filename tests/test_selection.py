@@ -11,7 +11,7 @@ from fsup.app import FsupApp
 from fsup.config import CONFIG_TOML, WINDOWS_TOML, Config, check_windows
 from fsup.keys import resolve_keys
 from fsup.model import Context, Row
-from fsup.runner import Result
+from fsup.runner import Result, Runner
 from fsup.selection import gather, resolve
 from fsup.sources import registry
 from fsup.sources.base import Source, argvs
@@ -313,4 +313,62 @@ async def test_a_pane_closed_or_renamed_while_it_reads(fake, keys, left):
         assert await wait(app, pilot, lambda: not app.busy, rounds=40)
         assert {k for k in app.polled if k[1] == "task"} == ({left} if left else set())
         assert not left or app.panes[left].rows
+    await app.runner.close()
+
+
+class HeldRunner(Runner):
+    def __init__(self, token):
+        super().__init__()
+        self.token, self.reading, self.go = token, asyncio.Event(), asyncio.Event()
+
+    async def run(self, argv, max_age=0.0):
+        if argv[:3] == ["gh", "pr", "view"] and self.token in argv:
+            self.reading.set()
+            await self.go.wait()
+        return await super().run(argv, max_age)
+
+
+@pytest.mark.parametrize("on_screen", [True, False])
+async def test_a_piece_picked_while_a_pane_reads_the_last_one_is_read_next(fake, on_screen):
+    cfg = agents_config()
+    cfg.windows[1]["layout"] = "tasks | pr"
+    runner = HeldRunner("346")
+    app = FsupApp(cfg, runner=runner)
+    key = ("piece", "pr")
+    pulls = lambda: [a[3] for a in fake.argvs() if a[:3] == ["gh", "pr", "view"]]
+    async with app.run_test(size=(184, 50)) as pilot:
+        assert await wait(app, pilot, lambda: ("agents", "pieces") in app.polled and not app.busy)
+        await enter_on(app, pilot, "pieces", ("piece", "attentive"))
+        await asyncio.wait_for(runner.reading.wait(), 5)
+        await pilot.press("1")
+        if on_screen:
+            await enter_on(app, pilot, "pieces", ("piece", "judge_me"))
+        else:
+            await pilot.press("p", *"judge", "enter")
+        assert await wait(app, pilot, lambda: app.ctx.pr == "357") and key in app.busy
+        runner.go.set()
+        if not on_screen:
+            assert await wait(app, pilot, lambda: key not in app.busy) and pulls() == ["346"]
+            await pilot.press("2")
+        assert await wait(app, pilot, lambda: pulls() == ["346", "357"] and key not in app.busy, rounds=40)
+        assert any("357" in str(r.cells.get("value")) for r in app.feeds[key].rows if r.cells.get("field") == "pull")
+    await app.runner.close()
+
+
+async def test_a_task_found_while_a_pane_reads_is_read_next(fake):
+    seen, go = [], asyncio.Event()
+
+    async def gate(_runner, ctx, _config):
+        seen.append(ctx.task)
+        await go.wait()
+        return [Row(cells={"line": ctx.task})]
+
+    cfg = agents_config()
+    cfg.windows = [{"name": "agents", "layout": "pieces / task"}]
+    app = FsupApp(cfg, sources={**registry(), "task": gated("task", gate)}, piece="klaviyo")
+    async with app.run_test(size=(184, 50)) as pilot:
+        assert await wait(app, pilot, lambda: app.ctx.task and seen)
+        go.set()
+        assert await wait(app, pilot, lambda: seen == [None, "msg_syn-klaviyo-build_1"] and not app.busy, rounds=40)
+        assert [r.cells["line"] for r in app.feeds[("agents", "task")].rows] == ["msg_syn-klaviyo-build_1"]
     await app.runner.close()

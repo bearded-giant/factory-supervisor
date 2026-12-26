@@ -358,9 +358,9 @@ class FsupApp(App):
                 self.run_worker(self.poll(key), group="poll")
 
     async def poll(self, key: tuple, force: bool = False) -> None:
-        feed = self.feeds[key]
+        feed, ctx = self.feeds[key], self.ctx
         try:
-            changed = await feed.refresh(self.ctx, force)
+            changed = await feed.refresh(ctx, force)
         finally:
             self.busy.discard(key)
             # the pane can be closed, or its window renamed, while it reads
@@ -377,6 +377,17 @@ class FsupApp(App):
             await self.data_landed()
         if changed and feed.source.name == "feed" and self.tail_moved(feed):
             self.board_moved()
+        if self.moved(feed, ctx):
+            self.reread(key)
+
+    def reread(self, key: tuple) -> None:
+        if key in self.busy:
+            return
+        if key[0] == self.win or not self.feeds[key].source.follows:
+            self.busy.add(key)
+            self.run_worker(self.poll(key), group="poll")
+        else:
+            self.polled.pop(key, None)
 
     def tail_moved(self, feed: Feed) -> bool:
         newest = max((str(r.cells.get("time") or "") for r in feed.rows), default="")
@@ -417,8 +428,7 @@ class FsupApp(App):
             fresh = resolve(*self.picked, *self.gathered)
             gaps = {k: v for k, v in asdict(fresh).items() if v and getattr(self.ctx, k) is None}
             if gaps:
-                for k, v in gaps.items():
-                    setattr(self.ctx, k, v)
+                self.ctx = replace(self.ctx, **gaps)
                 await self.context_changed()
 
     def render_opts(self, feed: Feed) -> dict:
@@ -699,13 +709,7 @@ class FsupApp(App):
                 if feed.source.name == "processes":
                     self.paint(key)
                 continue
-            if key in self.busy:
-                continue
-            if key[0] == self.win or not feed.source.follows:
-                self.busy.add(key)
-                self.run_worker(self.poll(key), group="poll")
-            else:
-                self.polled.pop(key, None)
+            self.reread(key)
 
     def say(self, text: str) -> None:
         self.said = text

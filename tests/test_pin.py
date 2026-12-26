@@ -111,6 +111,33 @@ async def test_a_render_that_reads_the_process_reads_the_pinned_one(cfg):
     assert feed.source.render([], {}, Context(process="shop/sync"), 80).plain == "shop/guard" and feed.argvs == [["echo", "shop/guard"]]
 
 
+async def test_enter_on_a_run_of_a_pinned_pane_selects_its_process_too(fake):
+    cfg = config(with_agent(SHOP, JUDGE), HELPERS)
+    pane = {"activity": {"process": "shop/judge"}}
+    cfg.keys, cfg.windows = resolve_keys({}), check_windows([{"name": "judge", "layout": "processes / (activity | trace)", "pane": pane}], "test")
+    app = FsupApp(cfg)
+    async with app.run_test(size=(184, 50)) as pilot:
+        runs, trace = (app.feeds[("judge", name)] for name in ("activity", "trace"))
+        assert await wait(app, pilot, lambda: runs.rows and trace.waiting and not app.busy)
+        assert {tuple(r.links.items()) for r in runs.rows} == {(("process", "shop/judge"),)}
+        app.ctx.unit = "faults:41"
+        await enter_on(app, pilot, "activity", ("run", "wrun_syn041"))
+        assert (app.ctx.process, app.ctx.run, app.ctx.unit, app.said) == ("shop/judge", "wrun_syn041", None, "selected run wrun_syn041")
+        assert await wait(app, pilot, lambda: trace.rows and not app.busy)
+        assert trace.rows[0].key == ("run", "wrun_syn041") and trace.rows[0].cells["agent"] == "judge"
+
+        app.ctx.unit = "faults:41"
+        await enter_on(app, pilot, "activity", ("run", "wrun_syn181"))
+        assert (app.ctx.process, app.ctx.run, app.ctx.unit) == ("shop/judge", "wrun_syn181", "faults:41")
+        await enter_on(app, pilot, "processes", ("process", "helpers/judge"))
+        assert (app.ctx.process, app.ctx.run, app.ctx.unit) == ("helpers/judge", None, None)
+        assert await wait(app, pilot, lambda: trace.waiting == "pick a run" and not app.busy)
+        await enter_on(app, pilot, "activity", ("run", "wrun_syn041"))
+        assert (app.ctx.process, app.ctx.run) == ("shop/judge", "wrun_syn041")
+        assert await wait(app, pilot, lambda: trace.rows and not app.busy)
+    await app.runner.close()
+
+
 def test_only_what_follows_the_process_alone_can_be_pinned():
     assert set(PINNED) == {name for name, source in registry().items() if source.follows == ("process",)}
 

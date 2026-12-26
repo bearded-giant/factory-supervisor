@@ -170,7 +170,8 @@ def run_rows(raw: dict, scope: str, text: str) -> list:
             # ids made on one day start alike, so a long one keeps its end
             "run": r["id"] if len(r["id"]) <= 16 else f"…{r['id'][-8:]}",
         }
-        rows.append(Row(cells=cells, key=("run", r["id"]), raw=r, command=shlex.join(trace_argv(r["id"], raw["vercel"], scope))))
+        command = shlex.join(trace_argv(r["id"], raw["vercel"], scope))
+        rows.append(Row(cells=cells, key=("run", r["id"]), raw=r, command=command, links={"process": raw["id"]}))
     return rows
 
 

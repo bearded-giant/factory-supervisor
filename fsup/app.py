@@ -655,9 +655,10 @@ class FsupApp(App):
             return
         kind, value = key
         if kind in ("process", "run", "unit"):
-            was, self.ctx = self.ctx, replace(self.ctx, **{kind: value})
-            if self.ctx.process != was.process:
-                self.ctx.run = self.ctx.unit = None
+            was, process = self.ctx, value if kind == "process" else (links or {}).get("process") or self.ctx.process
+            # a run and a unit are of one process: another one drops both before it takes what was picked
+            kept = was if process == was.process else replace(was, process=process, run=None, unit=None)
+            self.ctx = replace(kept, **{kind: value})
             to, lost = self.follow_link(links or {})
             self.say((self.what_now() if to and not lost else "") or f"selected {kind} {value}{lost}")
             self.go_into(kind, value)

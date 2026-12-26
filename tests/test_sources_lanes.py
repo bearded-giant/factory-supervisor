@@ -148,16 +148,16 @@ async def test_a_lane_is_off_by_its_own_switch_unless_another_repo_keeps_it_on(t
 @pytest.mark.parametrize(
     "log, state, waits",
     [
-        (closed(9), "idle", ""),
-        (closed(9, "off"), "idle", ""),
-        (closed(12), "late", "tick silent 12m"),
-        (closed(1, "started"), "late", "tick silent 10m"),
+        ((9,), "idle", ""),
+        ((9, "off"), "idle", ""),
+        ((12,), "late", "tick silent 12m"),
+        ((1, "started"), "late", "tick silent 10m"),
         ("", "late", "tick silent 10m"),
         ("no log\n", "idle", "no signal: tick"),
     ],
 )
 async def test_a_lane_is_late_while_the_tick_is_silent(ticking, fake, log, state, waits):
-    ticking("tick_logs.jsonl", log)
+    ticking("tick_logs.jsonl", closed(*log) if isinstance(log, tuple) else log)
     feed = await read(with_lanes())
     assert lanes(feed, "state", "waits")["maint"] == (state, waits) and lanes(feed, "state")["adapter"] == ("failed",)
     assert [r.flag for r in feed.rows if r.cells["name"] == "maint"] == ["warn" if state == "late" else None]

@@ -653,9 +653,11 @@ class FsupApp(App):
             self.say("nothing to select on this row")
             return
         kind, value = key
-        if kind == "process":
-            was, self.ctx = self.ctx, replace(self.ctx, process=value)
-            self.say(f"selected process {value}")
+        if kind in ("process", "run"):
+            was, self.ctx = self.ctx, replace(self.ctx, **{kind: value})
+            if self.ctx.process != was.process:
+                self.ctx.run = None
+            self.say(f"selected {kind} {value}")
             await self.context_changed(was)
             return
         self.take_pick(kind, value)
@@ -667,7 +669,7 @@ class FsupApp(App):
 
     def take_pick(self, kind: str, value: str) -> None:
         self.gathered = gather(self.runner.cache, self.config)
-        self.ctx = replace(resolve(kind, value, *self.gathered), process=self.ctx.process)
+        self.ctx = replace(resolve(kind, value, *self.gathered), process=self.ctx.process, run=self.ctx.run)
         self.picked = (kind, value)
         self.aimed = set()
 
@@ -701,7 +703,7 @@ class FsupApp(App):
         self.paint_frame()
         for key, feed in self.feeds.items():
             if was and not self.moved(feed, was):
-                if feed.source.name == "processes":
+                if feed.source.name in ("processes", "activity"):
                     self.paint(key)
                 continue
             self.reread(key)

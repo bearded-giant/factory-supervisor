@@ -144,7 +144,7 @@ def test_default_windows_hold_the_plan_and_history_windows_and_end_with_agents()
     assert [w["name"] for w in windows] == ["floor", "piece", "runs", "review", "tick", "spend", "plan", "history", "agents"]
     assert windows[-3]["layout"] == "status"
     assert windows[-2]["pane"]["issues"] == {"source": "tasks", "state": "blocked,failed", "past": True, "title": "past issues"}
-    assert windows[-1]["layout"] == "processes:60 | (process:45 / activity)" and "pane" not in windows[-1]
+    assert windows[-1]["layout"] == "processes:60 | (process:40 / activity:30 / trace)" and "pane" not in windows[-1]
     assert tomllib.loads(CONFIG_TOML)["source"]["status"] == {}
 
 

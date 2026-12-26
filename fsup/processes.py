@@ -262,15 +262,22 @@ def health(text: str) -> Signal:
     return Signal(ok=False, result="not ok" if status in READY else str(status))
 
 
-def runs(processes: list, text: str) -> dict:
+def run_list(text: str) -> list:
     pages = documents(text)
     if not pages or not all(isinstance(page, dict) and isinstance(page.get("runs"), list) for page in pages):
         raise ValueError("vercel agent-runs: no runs list")
     # a run that moves while the pages are read can be on two of them
-    seen = {r["id"]: r for page in reversed(pages) for r in page["runs"]}
-    out = {}
+    return list({r["id"]: r for page in reversed(pages) for r in page["runs"]}.values())
+
+
+def own_runs(label: str | None, listed: list) -> list:
+    return [r for r in listed if label and (r.get("trigger") or {}).get("label") == label]
+
+
+def runs(processes: list, text: str) -> dict:
+    listed, out = run_list(text), {}
     for p in processes:
-        mine = [r for r in seen.values() if p.runs and (r.get("trigger") or {}).get("label") == p.runs]
+        mine = own_runs(p.runs, listed)
         last = max(mine, key=lambda r: epoch(r["updatedAt"]) or 0, default=None)
         out[p.id] = Signal(
             last=epoch(last["updatedAt"]) if last else None,
@@ -281,7 +288,7 @@ def runs(processes: list, text: str) -> dict:
     return out
 
 
-def ticks(now: float, text: str) -> Signal:
+def tick_rows(text: str) -> list:
     rows = []
     # splitlines would also cut a row at a line separator inside its text
     for row in text.split("\n"):
@@ -293,6 +300,11 @@ def ticks(now: float, text: str) -> Signal:
             rows.append(row)
     if not rows:
         raise ValueError("ticks: no row")
+    return rows
+
+
+def ticks(now: float, text: str) -> Signal:
+    rows = tick_rows(text)
     last = max(rows, key=lambda r: r["start"])
     said = str(last.get("result") or "").strip().splitlines()
     spent = sum(r.get("cost") or 0 for r in rows if now - r["start"] <= DAY) if any("cost" in r for r in rows) else None

@@ -1,0 +1,135 @@
+{
+ "trace": {
+  "runId": "wrun_syn041",
+  "framework": "eve",
+  "metadata": {
+   "agentName": "judge",
+   "conversationId": "wrun_syn041",
+   "schemaVersion": 4,
+   "deploymentId": "dpl_X",
+   "frameworkVersion": "1.9.0",
+   "commitSha": "0000000000000000000000000000000000000000",
+   "repositoryName": "storefront",
+   "branchName": "HEAD",
+   "environment": "production",
+   "model": "anthropic/claude-sonnet-5.5",
+   "trigger": {
+    "type": "unknown",
+    "label": "judge"
+   }
+  },
+  "eve": {
+   "runId": "wrun_syn041",
+   "turns": [
+    {
+     "id": "turn_0",
+     "startedAt": "2026-12-26T10:44:35.699Z",
+     "completedAt": "2026-12-26T10:45:00.455Z",
+     "status": "completed",
+     "messages": [],
+     "timeline": [
+      {
+       "id": "turn_0-tool-toolu_syn198",
+       "type": "tool-call",
+       "toolCallId": "toolu_syn198",
+       "createdAt": "2026-12-26T10:44:36.863Z",
+       "order": 0
+      },
+      {
+       "id": "turn_0-tool-toolu_syn199",
+       "type": "tool-call",
+       "toolCallId": "toolu_syn199",
+       "createdAt": "2026-12-26T10:44:37.053Z",
+       "order": 1
+      },
+      {
+       "id": "turn_0-tool-toolu_syn200",
+       "type": "tool-call",
+       "toolCallId": "toolu_syn200",
+       "createdAt": "2026-12-26T10:44:39.436Z",
+       "order": 2
+      },
+      {
+       "id": "turn_0-tool-toolu_syn201",
+       "type": "tool-call",
+       "toolCallId": "toolu_syn201",
+       "createdAt": "2026-12-26T10:44:56.797Z",
+       "order": 3
+      }
+     ],
+     "thinking": null,
+     "reasoning": null,
+     "toolCalls": [
+      {
+       "id": "toolu_syn198",
+       "name": "read_fault",
+       "status": "completed",
+       "startedAt": "2026-12-26T10:44:36.863Z",
+       "completedAt": "2026-12-26T10:44:37.171Z",
+       "childRunId": null,
+       "subagentName": null
+      },
+      {
+       "id": "toolu_syn199",
+       "name": "read_runs",
+       "status": "completed",
+       "startedAt": "2026-12-26T10:44:37.053Z",
+       "completedAt": "2026-12-26T10:44:37.194Z",
+       "childRunId": null,
+       "subagentName": null
+      },
+      {
+       "id": "toolu_syn200",
+       "name": "read_stream",
+       "status": "completed",
+       "startedAt": "2026-12-26T10:44:39.436Z",
+       "completedAt": "2026-12-26T10:44:39.471Z",
+       "childRunId": null,
+       "subagentName": null
+      },
+      {
+       "id": "toolu_syn201",
+       "name": "judge_fault",
+       "status": "completed",
+       "startedAt": "2026-12-26T10:44:56.797Z",
+       "completedAt": "2026-12-26T10:44:56.863Z",
+       "childRunId": null,
+       "subagentName": null
+      }
+     ],
+     "usage": {
+      "inputTokens": 12,
+      "outputTokens": 2911,
+      "cachedInputTokens": 44035,
+      "cacheCreationInputTokens": 15937,
+      "costUsd": 0.080718,
+      "totalTokens": 62895
+     },
+     "costUsd": 0.080718,
+     "metadata": {
+      "deploymentId": "dpl_X",
+      "frameworkVersion": "1.9.0",
+      "commitSha": "0000000000000000000000000000000000000000",
+      "rootRunId": "wrun_syn041",
+      "invocationRole": "execution",
+      "principal": {
+       "current": {
+        "type": "runtime"
+       },
+       "initiator": {
+        "type": "runtime"
+       }
+      }
+     },
+     "humanInputRequest": null
+    }
+   ]
+  }
+ },
+ "meta": {
+  "dataSource": "agent-otel",
+  "dataConfidence": "real",
+  "traceRevision": "REVISION",
+  "contentOmitted": true
+ }
+}

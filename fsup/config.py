@@ -34,6 +34,7 @@ SOURCE_NAMES = (
     "processes",
     "process",
     "activity",
+    "trace",
 )
 FACTORY_KEYS = ("scope", "board", "channels", "project", "tag", "repo", "branch_prefix", "edge_config", "healthz")
 PANE_OPTIONS = {"source", "title", "every", "state", "label", "run", "wrap", "follow", "past"}
@@ -116,7 +117,7 @@ title = "past issues"
 
 [[window]]
 name = "agents"
-layout = "processes:60 | (process:45 / activity)"
+layout = "processes:60 | (process:40 / activity:30 / trace)"
 """
 
 CONFIG_TOML = """\

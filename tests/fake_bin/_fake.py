@@ -95,6 +95,10 @@ def cron_calls(since: str) -> str:
     return shifted(text, [r["timestamp"] for r in json.loads(text)["data"] if r["vercel_function_invocation_count_count"]])
 
 
+def newest_run(project: str) -> list:
+    return [r["updatedAt"] for r in json.loads(recorded(f"runs_{project}.json"))["runs"]]
+
+
 def agent_runs(argv: list) -> str:
     cursor = flag(argv, "--next")
     if cursor and "--since" in argv:
@@ -102,7 +106,7 @@ def agent_runs(argv: list) -> str:
     first = f"runs_{flag(argv, '-p')}.json"
     text = recorded(first.replace(".json", f"{cursor.removeprefix('PAGE')}.json") if cursor else first)
     # every page moves by the first one's newest run, so the pages keep their order
-    return shifted(text, [r["updatedAt"] for r in json.loads(recorded(first))["runs"]])
+    return shifted(text, newest_run(flag(argv, "-p")))
 
 
 def channel_of(line: str) -> str | None:
@@ -181,6 +185,9 @@ def vercel(argv: list) -> str:
         return cron_calls(flag(a, "--since"))
     if a[:2] == ["agent-runs", "list"]:
         return agent_runs(a)
+    if a[:2] == ["agent-runs", "trace"]:
+        # a trace moves with its project's list, so a run starts at the same time in both
+        return shifted(recorded("trace.json"), newest_run(flag(a, "-p")))
     if a[:1] == ["whoami"]:
         return "USER\n"
     die("no recording for vercel " + " ".join(a))

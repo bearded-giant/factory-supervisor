@@ -1,6 +1,7 @@
 import json
 import os
 import shlex
+from datetime import datetime
 
 import pytest
 from conftest import recorded
@@ -222,8 +223,10 @@ async def test_activity_falls_back_to_three_days(fake):
 
 
 async def test_activity_without_a_call_is_one_line(fake):
-    cfg = config(with_agent(SHOP, HELPER, JUDGE), with_agent(HELPERS, {"name": "judge"}))
+    idle = {"name": "judge", "every": 60}
+    cfg = config(with_agent(SHOP, HELPER, idle, {"name": "door", "runs": "door"}), with_agent(HELPERS, {"name": "judge"}))
     want = {
+        "shop/door": "no runs in the last 24h",
         "shop/search": "no calls in the last 30m or 3d",
         "shop/helper": "no calls: agent on request",
         "shop/judge": "no calls: agent every 1m",
@@ -231,6 +234,166 @@ async def test_activity_without_a_call_is_one_line(fake):
     for process, text in want.items():
         assert shown("activity", await read("activity", process, cfg)).plain == text
     assert len((await read("activity", "helpers/judge", cfg)).rows) == 30
+
+
+def reds(text):
+    return [part.plain[s.start : s.end].strip() for part in text.split("\n") for s in part.spans if s.style == P["red"]]
+
+
+async def test_activity_lists_an_agents_runs_newest_first_and_marks_the_selected_one(fake):
+    feed = await read("activity", "shop/judge", config(with_agent(SHOP, HELPER, JUDGE)))
+    assert [r.key for r in feed.rows] == [("run", "wrun_syn041"), ("run", "wrun_syn181")]
+    assert [(r.cells["turns"], r.cells["tokens"], r.cells["cost"], r.cells["origin"]) for r in feed.rows] == [
+        (1, 62895, 0.080718, "schedule"),
+        (1, 23381, 0.0400026, "schedule"),
+    ]
+    assert [r.cells["age"] for r in feed.rows] == ["9h 45m", "21h 29m"]
+    at = datetime.fromisoformat(feed.rows[0].raw["createdAt"]).astimezone()
+    assert feed.rows[0].cells["start"] == at.strftime("%b %d %H:%M")
+    assert feed.rows[0].command == "vercel agent-runs trace wrun_syn041 -p storefront --scope acme --json"
+    text = registry()["activity"].render(feed.rows, {}, Context(process="shop/judge", run="wrun_syn181"), 70).plain.split("\n")
+    assert text[0].split() == ["START", "AGE", "TURNS", "TOKENS", "COST", "ORIGIN", "RUN"] and len(text) == 3
+    assert text[1].startswith("  ") and text[2].startswith("▸ ") and "62,895" in text[1] and "$0.0807" in text[1]
+    assert [a[8] for a in fake.argvs() if a[1] == "agent-runs"] == ["24h", "PAGE_2"]
+
+
+async def test_a_long_run_id_shows_its_end_and_keeps_its_key(fake, override):  # noqa: F811
+    long = "wrun_01JXAAAAAAAAAAAAAASYN197ZZ"
+    override("runs_helpers.json", recorded("runs_helpers.json").replace("wrun_syn197", long))
+    feed = await read("activity", "helpers/clerk", config(with_agent(HELPERS, {"name": "clerk", "runs": "nightly"})))
+    assert (feed.rows[0].cells["run"], feed.rows[0].key) == ("…SYN197ZZ", ("run", long))
+
+
+async def test_an_agent_with_a_cron_lists_its_runs_then_its_calls(fake, monkeypatch):
+    cfg = config(SHOP, with_agent(HELPERS, {"name": "judge", "runs": "nightly"}))
+    feed = await read("activity", "helpers/judge", cfg)
+    assert [r.key for r in feed.rows[:3]] == [("run", "wrun_syn197"), ("run", "wrun_syn198"), None]
+    assert feed.rows[2].cells == {"line": "calls"} and [r.cells["status"] for r in feed.rows[3:]] == [200] * 30
+    assert feed.rows[2].command == feed.rows[3].command == shlex.join(metrics_argv("30m", "1m"))
+    lines = shown("activity", feed).split("\n")
+    assert len(lines) == len(feed.rows) + 1 and {s.style for s in lines[3].spans} == {P["dim"]}
+
+    monkeypatch.setenv("FSUP_FAKE_FAIL", "-p helpers --scope acme --since")
+    feed = await read("activity", "helpers/judge", cfg)
+    assert feed.error is None and len(feed.rows) == 32
+    assert shown("activity", feed).plain.startswith("read failed: fake: failing on purpose: -p helpers --scope acme --since\ncalls\n")
+    only = config(with_agent(HELPERS, {"name": "clerk", "runs": "nightly"}))
+    assert (await read("activity", "helpers/clerk", only)).stale() == "failed: fake: failing on purpose: -p helpers --scope acme --since"
+
+
+async def test_activity_lists_a_ticks_rows_with_a_failed_one_in_red(fake):
+    feed = await read("activity", "shop/reader", config(ticks=[tick("reader", every=900)]))
+    names = ("took", "ended", "cost", "turns", "events", "result")
+    got = [tuple(r.cells[n] for n in names) for r in feed.rows]
+    assert got[0] == ("35s", "ok", 1.34, 12, "timer", "two notes read and one of them filed the other was a copy")
+    assert got[2:4] == [("-", "-", None, None, "", ""), ("12s", "rc 1", 0.25, 2, "timer", "the list did not load")]
+    starts = [r.raw["start"] for r in feed.rows]
+    assert starts == sorted(starts, reverse=True) and len(starts) == 6
+    assert feed.rows[0].raw["result"].endswith("filed\nthe other was a copy") and {r.command for r in feed.rows} == {"tail -n 50 /state/ticks.jsonl"}
+    text = shown("activity", feed)
+    assert text.plain.split("\n")[0].split() == ["START", "TOOK", "END", "COST", "TURNS", "EVENTS", "RESULT"] and len(text.split("\n")) == 7
+    assert reds(text) == ["rc 1"] and len([a for a in fake.argvs() if a[0] == "tail"]) == 1
+
+
+async def test_a_failed_tick_without_a_code_and_an_unread_file(fake, override, monkeypatch):  # noqa: F811
+    cfg = config(ticks=[tick("reader")])
+    override("ticks.jsonl", '{"start": 9, "ok": false, "events": "by hand"}\n')
+    feed = await read("activity", "shop/reader", cfg)
+    assert reds(shown("activity", feed)) == ["failed"] and feed.rows[0].cells["events"] == "by hand"
+    monkeypatch.setenv("FSUP_FAKE_FAIL", "ticks.jsonl")
+    assert (await read("activity", "shop/reader", cfg)).stale() == "failed: fake: failing on purpose: ticks.jsonl"
+
+
+TRACE = "vercel agent-runs trace wrun_syn041 -p storefront --scope acme --json"
+
+
+async def traced(run, process="shop/judge", cfg=None):
+    feed = Feed(registry()["trace"], {}, Runner(), cfg or config(with_agent(SHOP, HELPER, JUDGE)))
+    await feed.refresh(Context(process=process, run=run), force=True)
+    return feed
+
+
+async def test_trace_shows_the_run_its_turns_and_its_tool_calls(fake):
+    feed = await traced("wrun_syn041")
+    lines = shown("trace", feed).plain.split("\n")
+    start = datetime.fromisoformat(feed.rows[1].raw["startedAt"]).astimezone().strftime("%b %d %H:%M")
+    assert lines[0] == f"judge  anthropic/claude-sonnet-5.5  {start}  1 turn  $0.0807"
+    assert lines[1].split() == ["turn", "1", "completed", "24.8s", "62,895", "tokens", "$0.0807"]
+    assert [line.split() for line in lines[2:6]] == [
+        ["read_fault", "completed", "308ms"],
+        ["read_runs", "completed", "141ms"],
+        ["read_stream", "completed", "35ms"],
+        ["judge_fault", "completed", "66ms"],
+    ]
+    assert lines[6:] == ["message text is not in the trace"] and len(feed.rows) == 7
+    assert [shlex.join(a) for a in fake.argvs()] == [TRACE] == list({r.command for r in feed.rows})
+
+
+async def test_trace_shows_a_failed_call_in_red_and_an_unfinished_turn(fake, override):  # noqa: F811
+    said = json.loads(recorded("trace.json"))
+    turn = said["trace"]["eve"]["turns"][0]
+    turn["toolCalls"][1]["status"] = "failed"
+    said["trace"]["eve"]["turns"].append({"id": "turn_1", "startedAt": turn["completedAt"], "completedAt": None, "status": "running", "toolCalls": None})
+    said["meta"]["contentOmitted"] = False
+    override("trace.json", json.dumps(said, indent=1))
+    text = shown("trace", await traced("wrun_syn041"))
+    assert reds(text) == ["read_runs", "failed"] and "not in the trace" not in text.plain
+    assert "  2 turns  $0.0807" in text.plain and text.plain.split("\n")[-1].split() == ["turn", "2", "running", "-", "-", "tokens", "-"]
+    override("trace.json", '{"trace": {"runId": "wrun_syn041", "framework": "unknown"}}')
+    assert (await traced("wrun_syn041")).stale() == "failed: parse: vercel agent-runs trace: no turns list"
+
+
+@pytest.mark.parametrize("run", ["wrun syn041", "-wrun_syn041", "--help", "wrun_syn041\n", "", "wrun;x", "wrün"])
+async def test_trace_refuses_what_is_no_run_id_without_a_command(fake, run):
+    feed = await traced(run)
+    assert shown("trace", feed).plain == f"not a run id: {run.strip()}" and fake.argvs() == []
+
+
+async def test_trace_asks_for_a_run_and_an_agent_that_has_runs(fake):
+    assert (await traced(None)).waiting == "pick a run"
+    assert shown("trace", await traced("wrun_syn041", "shop/helper")).plain == "shop/helper has no agent runs"
+    assert fake.argvs() == []
+
+
+async def test_enter_on_a_run_shows_its_trace_and_another_process_clears_it(fake, monkeypatch):
+    copied = []
+    monkeypatch.setattr("fsup.clipboard.copy", lambda text, app=None: copied.append(text) or "test")
+    cfg = config(with_agent(SHOP, HELPER, JUDGE))
+    cfg.keys, cfg.windows = resolve_keys({}), [{"name": "agents", "layout": "processes / (activity | trace)"}, {"name": "work", "layout": "pieces"}]
+    app = FsupApp(cfg)
+    async with app.run_test(size=(184, 50)) as pilot:
+        listed, runs, trace = (app.feeds[("agents", name)] for name in ("processes", "activity", "trace"))
+        assert await wait(app, pilot, lambda: listed.rows and trace.waiting == "pick a run" and not app.busy)
+        await enter_on(app, pilot, "processes", ("process", "shop/judge"))
+        assert await wait(app, pilot, lambda: len(runs.rows) == 2 and not app.busy)
+        assert app.ctx.run is None and trace.waiting == "pick a run"
+        lists = [a for a in fake.argvs() if a[1:3] == ["agent-runs", "list"]]
+        assert len(lists) == 2
+
+        await enter_on(app, pilot, "activity", ("run", "wrun_syn041"))
+        assert (app.ctx.run, app.ctx.process, app.said) == ("wrun_syn041", "shop/judge", "selected run wrun_syn041")
+        assert [text.plain.split()[-1] for text in app.panes[("agents", "activity")].lines() if text.plain.startswith("▸ ")] == ["wrun_syn041"]
+        assert await wait(app, pilot, lambda: trace.rows and not app.busy)
+        drawn = app.panes[("agents", "trace")].text.plain
+        assert "turn 1" in drawn and all(name in drawn for name in ("read_fault", "read_runs", "read_stream", "judge_fault"))
+        assert [a for a in fake.argvs() if a[1:3] == ["agent-runs", "list"]] == lists
+        assert [shlex.join(a) for a in fake.argvs() if a[1:3] == ["agent-runs", "trace"]] == [TRACE]
+        await pilot.press("C")
+        app.focus_pane("trace")
+        await pilot.press("C")
+        assert copied == [TRACE, TRACE]
+
+        app.go_window("work")
+        assert await wait(app, pilot, lambda: app.feeds[("work", "pieces")].rows and not app.busy)
+        await enter_on(app, pilot, "pieces", ("piece", "attentive"))
+        assert (app.ctx.piece, app.ctx.process, app.ctx.run) == ("attentive", "shop/judge", "wrun_syn041")
+        app.go_window("agents")
+        await enter_on(app, pilot, "processes", ("process", "shop/judge"))
+        assert app.ctx.run == "wrun_syn041"
+        await enter_on(app, pilot, "processes", ("process", "shop/helper"))
+        assert (app.ctx.piece, app.ctx.process, app.ctx.run) == ("attentive", "shop/helper", None)
+        assert await wait(app, pilot, lambda: trace.waiting == "pick a run" and not trace.rows and not app.busy)
+    await app.runner.close()
 
 
 async def test_activity_whose_window_failed_is_a_failed_read(fake, monkeypatch):

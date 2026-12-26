@@ -4,7 +4,6 @@ import re
 import shlex
 import time
 from dataclasses import replace
-from itertools import islice
 
 from rich.text import Text
 
@@ -200,32 +199,36 @@ async def processes_gate(runner, ctx, config):
     agents = [p for project in projects for p in with_agents(project, [])]
     probed, traced = [p for p in agents if p.health], {p.vercel: [q for q in agents if q.vercel == p.vercel] for p in agents if p.runs}
     stored = switch_items(projects)
-    wanted = [(crons_argv(name, scope), SLOW) for name in vercels]
-    wanted += [(calls_argv(vercels, scope, *NEAR), FRESH), (calls_argv(vercels, scope, *FAR), SLOW)] if projects else []
-    wanted += [(monitors_argv(org), FRESH)] if org else []
-    wanted += [(health_argv(p.health), FRESH) for p in probed] + [(runs_argv(name, scope), RUNS_AGE, more_runs) for name in traced]
-    wanted += [(tail_argv(job.file), FRESH) for job in jobs]
-    wanted += [(item_argv(store, item, scope), FRESH) for store, item in stored]
     asked = {name: argvs(source, {}, Context(), config.factory) for name, source in LANE_READS.items()} if owns else {}
-    wanted += [(argv, FRESH, LANE_READS[name].pages, PAGES) for name in asked for argv in asked[name]]
-    wanted += [(flow_argv(flow), flow_age(flow)) for flow in config.flows.values()]
-    results = iter(await asyncio.gather(*(read(runner, *want) for want in wanted)))
+    # each read has its own name, so what answers one can never be taken for another
+    wanted = {("crons", project["name"]): (crons_argv(project["vercel"], scope), SLOW) for project in projects}
+    wanted |= {("calls", "near"): (calls_argv(vercels, scope, *NEAR), FRESH), ("calls", "far"): (calls_argv(vercels, scope, *FAR), SLOW)} if projects else {}
+    wanted |= {"monitors": (monitors_argv(org), FRESH)} if org else {}
+    wanted |= {("health", p.id): (health_argv(p.health), FRESH) for p in probed}
+    wanted |= {("runs", name): (runs_argv(name, scope), RUNS_AGE, more_runs) for name in traced}
+    wanted |= {("ticks", job.id): (tail_argv(job.file), FRESH) for job in jobs}
+    wanted |= {("item", at): (item_argv(*at, scope), FRESH) for at in stored}
+    wanted |= {("lanes", name, n): (argv, FRESH, LANE_READS[name].pages, PAGES) for name in asked for n, argv in enumerate(asked[name])}
+    wanted |= {("flow", name): (flow_argv(flow), flow_age(flow)) for name, flow in config.flows.items()}
+    results = dict(zip(wanted, await asyncio.gather(*(read(runner, *want) for want in wanted.values()))))
     drop_old_pages(runner)
-    lists = [attempt(next(results), listed, project) for project in projects]
+    lists = [attempt(results["crons", project["name"]], listed, project) for project in projects]
     owned = owned_by(config, lists)
     found = [p for own in owned for p in own]
-    windows = [(r.stdout, attempt(r, lambda text: calls(found, text, None, grace))[1]) for r in islice(results, 2 if projects else 0)] or [(None, None)] * 2
-    monitors = next(results) if org else None
+    windows = [(None, None)] * 2
+    if projects:
+        windows = [(r.stdout, attempt(r, lambda text: calls(found, text, None, grace))[1]) for r in (results["calls", "near"], results["calls", "far"])]
+    monitors = results.get("monitors")
     checked, sentry_error = attempt(monitors, monitor, found) if org else (None, None)
-    probes = [probe(next(results)) for _ in probed]
-    traces = [attempt(next(results), runs, own) for own in traced.values()]
+    probes = [probe(results["health", p.id]) for p in probed]
+    traces = [attempt(results["runs", name], runs, own) for name, own in traced.items()]
     now = time.time()
-    tails = {job.id: attempt(next(results), ticks, now) for job in jobs}
+    tails = {job.id: attempt(results["ticks", job.id], ticks, now) for job in jobs}
     ticked = {name: said for name, (said, _) in tails.items()}
-    stores = {at: attempt(next(results), item_value) for at in stored}
+    stores = {at: attempt(results["item", at], item_value) for at in stored}
     items = {at: value for at, (value, error) in stores.items() if not error}
-    lanes = read_lanes(config, asked, {name: [next(results) for _ in asked[name]] for name in asked}, now) if owns else []
-    moving = {name: attempt(next(results), flow_data, flow) for name, flow in config.flows.items()}
+    lanes = read_lanes(config, asked, {name: [results["lanes", name, n] for n in range(len(asked[name]))] for name in asked}, now) if owns else []
+    moving = {name: attempt(results["flow", name], flow_data, flow) for name, flow in config.flows.items()}
     flowing = {config.flows[name]["process"]: flow_signal(config.flows[name], said) for name, (said, _) in moving.items() if said}
     flow_names = {flow["process"]: name for name, flow in config.flows.items()}
     for p in [*found, *jobs]:
@@ -284,7 +287,7 @@ async def processes_gate(runner, ctx, config):
         gone += ["sentry"] if sentry_error and row.raw.get("monitor") else []
         if gone and not row.cells["waits"]:
             row.cells["waits"] = f"no signal: {', '.join(gone)}"
-        row.command = "\n".join(shlex.join(argv) for argv, *_ in wanted)
+        row.command = "\n".join(shlex.join(argv) for argv, *_ in wanted.values())
         if row.key:
             row.raw.setdefault("reads", reads(row.raw))
     return rows
